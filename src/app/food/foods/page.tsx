@@ -1,6 +1,6 @@
 "use client";
-import { PageHeader } from "@/components/ui";
+import { FoodsView } from "@/features/food/foods-view";
 
-export default function Page() {
-  return <PageHeader title="food foods" subtitle="Placeholder: built by its module." />;
+export default function FoodsPage() {
+  return <FoodsView />;
 }

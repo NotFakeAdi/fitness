@@ -1,6 +1,6 @@
 "use client";
-import { PageHeader } from "@/components/ui";
+import { ProfileView } from "@/features/profile/profile-view";
 
-export default function Page() {
-  return <PageHeader title="profile" subtitle="Placeholder: built by its module." />;
+export default function ProfilePage() {
+  return <ProfileView />;
 }

@@ -1,5 +1,8 @@
 import { getDb } from "./db";
-import type { ID, OutboxOp, SyncedRecord, TableName } from "./types";
+import type {
+  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, ID, MeasurementEntry, OutboxOp, Program,
+  ProgressPhoto, Recommendation, SavedMeal, Settings, SyncedRecord, TableName, WorkoutExercise, WorkoutSession, WorkoutSet,
+} from "./types";
 
 /**
  * The only write path for synced data. Every write:
@@ -18,7 +21,25 @@ import type { ID, OutboxOp, SyncedRecord, TableName } from "./types";
 export const uuid = (): ID => crypto.randomUUID();
 export const nowIso = () => new Date().toISOString();
 
-type Row<T extends TableName> = Awaited<ReturnType<ReturnType<typeof getDb>[T]["get"]>> & SyncedRecord;
+/** Table name -> record type. */
+export interface TableRows {
+  settings: Settings;
+  exercises: Exercise;
+  programs: Program;
+  sessions: WorkoutSession;
+  sessionExercises: WorkoutExercise;
+  sets: WorkoutSet;
+  recommendations: Recommendation;
+  foods: Food;
+  foodEntries: FoodEntry;
+  meals: SavedMeal;
+  bodyweights: BodyweightEntry;
+  measurements: MeasurementEntry;
+  photos: ProgressPhoto;
+  cardio: CardioEntry;
+  checkins: CheckIn;
+}
+export type Row<T extends TableName> = TableRows[T];
 export type NewRecord<R> = Omit<R, "id" | "createdAt" | "updatedAt" | "deletedAt" | "rev"> & { id?: ID };
 
 function table(name: TableName) {

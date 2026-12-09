@@ -153,6 +153,18 @@ export interface Program extends SyncedRecord {
   days: ProgramDay[];
   rules: string[]; // plain-language rules shown in the app
   source: string; // where the programme came from
+  /** Optional: working-weight changes made by accepting recommendations (newest last). */
+  changelog?: ProgramChange[];
+}
+
+export interface ProgramChange {
+  at: ISODate;
+  programExerciseId: ID;
+  exerciseId: ID;
+  from: number | null;
+  to: number | null;
+  note: string;
+  recommendationId: ID | null;
 }
 
 // ---------------------------------------------------------------- workouts

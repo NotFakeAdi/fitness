@@ -1,6 +1,8 @@
-"use client";
-import { PageHeader } from "@/components/ui";
+import type { Metadata } from "next";
+import { DataPage } from "@/features/data/data-page";
+
+export const metadata: Metadata = { title: "Data & backup" };
 
 export default function Page() {
-  return <PageHeader title="profile data" subtitle="Placeholder: built by its module." />;
+  return <DataPage />;
 }

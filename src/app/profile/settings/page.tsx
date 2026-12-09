@@ -1,6 +1,6 @@
 "use client";
-import { PageHeader } from "@/components/ui";
+import { SettingsView } from "@/features/profile/settings-view";
 
-export default function Page() {
-  return <PageHeader title="profile settings" subtitle="Placeholder: built by its module." />;
+export default function SettingsPage() {
+  return <SettingsView />;
 }

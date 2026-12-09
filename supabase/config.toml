@@ -1,0 +1,25 @@
+# Minimal Supabase CLI config for Dusk. Only needed if you use the CLI
+# (`supabase link` + `supabase db push`, or `supabase start` for a local stack).
+# Values not listed here use the CLI defaults. See docs/SYNC.md.
+
+project_id = "dusk"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+# The app's origin. Magic links redirect back here (/profile/data).
+site_url = "http://localhost:3101"
+additional_redirect_urls = ["http://localhost:3101/profile/data", "http://localhost:3000/profile/data"]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
