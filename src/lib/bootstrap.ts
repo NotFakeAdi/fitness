@@ -11,7 +11,15 @@ import { buildSeedExercises } from "./seed/exercises";
  * user's real programme). It never seeds workouts, food, bodyweight or any
  * other personal records.
  */
-export async function bootstrap() {
+let inflight: Promise<void> | null = null;
+
+/** Single-flight: React dev mode runs effects twice; both calls share one run. */
+export function bootstrap(): Promise<void> {
+  if (!inflight) inflight = run().catch((e) => { inflight = null; throw e; });
+  return inflight;
+}
+
+async function run() {
   const db = getDb();
   const done = await db.meta.get("bootstrap:v1");
   if (!done) {
