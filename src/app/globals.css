@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+/*
+ * Violet Dusk design tokens. Use the Tailwind names (bg-bg, bg-surface,
+ * bg-elevated, text-ink, text-muted, border-line, text-peach, bg-plum,
+ * bg-rose, text-good/warn/bad ...) instead of raw hex values in components.
+ */
+:root {
+  --plum: #502d55;
+  --rose: #935073;
+  --peach: #f6dbc0;
+  --ivory: #f8f4e9;
+  --bg: #21152b;
+  --surface: #302238;
+  --elevated: #392a41;
+  --muted: #bdaec0;
+  --line: #514158;
+  --good: #8fd1a8;
+  --warn: #f2c27b;
+  --bad: #f08a8a;
+  --info: #a9b8f0;
+  --chart-1: #f6dbc0;
+  --chart-2: #d48aa9;
+  --chart-3: #a9b8f0;
+  --chart-4: #8fd1a8;
+  --chart-5: #f2c27b;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-plum: var(--plum);
+  --color-rose: var(--rose);
+  --color-peach: var(--peach);
+  --color-ivory: var(--ivory);
+  --color-ink: var(--ivory);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-info: var(--info);
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.6);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--ivory);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+/* Numbers that change (weights, kcal, timers) never jitter. */
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Subtle cinematic backdrop. */
+.app-backdrop {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgb(147 80 115 / 0.18), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(80 45 85 / 0.35), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--elevated) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Number inputs: no spinners. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
+::selection { background: var(--rose); color: var(--ivory); }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) *, html:not([data-motion="full"]) *::before, html:not([data-motion="full"]) *::after {
+    animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
+  }
+}
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+@keyframes menuIn {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
