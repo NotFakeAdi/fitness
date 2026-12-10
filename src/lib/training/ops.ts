@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { repo } from "@/lib/repo";
+import { getGym } from "@/lib/gym";
 import { getSettings } from "@/lib/settings";
 import type {
   DateKey, Exercise, ID, LoadType, Program, ProgramChange, ProgramDay, ProgramExercise, Recommendation, Settings,
@@ -119,7 +120,7 @@ async function addPrescribedExercise(session: WorkoutSession, pe: ProgramExercis
   const ex = await getExercise(pe.exerciseId);
   const kind = loadKindFor(ex, pe.exerciseId);
   const history = await exerciseHistory(pe.exerciseId);
-  const rx = prescribe(pe, { loadKind: kind, isCalibration: session.isCalibration, isDeload: session.isDeload, lastTopLoad: lastTopLoad(history) });
+  const rx = prescribe(pe, { loadKind: kind, isCalibration: session.isCalibration, isDeload: session.isDeload, lastTopLoad: lastTopLoad(history), gym: getGym(settings) });
   const we = await repo.create("sessionExercises", {
     sessionId: session.id,
     exerciseId: pe.exerciseId,
@@ -254,7 +255,7 @@ export async function addSet(weId: ID, kind?: SetKind): Promise<WorkoutSet | und
   let targetWeight = template?.targetWeight ?? null;
   if (k === "backoff" && template?.kind === "top" && targetWeight !== null) {
     const ex = await getExercise(we.exerciseId);
-    targetWeight = backoffLoad(loadKindFor(ex, we.exerciseId), targetWeight);
+    targetWeight = backoffLoad(loadKindFor(ex, we.exerciseId), targetWeight, getGym(await getSettings()));
   }
   return repo.create("sets", {
     sessionId: we.sessionId, workoutExerciseId: weId, exerciseId: we.exerciseId,
@@ -385,6 +386,7 @@ export async function generateRecommendations(sessionId: ID): Promise<FinishResu
   const wes = (await db().sessionExercises.where("sessionId").equals(sessionId).toArray()).filter((e) => !e.deletedAt && e.programExerciseId);
   const created: Recommendation[] = [];
   const verdicts: FinishResult["verdicts"] = [];
+  const gym = getGym(await getSettings());
 
   for (const we of wes) {
     const found = findProgramExercise(program, we.programExerciseId!);
@@ -393,7 +395,7 @@ export async function generateRecommendations(sessionId: ID): Promise<FinishResu
     const ex = await getExercise(pe.exerciseId);
     const history = await exerciseHistory(pe.exerciseId);
     if (history[0]?.sessionId !== sessionId) continue; // a newer session exists; judge from that one
-    const d = evaluate(pe, { loadKind: loadKindFor(ex, pe.exerciseId), lowerBody: isLowerBody(ex, pe.exerciseId) }, history);
+    const d = evaluate(pe, { loadKind: loadKindFor(ex, pe.exerciseId), lowerBody: isLowerBody(ex, pe.exerciseId), gym }, history);
     if (!d) continue;
     verdicts.push({ exerciseId: pe.exerciseId, programExerciseId: pe.id, decision: d });
     if (!d.persist) continue;
@@ -419,12 +421,13 @@ export async function acceptRecommendation(recId: ID, overrideTo?: number | null
   if (to !== null && to !== undefined) {
     const ex = await getExercise(rec.exerciseId);
     const kind = loadKindFor(ex, rec.exerciseId);
+    const gym = getGym(await getSettings());
     await mutateProgram(rec.programId, (p) => {
       const found = findProgramExercise(p, rec.programExerciseId);
       if (!found) return;
       const from = found.pe.startWeight;
       found.pe.startWeight = to;
-      if (found.pe.role === "main" && found.pe.progression === "topset") found.pe.backoffStartWeight = backoffLoad(kind, to);
+      if (found.pe.role === "main" && found.pe.progression === "topset") found.pe.backoffStartWeight = backoffLoad(kind, to, gym);
       const change: ProgramChange = {
         at: new Date().toISOString(), programExerciseId: rec.programExerciseId, exerciseId: rec.exerciseId,
         from, to, note: rec.reason, recommendationId: rec.id,

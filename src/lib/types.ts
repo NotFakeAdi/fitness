@@ -79,6 +79,30 @@ export interface Settings extends SyncedRecord {
     /** Custom bar weight in kg (used when barPreset is "custom"). */
     customBarKg?: number | null;
   };
+  /**
+   * The user's gym equipment, in kg. Optional (added later): missing = a settings row from before
+   * the inventory was editable, which reads as the original owner's gym. Read through getGym() in
+   * lib/gym.ts. Synced inside the `training` column (see sync/mappers.ts), so no migration.
+   */
+  gym?: GymInventory;
+}
+
+/** Equipment in the user's gym. Every weight in kg. */
+export interface GymInventory {
+  /** Olympic bar weight. */
+  barKg: number;
+  /** One of each plate size stocked (pairs assumed). */
+  platesKg: number[];
+  /** Dumbbells per hand that exist on the rack. */
+  dumbbellsKg: number[];
+  /** Smallest total barbell jump (normally 2 × the smallest plate). */
+  smallestBarbellJumpKg: number;
+  hasCables: boolean;
+  cableNote?: string;
+  hasSmith: boolean;
+  /** Smith bar weight; null = unknown (log plates only). */
+  smithBarKg: number | null;
+  machinesNote?: string;
 }
 
 // ---------------------------------------------------------------- exercises

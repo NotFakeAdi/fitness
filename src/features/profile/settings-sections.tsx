@@ -1,5 +1,6 @@
 "use client";
 /** Bodies of the simpler settings sections. */
+import * as React from "react";
 import Link from "next/link";
 import { ChevronRight, Database } from "lucide-react";
 import { Segmented } from "@/components/ui";
@@ -12,6 +13,7 @@ import { useMediaQuery } from "./hooks";
 import { DurationStepper, clampRest } from "./duration-stepper";
 import { TimezonePicker } from "./timezone-picker";
 import { SwitchRow } from "./settings-rows";
+import { GymInventorySheet, gymSummary } from "./gym-inventory-sheet";
 import { workoutPrefs } from "@/lib/training/prefs";
 import { useWakeLockSupported } from "@/features/training/wake-lock";
 import { audioSupported, playChime, primeAudio, vibrateDone, vibrationSupported } from "@/features/training/timer-feedback";
@@ -113,8 +115,21 @@ export function RestSection({ s }: { s: Settings }) {
 
 export function TrainingSection({ s }: { s: Settings }) {
   const wakeSupported = useWakeLockSupported();
+  const [gymOpen, setGymOpen] = React.useState(false);
   return (
     <div className="divide-y divide-line/50">
+      <button
+        type="button"
+        onClick={() => setGymOpen(true)}
+        className="group flex w-full items-center justify-between gap-4 pb-3 text-left"
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-ink">Gym inventory</span>
+          <span className="tnum mt-0.5 block text-xs text-muted">{gymSummary(s)}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </button>
+      <GymInventorySheet open={gymOpen} onOpenChange={setGymOpen} />
       <SwitchRow
         id="train-wake"
         title="Keep screen on"

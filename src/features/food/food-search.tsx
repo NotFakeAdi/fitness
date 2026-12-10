@@ -18,6 +18,8 @@ import { useFoodMap, useFoods, useMeals } from "./hooks";
 import { OFF_MIN_CHARS, OffRow, useOffSearch } from "./off-search";
 import { BarcodeSheet } from "./barcode-sheet";
 import { FoodFormSheet } from "./food-form-sheet";
+import { useCommonFoods } from "./use-common-foods";
+import { ensureSavedFood, refIdOf } from "@/lib/food/reference";
 
 type Tab = "recent" | "favorites" | "all" | "meals";
 
@@ -36,12 +38,15 @@ export function mealPreview(meal: SavedMeal, foods: Map<ID, Food> | undefined) {
   return sumNutrientList(parts as Nutrients[]);
 }
 
-export function FoodRow({ food, onPick, right }: { food: Food; onPick: (f: Food) => void; right?: React.ReactNode }) {
+export function FoodRow({ food, onPick, right, tag }: { food: Food; onPick: (f: Food) => void; right?: React.ReactNode; tag?: string }) {
   return (
     <li className="group flex items-center gap-1 rounded-xl transition-colors hover:bg-white/[0.04]">
       <button type="button" onClick={() => onPick(food)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2.5 text-left">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-ink">{food.name}</div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-semibold text-ink">{food.name}</span>
+            {tag && <span className="shrink-0 rounded-md bg-white/[0.06] px-1.5 py-px text-[10px] font-semibold text-muted">{tag}</span>}
+          </div>
           <div className="truncate text-xs text-muted">
             {food.brand && <>{food.brand} · </>}{servingText(food)}
           </div>
@@ -62,9 +67,11 @@ export function FoodRow({ food, onPick, right }: { food: Food; onPick: (f: Food)
  * (online only); a barcode can be scanned or typed. Picked products become normal saved foods.
  */
 export function FoodSearch({
-  onPick, onPickMeal, onQuickAdd, onCreate, autoFocus, className, listClassName,
+  onPick, onPickMeal, onQuickAdd, onCreate, autoFocus, className, listClassName, deferCommon,
 }: {
   onPick: (f: Food) => void;
+  /** Pass common (reference) foods to onPick unsaved (id "ref-…"); the caller saves them on log. Otherwise they are saved first. */
+  deferCommon?: boolean;
   onPickMeal?: (m: SavedMeal) => void;
   onQuickAdd?: () => void;
   onCreate?: (name: string) => void;
@@ -105,8 +112,20 @@ export function FoodSearch({
     return tab === "meals" ? list : [];
   }, [meals, qt, tab, onPickMeal]);
 
+  // ---- Common foods (bundled, offline). A food the user already copied replaces its reference item.
+  const common = useCommonFoods(!!qt);
+  const commonList = React.useMemo(() => {
+    if (!common || !qt || barcodeQuery) return [];
+    const copied = new Set((foods ?? []).filter((f) => !f.deletedAt).map(refIdOf).filter(Boolean));
+    return common.searchCommonFoods(qt, 8).filter((r) => !copied.has(r.id)).map(common.refToFood);
+  }, [common, qt, barcodeQuery, foods]);
+  const pickFood = async (f: Food) => {
+    if (deferCommon) return onPick(f);
+    try { onPick((await ensureSavedFood(f)).food); } catch (e) { toast.error("Couldn't save", { body: String((e as Error)?.message ?? e) }); }
+  };
+
   // ---- Open Food Facts
-  const remoteWanted = foods !== undefined && !barcodeQuery && qt.length >= OFF_MIN_CHARS && results.length < LOCAL_ENOUGH;
+  const remoteWanted = foods !== undefined && !barcodeQuery && qt.length >= OFF_MIN_CHARS && results.length + commonList.length < LOCAL_ENOUGH;
   const remote = useOffSearch(qt, remoteWanted);
   const remoteList = React.useMemo(() => {
     if (remote.status !== "ok") return [];
@@ -151,7 +170,7 @@ export function FoodSearch({
     ...(onPickMeal ? [{ value: "meals" as Tab, label: "Meals" }] : []),
   ];
 
-  const noLocal = results.length === 0 && mealResults.length === 0;
+  const noLocal = results.length === 0 && mealResults.length === 0 && commonList.length === 0;
   const remoteBusy = remoteWanted && remote.status === "loading";
 
   return (
@@ -170,6 +189,7 @@ export function FoodSearch({
                 e.preventDefault();
                 if (results[0]) onPick(results[0]);
                 else if (mealResults[0] && onPickMeal) onPickMeal(mealResults[0]);
+                else if (commonList[0]) void pickFood(commonList[0]);
                 else if (barcodeQuery) setScan({ open: true, code: qt });
                 else if (remoteList[0]) void pickRemote(remoteList[0]);
               }
@@ -230,6 +250,11 @@ export function FoodSearch({
             )}
             {results.length > 0 && (
               <ul>{results.map((f) => <FoodRow key={f.id} food={f} onPick={onPick} />)}</ul>
+            )}
+            {commonList.length > 0 && (
+              <ul aria-label="Common foods">
+                {commonList.map((f) => <FoodRow key={f.id} food={f} onPick={(x) => void pickFood(x)} tag="Common" right={<span aria-hidden className="w-2 shrink-0" />} />)}
+              </ul>
             )}
 
             {barcodeQuery && results.length === 0 && (

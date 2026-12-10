@@ -77,7 +77,7 @@ export function DiaryView() {
   };
 
   const searchPanel = (autoFocus: boolean) => (
-    <FoodSearch autoFocus={autoFocus} onPick={openFood} onPickMeal={openMeal} onQuickAdd={openQuick} onCreate={openCreate} className="h-full" />
+    <FoodSearch autoFocus={autoFocus} deferCommon onPick={openFood} onPickMeal={openMeal} onQuickAdd={openQuick} onCreate={openCreate} className="h-full" />
   );
 
   return (

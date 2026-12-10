@@ -36,6 +36,17 @@ describe("mappers", () => {
     });
   }
 
+  it("settings: gym rides inside the training column and legacy rows have none", () => {
+    const row = MAPPERS.settings.toRow(FIXTURES.settings);
+    expect(row.training.gym).toEqual(FIXTURES.settings.gym);
+    expect(row).not.toHaveProperty("gym");
+    const { gym: _gym, ...legacy } = FIXTURES.settings;
+    void _gym;
+    const back = MAPPERS.settings.fromRow(MAPPERS.settings.toRow(legacy));
+    expect(back).not.toHaveProperty("gym");
+    expect(back.training).toEqual(legacy.training);
+  });
+
   it("maps reserved words and nested nutrients to typed columns", () => {
     const set = MAPPERS.sets.toRow(FIXTURES.sets);
     expect(set.sort_order).toBe(1);

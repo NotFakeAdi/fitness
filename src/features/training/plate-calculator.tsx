@@ -8,16 +8,17 @@ import { getSettings, updateSettings, useSettings } from "@/lib/settings";
 import type { Equipment, LoadType, WeightUnit } from "@/lib/types";
 import { fmtNum, kgTo, round, toKg } from "@/lib/units";
 import {
-  BAR_PRESETS, barWeightFor, plateModeFor, platesPerSide, plateStep, STANDARD_PLATES, type BarPreset, type PlateBreakdown,
+  BAR_PRESETS, barWeightFor, plateModeFor, platesPerSide, plateStep, type BarPreset, type PlateBreakdown,
 } from "@/lib/training/loads";
 import { gymPrefs, trainingPatch } from "@/lib/training/prefs";
+import { getGym, gymPlates } from "@/lib/gym";
 
 // Plate colours by size rank (heaviest first), softened to sit on the Violet Dusk palette.
 const PLATE_FILL = ["#e57f8a", "#a9b8f0", "#f2c27b", "#8fd1a8", "#f8f4e9", "#d48aa9", "#bdaec0"];
 const PLATE_INK = ["#3a1820", "#1c2148", "#3d2a0c", "#123222", "#2a1f33", "#3a1528", "#2a1f33"];
 
-function plateStyle(plate: number, unit: WeightUnit) {
-  const sizes = STANDARD_PLATES[unit];
+/** Colour by the plate's rank among the gym's plates (`sizes`, heaviest first). */
+function plateStyle(plate: number, sizes: readonly number[]) {
   const i = sizes.indexOf(plate);
   const rank = i === -1 ? PLATE_FILL.length - 1 : Math.min(i, PLATE_FILL.length - 1);
   return { fill: PLATE_FILL[rank], ink: PLATE_INK[rank] };
@@ -31,15 +32,15 @@ const MID_Y = VB_H / 2;
 const SLEEVE_IN = 108; // left collar edge (mirrored on the right)
 const SLEEVE_LEN = 98;
 
-function plateDims(plate: number, unit: WeightUnit) {
-  const max = STANDARD_PLATES[unit][0];
+function plateDims(plate: number, sizes: readonly number[]) {
+  const max = sizes[0] ?? plate;
   const f = Math.max(0, Math.min(1, plate / max));
   return { h: 30 + 78 * Math.sqrt(f), w: 5 + 9 * Math.sqrt(f) };
 }
 
-function Barbell({ b, mode }: { b: PlateBreakdown; mode: "barbell" | "plates" }) {
+function Barbell({ b, mode, sizes }: { b: PlateBreakdown; mode: "barbell" | "plates"; sizes: readonly number[] }) {
   const reduce = useReducedMotionConfig() ?? false;
-  const dims = b.perSide.map((p) => plateDims(p, b.unit));
+  const dims = b.perSide.map((p) => plateDims(p, sizes));
   const gap = 1.5;
   const need = dims.reduce((a, d) => a + d.w + gap, 0);
   const scale = need > SLEEVE_LEN ? SLEEVE_LEN / need : 1;
@@ -48,7 +49,7 @@ function Barbell({ b, mode }: { b: PlateBreakdown; mode: "barbell" | "plates" })
   const placed = b.perSide.map((p, i) => {
     const w = dims[i].w * scale;
     const at = dims.slice(0, i).reduce((a, d) => a + (d.w + gap) * scale, 0);
-    return { p, i, w, h: dims[i].h, at, ...plateStyle(p, b.unit) };
+    return { p, i, w, h: dims[i].h, at, ...plateStyle(p, sizes) };
   });
 
   const label = b.perSide.length
@@ -97,8 +98,9 @@ function Barbell({ b, mode }: { b: PlateBreakdown; mode: "barbell" | "plates" })
 
 // ------------------------------------------------------------------ calculator
 
-const barOptions = (unit: WeightUnit): { value: BarPreset; label: React.ReactNode }[] => [
-  { value: "standard", label: `${BAR_PRESETS.standard[unit]} ${unit}` },
+const barOptions = (unit: WeightUnit, gymBar: number): { value: BarPreset; label: React.ReactNode }[] => [
+  // The gym inventory's bar. Named rather than weighed when it matches the light bar, so two "15 kg" never show.
+  { value: "standard", label: gymBar === BAR_PRESETS.womens[unit] ? "Gym" : `${fmtNum(gymBar, 2)} ${unit}` },
   { value: "womens", label: `${BAR_PRESETS.womens[unit]} ${unit}` },
   { value: "ez", label: "EZ" },
   { value: "custom", label: "Custom" },
@@ -119,6 +121,10 @@ export function PlateCalculator({
   const settings = useSettings();
   const unit: WeightUnit = settings?.weightUnit ?? "kg";
   const mode = plateModeFor(loadType, equipment);
+  // The user's own gym: its plates and its bar (the "standard" preset).
+  const gym = getGym(settings);
+  const sizes = gymPlates(gym, unit);
+  const gymBar = barWeightFor("standard", unit, null, gym.barKg);
 
   const [open, setOpen] = React.useState(false);
   const [target, setTarget] = React.useState<number | null>(null);
@@ -131,7 +137,7 @@ export function PlateCalculator({
     const g = gymPrefs(settings);
     setPreset(g.barPreset);
     setCustomBar(g.customBarKg === null ? null : round(kgTo(g.customBarKg, unit), 2));
-    const bar = mode === "plates" ? 0 : barWeightFor(g.barPreset, unit, g.customBarKg);
+    const bar = mode === "plates" ? 0 : barWeightFor(g.barPreset, unit, g.customBarKg, gym.barKg);
     setTarget(weightKg === null ? bar : round(kgTo(weightKg, unit), 2));
     setOpen(true);
   };
@@ -142,9 +148,9 @@ export function PlateCalculator({
   };
 
   const customKg = customBar === null ? null : toKg(customBar, unit);
-  const bar = mode === "plates" ? 0 : barWeightFor(preset, unit, customKg);
-  const b = platesPerSide(target ?? 0, { unit, bar });
-  const step = plateStep(unit);
+  const bar = mode === "plates" ? 0 : barWeightFor(preset, unit, customKg, gym.barKg);
+  const b = platesPerSide(target ?? 0, { unit, bar, plates: sizes });
+  const step = plateStep(unit, sizes);
   const steps = [-step * 2, -step, step, step * 2];
   const u = unit;
 
@@ -221,7 +227,7 @@ export function PlateCalculator({
 
           {/* drawing */}
           <div className="rounded-2xl border border-line bg-[radial-gradient(ellipse_at_center,rgba(147,80,115,0.18),transparent_70%)] px-2 py-3">
-            <Barbell b={b} mode={mode} />
+            <Barbell b={b} mode={mode} sizes={sizes} />
           </div>
 
           {/* result */}
@@ -254,7 +260,7 @@ export function PlateCalculator({
             {b.perSideGrouped.length ? (
               <ul className="flex flex-wrap gap-1.5">
                 {b.perSideGrouped.map((g) => {
-                  const st = plateStyle(g.plate, unit);
+                  const st = plateStyle(g.plate, sizes);
                   return (
                     <li key={g.plate} className="tnum inline-flex items-center gap-1.5 rounded-full border border-line bg-elevated py-1 pl-1 pr-2.5 text-sm font-semibold text-ink">
                       <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[0.7rem] font-bold" style={{ background: st.fill, color: st.ink }}>
@@ -278,7 +284,7 @@ export function PlateCalculator({
                 <Segmented
                   size="sm"
                   value={preset}
-                  options={barOptions(unit)}
+                  options={barOptions(unit, gymBar)}
                   onChange={(v) => {
                     setPreset(v);
                     persist({ barPreset: v });
@@ -294,7 +300,7 @@ export function PlateCalculator({
                       value={customBar}
                       onValue={setCustomBar}
                       onBlur={() => persist({ customBarKg: customBar === null ? null : round(toKg(customBar, unit), 3) })}
-                      placeholder={String(BAR_PRESETS.standard[unit])}
+                      placeholder={fmtNum(gymBar, 2)}
                       className="h-9 pr-9"
                     />
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{u}</span>
@@ -302,7 +308,7 @@ export function PlateCalculator({
                 </div>
               ) : (
                 <p className="text-xs text-muted">
-                  {BAR_PRESETS[preset].label} · {fmtNum(BAR_PRESETS[preset][unit], 2)} {u}
+                  {preset === "standard" ? "Your gym's bar" : BAR_PRESETS[preset].label} · {fmtNum(preset === "standard" ? gymBar : BAR_PRESETS[preset][unit], 2)} {u}
                   {BAR_PRESETS[preset].note ? ` · ${BAR_PRESETS[preset].note}` : ""}
                 </p>
               )}

@@ -11,15 +11,7 @@ import type { Program, ProgramDay, ProgramExercise } from "../types";
 
 export const PROGRAM_ID = "program-ppl-block-1";
 
-/** Gym inventory from E:\Coach\gym.md. */
-export const GYM = {
-  barKg: 20,
-  platesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
-  /** Dumbbells per hand: 1 kg, 2.5 kg steps to 25, then 30, 35, 40, 45. No 27.5 / 32.5. */
-  dumbbellsKg: [1, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 30, 35, 40, 45],
-  smallestBarbellJumpKg: 2.5,
-  notes: "Cable stacks have uneven increments: progress cables by the next pin. Smith bar weight unknown: log plates only.",
-};
+/** The owner's gym inventory (E:\Coach\gym.md) lives in lib/gym.ts as OWNER_GYM; users edit their own in Settings. */
 
 type PE = Omit<ProgramExercise, "id" | "backoffSets" | "backoffRepMin" | "backoffRepMax" | "backoffStartWeight" | "increment" | "restSec" | "perSide" | "notes" | "targetRir" | "startWeight"> &
   Partial<ProgramExercise>;

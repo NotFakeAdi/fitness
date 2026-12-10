@@ -1,5 +1,5 @@
 import { round } from "@/lib/units";
-import type { ID, ProgramExercise, Recommendation, SetKind } from "@/lib/types";
+import type { GymInventory, ID, ProgramExercise, Recommendation, SetKind } from "@/lib/types";
 import { backoffLoad, dumbbellGap, nextLoad, prevLoad, reduceLoad, roundLoad, type LoadKind } from "./loads";
 
 /**
@@ -41,6 +41,8 @@ export interface ExercisePerformance {
 export interface EngineContext {
   loadKind: LoadKind;
   lowerBody: boolean;
+  /** The user's gym (lib/gym.ts getGym). Omitted = the original owner's gym. */
+  gym?: GymInventory;
 }
 
 export type DecisionKind = "increase" | "hold" | "reduce" | "info";
@@ -81,17 +83,17 @@ const done = (s: LoggedSet) => s.completed && s.reps !== null && s.reps > 0;
 
 export function prescribe(
   pe: ProgramExercise,
-  opts: { loadKind: LoadKind; isCalibration: boolean; isDeload: boolean; lastTopLoad?: number | null },
+  opts: { loadKind: LoadKind; isCalibration: boolean; isDeload: boolean; lastTopLoad?: number | null; gym?: GymInventory },
 ): Prescription {
-  const { loadKind, isCalibration, isDeload } = opts;
+  const { loadKind, isCalibration, isDeload, gym } = opts;
   const noLoad = pe.progression === "none" || loadKind === "bodyweight";
   const calibrate = !noLoad && pe.startWeight === null;
 
   if (pe.role === "main" && pe.progression === "topset") {
     if (isDeload) {
       const base = opts.lastTopLoad ?? pe.startWeight;
-      const top = base === null ? null : loadKind === "pin" ? round(Math.round(base * 0.9 * 2) / 2, 2) : roundLoad(loadKind, base * 0.9, "down");
-      const bo = top === null ? null : backoffLoad(loadKind, top);
+      const top = base === null ? null : loadKind === "pin" ? round(Math.round(base * 0.9 * 2) / 2, 2) : roundLoad(loadKind, base * 0.9, "down", gym);
+      const bo = top === null ? null : backoffLoad(loadKind, top, gym);
       return {
         calibrate: top === null && !noLoad,
         note: top === null ? CALIBRATE_TEXT : "Deload: top set ~90% of your last top set, bottom of the range, 3–4 RIR. One back-off.",
@@ -103,7 +105,7 @@ export function prescribe(
       };
     }
     const top = noLoad ? null : pe.startWeight;
-    const bo = top === null ? null : pe.backoffStartWeight ?? backoffLoad(loadKind, top);
+    const bo = top === null ? null : pe.backoffStartWeight ?? backoffLoad(loadKind, top, gym);
     const rir = isCalibration ? 3 : pe.targetRir ?? 2;
     const boRir = isCalibration ? 3 : Math.max(2, pe.targetRir ?? 2);
     const nBo = isCalibration ? Math.min(1, pe.backoffSets ?? 0) : pe.backoffSets ?? 0;
@@ -186,7 +188,7 @@ function applyRateCap(ctx: EngineContext, history: ExercisePerformance[], from: 
     if (t?.weight != null) floor = Math.min(floor, t.weight);
   }
   if (to - floor <= cap + 1e-9) return { to, capped: false };
-  const allowed = roundLoad(ctx.loadKind, floor + cap, "down");
+  const allowed = roundLoad(ctx.loadKind, floor + cap, "down", ctx.gym);
   if (allowed <= from + 1e-9) return null;
   return { to: allowed, capped: true };
 }
@@ -215,7 +217,7 @@ function evaluateTopSet(pe: ProgramExercise, ctx: EngineContext, history: Exerci
     }
     const why = reps < repMin ? `${reps} reps is below the ${repMin}–${repMax} range` : `${top.rir} RIR is a grind on a barbell (stop with at least 1 RIR)`;
     if (fails >= 2) {
-      const to = reduceLoad(ctx.loadKind, w);
+      const to = reduceLoad(ctx.loadKind, w, ctx.gym);
       return {
         kind: "reduce", fromWeight: from, toWeight: to, persist: true,
         reason: `Two attempts at ${fmt(w)} missed the range (${why}). Take the top set 5–10% lighter${to === null ? " (one pin lighter)" : ` to ${fmt(to)}`} and build back up.`,
@@ -224,9 +226,9 @@ function evaluateTopSet(pe: ProgramExercise, ctx: EngineContext, history: Exerci
     return { kind: "hold", fromWeight: from, toWeight: w, persist: false, reason: `${lift}: ${why}. Repeat ${fmt(w)} once more before changing anything.` };
   }
 
-  const gap = ctx.loadKind === "dumbbell" ? dumbbellGap(w) : null;
+  const gap = ctx.loadKind === "dumbbell" ? dumbbellGap(w, ctx.gym) : null;
   if (reps >= repMax && rirMeets(top.rir, 2)) {
-    const next = nextLoad(ctx.loadKind, w, pe.increment);
+    const next = nextLoad(ctx.loadKind, w, pe.increment, ctx.gym);
     if (next === null) {
       if (ctx.loadKind === "pin") {
         return { kind: "increase", fromWeight: from, toWeight: null, persist: true, reason: `${lift} reached the top of the ${repMin}–${repMax} range with 2+ RIR. Move up one pin next time.` };
@@ -279,13 +281,13 @@ function evaluateAccessory(pe: ProgramExercise, ctx: EngineContext, history: Exe
         const to = w === null ? null : pe.increment ? round(w + pe.increment, 2) : null;
         return { kind: "reduce", fromWeight: from, toWeight: to, persist: true, reason: `Two sessions below ${repMin} reps at ${fmt(w)} assistance. Use one pin MORE assistance${to !== null ? ` (${fmt(to)})` : ""} and build back.` };
       }
-      const to = w === null ? null : prevLoad(ctx.loadKind, w, pe.increment);
+      const to = w === null ? null : prevLoad(ctx.loadKind, w, pe.increment, ctx.gym);
       return { kind: "reduce", fromWeight: from, toWeight: to, persist: true, reason: `Two sessions below ${repMin} reps at ${fmt(w)}. Drop one step${to !== null ? ` to ${fmt(to)}` : " (one pin lighter)"} and build back up.` };
     }
     return { kind: "hold", fromWeight: from, toWeight: w, persist: false, reason: `First set was below ${repMin} reps at ${fmt(w)}${unit}. Repeat once more.` };
   }
 
-  const gap = !assisted && ctx.loadKind === "dumbbell" && w !== null ? dumbbellGap(w) : null;
+  const gap = !assisted && ctx.loadKind === "dumbbell" && w !== null ? dumbbellGap(w, ctx.gym) : null;
   const extra = gap !== null && gap > 2.5 ? 2 : 0;
   const target = repMax + extra;
   const allHit = working.length >= pe.sets && working.every((s) => (s.reps ?? 0) >= target && rirMeets(s.rir, pe.targetRir));
@@ -300,7 +302,7 @@ function evaluateAccessory(pe: ProgramExercise, ctx: EngineContext, history: Exe
     const to = pe.increment ? Math.max(0, round(w - pe.increment, 2)) : null;
     return { kind: "increase", fromWeight: from, toWeight: to, persist: true, reason: `All sets hit ${repMax}+ reps at ${fmt(w)} assistance. Use one pin LESS assistance next time${to !== null ? ` (${fmt(to)})` : ""}.` };
   }
-  const next = nextLoad(ctx.loadKind, w!, pe.increment);
+  const next = nextLoad(ctx.loadKind, w!, pe.increment, ctx.gym);
   if (next === null && ctx.loadKind !== "pin") {
     return { kind: "hold", fromWeight: from, toWeight: w, persist: false, reason: `All sets topped the range at ${fmt(w)}, but no heavier load is available. Add reps or slow the tempo.` };
   }

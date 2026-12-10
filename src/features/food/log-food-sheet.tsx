@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Pencil } from "lucide-react";
 import { Button, Field, Input, Sheet, toast } from "@/components/ui";
 import type { DateKey, Food, FoodEntry, FoodUnit } from "@/lib/types";
 import { formatDateKey } from "@/lib/time";
@@ -12,6 +12,10 @@ import { MoreOptions, ResultLine } from "./parts";
 import { QuantityPicker } from "./quantity-picker";
 import { GroupInput } from "./group-input";
 import { useOpId, useRecentEntries } from "./hooks";
+import { FoodFormSheet } from "./food-form-sheet";
+import { ensureSavedFood, isRefId } from "@/lib/food/reference";
+import { draftFromFood } from "@/lib/food/foods";
+import { allowedUnits } from "@/lib/food/units";
 
 /** State that resets each time a sheet opens. */
 export function useOpenReset<T>(open: boolean, init: () => T): [T, React.Dispatch<React.SetStateAction<T>>] {
@@ -44,7 +48,11 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
   dateKey: DateKey;
   defaultGroup?: string;
 }) {
-  const info = target?.kind === "food" ? target.food : target?.entry.snapshot;
+  // A food saved from "Edit values" replaces the target for the rest of this sheet.
+  const [edited, setEdited] = useOpenReset<Food | null>(open, () => null);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const food = target?.kind === "food" ? edited ?? target.food : null;
+  const info = food ?? (target?.kind === "entry" ? target.entry.snapshot : undefined);
   const [state, setState] = useOpenReset(open, () => ({
     quantity: (target?.kind === "entry" ? target.entry.quantity : target?.food.servingQty) ?? null as number | null,
     unit: (target?.kind === "entry" ? target.entry.unit : target?.food.servingUnit ?? "serving") as FoodUnit,
@@ -59,24 +67,26 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
 
   const preview = state.quantity !== null && state.quantity > 0 ? nutrientsFor(info, state.quantity, state.unit) : null;
   const valid = preview !== null;
-  const again = target.kind === "food" && state.quantity !== null
-    ? findRecentSame(recent, { foodId: target.food.id, quantity: state.quantity, unit: state.unit })
+  const again = food && state.quantity !== null
+    ? findRecentSame(recent, { foodId: food.id, quantity: state.quantity, unit: state.unit })
     : null;
 
   const submit = async () => {
     if (!valid || busy || state.quantity === null) return;
     setBusy(true);
     try {
-      if (target.kind === "food") {
-        const r = await logFood({ food: target.food, quantity: state.quantity, unit: state.unit, dateKey: state.day, group: state.group, clientOpId: op.id });
+      if (food) {
+        // A common (reference) food is saved to the user's foods first, so the entry points at a real synced food.
+        const real = (await ensureSavedFood(food)).food;
+        const r = await logFood({ food: real, quantity: state.quantity, unit: state.unit, dateKey: state.day, group: state.group, clientOpId: op.id });
         if (r.status === "ok") {
-          loggedToast(`Logged ${target.food.name}`, r.entries.map((e) => e.id));
+          loggedToast(`Logged ${real.name}`, r.entries.map((e) => e.id));
           onOpenChange(false);
         } else if (r.status === "duplicate") {
           toast.info("Already logged");
           onOpenChange(false);
         } else toast.error(r.reason);
-      } else {
+      } else if (target.kind === "entry") {
         const before = target.entry;
         await updateEntry(before, { quantity: state.quantity, unit: state.unit, group: state.group, dateKey: state.day });
         toast.success("Entry updated", {
@@ -124,7 +134,14 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
           autoFocus
           onSubmit={submit}
         />
-        <ResultLine n={state.quantity && state.quantity > 0 ? preview : null} />
+        <div className="flex items-stretch gap-2">
+          <ResultLine className="min-w-0 flex-1" n={state.quantity && state.quantity > 0 ? preview : null} />
+          {food && (
+            <Button type="button" variant="ghost" size="icon" aria-label="Edit values" title="Edit values" className="h-auto min-h-10 w-11 shrink-0 rounded-xl border border-line/70" onClick={() => setEditOpen(true)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
         {again && (
           <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn" role="status">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -142,6 +159,18 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
           </div>
         </MoreOptions>
       </form>
+      {food && (
+        <FoodFormSheet
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          food={isRefId(food.id) ? null : food}
+          initialDraft={isRefId(food.id) ? draftFromFood(food) : null}
+          onSaved={(f) => {
+            setEdited(f);
+            if (!allowedUnits(f).includes(state.unit)) setState((s) => ({ ...s, quantity: f.servingQty, unit: f.servingUnit }));
+          }}
+        />
+      )}
     </Sheet>
   );
 }

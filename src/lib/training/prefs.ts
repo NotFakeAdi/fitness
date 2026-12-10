@@ -1,3 +1,4 @@
+import { getGym } from "@/lib/gym";
 import type { Settings, WeightUnit } from "@/lib/types";
 import { barWeightFor, type BarPreset } from "./loads";
 
@@ -6,7 +7,7 @@ import { barWeightFor, type BarPreset } from "./loads";
  * simply lack them, so every reader falls back to a default. No Dexie migration needed.
  */
 
-type MaybeSettings = Pick<Settings, "training" | "rest" | "notifications"> | null | undefined;
+type MaybeSettings = Pick<Settings, "training" | "rest" | "notifications" | "gym"> | null | undefined;
 
 const PRESETS: readonly BarPreset[] = ["standard", "womens", "ez", "custom"];
 
@@ -26,10 +27,10 @@ export function gymPrefs(s: MaybeSettings): GymPrefs {
   return { barPreset, customBarKg };
 }
 
-/** Bar weight in the display unit for the user's chosen preset. */
+/** Bar weight in the display unit for the user's chosen preset ("standard" = the gym inventory's bar). */
 export function barWeight(s: MaybeSettings, unit: WeightUnit): number {
   const g = gymPrefs(s);
-  return barWeightFor(g.barPreset, unit, g.customBarKg);
+  return barWeightFor(g.barPreset, unit, g.customBarKg, s ? getGym(s).barKg : null);
 }
 
 export interface WorkoutPrefs {

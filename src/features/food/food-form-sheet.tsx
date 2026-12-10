@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button, Field, Input, NativeSelect, NumberInput, Segmented, Sheet, Switch, toast } from "@/components/ui";
 import type { Food, FoodUnit, NutrientSource } from "@/lib/types";
 import { draftFromFood, emptyDraft, foodFieldsFromDraft, MACRO_LABEL, MACRO_UNIT, MICRO_UNITS, validateDraft, type FoodDraft, type MicroUnit } from "@/lib/food/foods";
@@ -8,6 +8,7 @@ import { FOOD_UNITS, isMassUnit, unitLabel } from "@/lib/food/units";
 import { MACRO_KEYS } from "@/lib/food/totals";
 import { createFood, updateFood } from "@/lib/food/actions";
 import { useOpenReset } from "./log-food-sheet";
+import { useCommonFoods } from "./use-common-foods";
 
 const MICRO_UNIT_LABEL: Record<MicroUnit, string> = { mg: "mg", g: "g", mcg: "µg", iu: "IU", pct: "% DV" };
 
@@ -28,6 +29,17 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
   const errors = validateDraft(d);
   const ok = Object.keys(errors).length === 0;
   const set = (p: Partial<FoodDraft>) => setD((x) => ({ ...x, ...p }));
+  // New foods: suggest common foods by name and fill every field from one (all still editable).
+  const creating = !food && !initialDraft;
+  const [filled, setFilled] = useOpenReset<string | null>(open, () => null);
+  const common = useCommonFoods(creating && open);
+  const suggestions = creating && common && d.name.trim().length >= 2 && d.name !== filled ? common.searchCommonFoods(d.name, 3) : [];
+  const fillFrom = (r: NonNullable<typeof common>["COMMON_FOODS"][number]) => {
+    if (!common) return;
+    const next = draftFromFood(common.refToFoodFields(r));
+    setD((x) => ({ ...next, favorite: x.favorite }));
+    setFilled(next.name);
+  };
   const macroKcal = d.protein !== null && d.carbs !== null && d.fat !== null ? d.protein * 4 + d.carbs * 4 + d.fat * 9 : null;
 
   const save = async () => {
@@ -59,7 +71,7 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
       onOpenChange={onOpenChange}
       wide
       title={food ? "Edit food" : initialDraft ? "Review food" : "New food"}
-      description={initialDraft && !food ? "From Open Food Facts · blank = unknown" : "Blank = unknown, not zero"}
+      description="Blank = unknown, not zero"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -72,6 +84,22 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
           <Field label="Name">
             <Input autoFocus value={d.name} maxLength={100} placeholder="e.g. Egg" onChange={(e) => set({ name: e.target.value })} />
             {err("name")}
+            {suggestions.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Fill from a common food">
+                {suggestions.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => fillFrom(r)}
+                    className="flex min-h-10 max-w-full items-center gap-1.5 rounded-lg border border-line px-2.5 text-left text-xs transition-colors hover:border-muted hover:bg-white/5"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-peach" />
+                    <span className="truncate"><span className="text-muted">Fill from </span><span className="font-semibold text-ink">{r.name}</span></span>
+                    <span className="tnum shrink-0 text-muted">· {Math.round(r.kcal)} kcal/100 {r.base}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </Field>
           <Field label="Brand">
             <Input value={d.brand} maxLength={80} onChange={(e) => set({ brand: e.target.value })} />

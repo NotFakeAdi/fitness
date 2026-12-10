@@ -1,19 +1,18 @@
-import { GYM } from "@/lib/seed/program";
+import { OWNER_GYM } from "@/lib/gym";
 import { kgTo, round } from "@/lib/units";
-import type { Exercise, LoadType, WeightUnit } from "@/lib/types";
+import type { Exercise, GymInventory, LoadType, WeightUnit } from "@/lib/types";
 
 /**
- * Which loads physically exist for an exercise.
- *  - barbell:   20 kg bar + plate pairs. The smallest pair is 2 × 1.25 kg, so totals move in 2.5 kg steps.
- *  - smith:     plates only (bar weight unknown), 2.5 kg steps from 0.
- *  - dumbbell:  the rack in GYM.dumbbellsKg (per hand). No 27.5 / 32.5.
+ * Which loads physically exist for an exercise, in the user's gym (`gym`, see lib/gym.ts getGym).
+ * Every function takes the inventory last; it defaults to the original owner's gym (OWNER_GYM).
+ *  - barbell:   gym.barKg + plate pairs, totals move in gym.smallestBarbellJumpKg steps.
+ *  - smith:     plates only (bar weight logged separately / unknown), same steps from 0.
+ *  - dumbbell:  the rack in gym.dumbbellsKg (per hand), gaps respected.
  *  - pin:       cable / machine / assisted stacks with uneven, unknown pins. We never invent a pin
  *               value: progression says "next pin" and the user's typed number is kept.
  *  - bodyweight: reps only.
  */
 export type LoadKind = "barbell" | "dumbbell" | "smith" | "pin" | "bodyweight";
-
-const STEP = GYM.smallestBarbellJumpKg; // 2.5
 
 export function loadKindFor(ex: Pick<Exercise, "equipment" | "loadType"> | null | undefined, exerciseId = ""): LoadKind {
   if (ex) {
@@ -44,20 +43,25 @@ export function isLowerBody(ex: Pick<Exercise, "pattern"> | null | undefined, ex
   return /squat|rdl|deadlift|lunge|leg-press/.test(exerciseId);
 }
 
-const DB = [...GYM.dumbbellsKg].sort((a, b) => a - b);
+const stepOf = (gym: GymInventory) => (gym.smallestBarbellJumpKg > 0 ? gym.smallestBarbellJumpKg : 2.5);
+const rack = (gym: GymInventory) => {
+  const db = [...gym.dumbbellsKg].sort((a, b) => a - b);
+  return db.length ? db : [0];
+};
 
-function stepped(base: number, kg: number, mode: "nearest" | "down" | "up") {
-  const k = (kg - base) / STEP;
+function stepped(base: number, kg: number, mode: "nearest" | "down" | "up", step: number) {
+  const k = (kg - base) / step;
   const r = mode === "down" ? Math.floor(k + 1e-9) : mode === "up" ? Math.ceil(k - 1e-9) : Math.round(k);
-  return round(base + Math.max(0, r) * STEP, 2);
+  return round(base + Math.max(0, r) * step, 2);
 }
 
 /** Snap a load to one that exists. Pins/bodyweight are returned unchanged (stack unknown). */
-export function roundLoad(kind: LoadKind, kg: number, mode: "nearest" | "down" | "up" = "nearest"): number {
+export function roundLoad(kind: LoadKind, kg: number, mode: "nearest" | "down" | "up" = "nearest", gym: GymInventory = OWNER_GYM): number {
   switch (kind) {
-    case "barbell": return stepped(GYM.barKg, Math.max(kg, GYM.barKg), mode);
-    case "smith": return stepped(0, Math.max(kg, 0), mode);
+    case "barbell": return stepped(gym.barKg, Math.max(kg, gym.barKg), mode, stepOf(gym));
+    case "smith": return stepped(0, Math.max(kg, 0), mode, stepOf(gym));
     case "dumbbell": {
+      const DB = rack(gym);
       if (mode === "down") return [...DB].reverse().find((d) => d <= kg + 1e-9) ?? DB[0];
       if (mode === "up") return DB.find((d) => d >= kg - 1e-9) ?? DB[DB.length - 1];
       return DB.reduce((best, d) => (Math.abs(d - kg) < Math.abs(best - kg) ? d : best), DB[0]);
@@ -67,14 +71,14 @@ export function roundLoad(kind: LoadKind, kg: number, mode: "nearest" | "down" |
 }
 
 /** Next heavier load that exists. null = "next pin" (unknown stack, no increment set). */
-export function nextLoad(kind: LoadKind, kg: number, increment: number | null = null): number | null {
+export function nextLoad(kind: LoadKind, kg: number, increment: number | null = null, gym: GymInventory = OWNER_GYM): number | null {
   switch (kind) {
     case "barbell":
     case "smith":
-      return roundLoad(kind, kg + (increment ?? STEP), "up");
+      return roundLoad(kind, kg + (increment ?? stepOf(gym)), "up", gym);
     case "dumbbell": {
-      if (increment) return roundLoad(kind, kg + increment, "up");
-      return DB.find((d) => d > kg + 1e-9) ?? null;
+      if (increment) return roundLoad(kind, kg + increment, "up", gym);
+      return rack(gym).find((d) => d > kg + 1e-9) ?? null;
     }
     case "pin":
       return increment ? round(kg + increment, 2) : null;
@@ -84,14 +88,15 @@ export function nextLoad(kind: LoadKind, kg: number, increment: number | null = 
 }
 
 /** Next lighter load that exists. null = "previous pin" (unknown). */
-export function prevLoad(kind: LoadKind, kg: number, increment: number | null = null): number | null {
+export function prevLoad(kind: LoadKind, kg: number, increment: number | null = null, gym: GymInventory = OWNER_GYM): number | null {
+  const step = stepOf(gym);
   switch (kind) {
     case "barbell":
-      return kg - STEP < GYM.barKg - 1e-9 ? null : roundLoad(kind, kg - (increment ?? STEP), "down");
+      return kg - step < gym.barKg - 1e-9 ? null : roundLoad(kind, kg - (increment ?? step), "down", gym);
     case "smith":
-      return kg - STEP < -1e-9 ? null : roundLoad(kind, kg - (increment ?? STEP), "down");
+      return kg - step < -1e-9 ? null : roundLoad(kind, kg - (increment ?? step), "down", gym);
     case "dumbbell":
-      return [...DB].reverse().find((d) => d < kg - 1e-9) ?? null;
+      return [...rack(gym)].reverse().find((d) => d < kg - 1e-9) ?? null;
     case "pin":
       return increment ? Math.max(0, round(kg - increment, 2)) : null;
     default:
@@ -100,8 +105,8 @@ export function prevLoad(kind: LoadKind, kg: number, increment: number | null = 
 }
 
 /** Gap to the next dumbbell (e.g. 5 kg between 25 and 30). */
-export function dumbbellGap(kg: number): number | null {
-  const n = DB.find((d) => d > kg + 1e-9);
+export function dumbbellGap(kg: number, gym: GymInventory = OWNER_GYM): number | null {
+  const n = rack(gym).find((d) => d > kg + 1e-9);
   return n === undefined ? null : round(n - kg, 2);
 }
 
@@ -110,11 +115,11 @@ export function dumbbellGap(kg: number): number | null {
  * Dumbbells use the dumbbell one step below the top set (the programme rule).
  * Pins: ~10% lighter, rounded to 0.5 kg; the user picks the nearest pin.
  */
-export function backoffLoad(kind: LoadKind, top: number): number | null {
+export function backoffLoad(kind: LoadKind, top: number, gym: GymInventory = OWNER_GYM): number | null {
   switch (kind) {
-    case "dumbbell": return prevLoad(kind, top) ?? top;
+    case "dumbbell": return prevLoad(kind, top, null, gym) ?? top;
     case "barbell":
-    case "smith": return roundLoad(kind, top * 0.9, "nearest");
+    case "smith": return roundLoad(kind, top * 0.9, "nearest", gym);
     case "pin": return round(Math.round(top * 0.9 * 2) / 2, 2);
     default: return null;
   }
@@ -124,19 +129,19 @@ export function backoffLoad(kind: LoadKind, top: number): number | null {
  * A 5–10% reduction that exists. Takes the heaviest available load at or below 95%;
  * if that would be more than 10% lighter, the next load down is used anyway (it is the only option).
  */
-export function reduceLoad(kind: LoadKind, kg: number): number | null {
+export function reduceLoad(kind: LoadKind, kg: number, gym: GymInventory = OWNER_GYM): number | null {
   if (kind === "pin") return round(Math.round(kg * 0.925 * 2) / 2, 2);
   if (kind === "bodyweight") return null;
-  const down = roundLoad(kind, kg * 0.95, "down");
+  const down = roundLoad(kind, kg * 0.95, "down", gym);
   if (down < kg - 1e-9) return down;
-  return prevLoad(kind, kg);
+  return prevLoad(kind, kg, null, gym);
 }
 
 // ------------------------------------------------------------------ plate calculator
 
-/** Standard plates per unit, heaviest first. kg mirrors the gym inventory (GYM.platesKg). */
+/** Standard plates per unit, heaviest first (fallback when no inventory is passed). */
 export const STANDARD_PLATES: Record<WeightUnit, readonly number[]> = {
-  kg: [...GYM.platesKg].sort((a, b) => b - a),
+  kg: [25, 20, 15, 10, 5, 2.5, 1.25],
   lb: [45, 35, 25, 10, 5, 2.5],
 };
 
@@ -151,13 +156,16 @@ export const BAR_PRESETS: Record<Exclude<BarPreset, "custom">, { label: string; 
 
 /**
  * Bar weight in the display unit. `customKg` (stored in kg like every weight) is used for
- * the "custom" preset; when it is missing the standard bar is assumed.
+ * the "custom" preset; when it is missing the standard bar is assumed. `gymBarKg` (the user's
+ * gym inventory bar) replaces the "standard" preset when given.
  */
-export function barWeightFor(preset: BarPreset, unit: WeightUnit, customKg?: number | null): number {
+export function barWeightFor(preset: BarPreset, unit: WeightUnit, customKg?: number | null, gymBarKg?: number | null): number {
+  const standard = gymBarKg !== null && gymBarKg !== undefined && Number.isFinite(gymBarKg) && gymBarKg >= 0 ? round(kgTo(gymBarKg, unit), 2) : BAR_PRESETS.standard[unit];
   if (preset === "custom") {
     if (customKg !== null && customKg !== undefined && Number.isFinite(customKg) && customKg >= 0) return round(kgTo(customKg, unit), 2);
-    return BAR_PRESETS.standard[unit];
+    return standard;
   }
+  if (preset === "standard") return standard;
   return BAR_PRESETS[preset][unit];
 }
 

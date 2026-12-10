@@ -1,6 +1,7 @@
 "use client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "./db";
+import { standardGym } from "./gym";
 import { repo } from "./repo";
 import { DEFAULT_TZ, todayKey } from "./time";
 import type { Settings } from "./types";
@@ -25,6 +26,8 @@ export function defaultSettings(now: string): Settings {
     appearance: { reducedMotion: "system" },
     measurementSites: ["waist", "chest", "arms", "thighs", "neck"],
     training: { showRirInput: true, showPrevious: true },
+    // New installs get a standard commercial gym; rows without `gym` keep the owner's (lib/gym.ts).
+    gym: standardGym("kg"),
   };
 }
 

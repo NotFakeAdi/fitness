@@ -31,6 +31,7 @@ export const FIXTURES: { [T in SyncTable]: SyncRecordMap[T] } = {
     appearance: { reducedMotion: "system" },
     measurementSites: ["waist", "chest"],
     training: { showRirInput: true, showPrevious: false },
+    gym: { barKg: 20, platesKg: [20, 10, 5, 2.5], dumbbellsKg: [5, 7.5, 10, 12.5], smallestBarbellJumpKg: 5, hasCables: true, hasSmith: false, smithBarKg: null, cableNote: "Odd pins" },
   },
   exercises: {
     ...base("back-squat"),

@@ -370,7 +370,7 @@ function MoreCard({ s, username, onOpen }: { s: Settings; username: string | nul
         <li>
           <button type="button" className={rowClass} onClick={() => onOpen("gym")}>
             <RowIcon icon={Dumbbell} />
-            <RowText title="Gym inventory" value={gymSummary()} />
+            <RowText title="Gym inventory" value={gymSummary(s)} />
             {chevron}
           </button>
         </li>

@@ -74,7 +74,16 @@ export interface SettingsRow extends BaseRow {
   notifications: Settings["notifications"];
   appearance: Settings["appearance"];
   measurement_sites: string[];
-  training: Settings["training"];
+  /** Also carries the gym inventory as `training.gym` (see settingsMapper). */
+  training: Settings["training"] & { gym?: Settings["gym"] };
+}
+
+type PackedTraining = Settings["training"] & { gym?: Settings["gym"] };
+
+function unpackTraining(t: PackedTraining | null | undefined): Pick<Settings, "training" | "gym"> {
+  if (!t || typeof t !== "object" || !("gym" in t)) return { training: t as Settings["training"] };
+  const { gym, ...training } = t;
+  return gym ? { training, gym } : { training };
 }
 
 export const settingsMapper: Mapper<Settings, SettingsRow> = {
@@ -90,7 +99,8 @@ export const settingsMapper: Mapper<Settings, SettingsRow> = {
     notifications: r.notifications,
     appearance: r.appearance,
     measurement_sites: arr(r.measurementSites),
-    training: r.training,
+    // The gym inventory rides inside the training jsonb column: no schema migration needed.
+    training: r.gym ? { ...r.training, gym: r.gym } : r.training,
   }),
   fromRow: (row) => ({
     ...baseFromRow(row),
@@ -105,7 +115,7 @@ export const settingsMapper: Mapper<Settings, SettingsRow> = {
     notifications: row.notifications,
     appearance: row.appearance,
     measurementSites: arr(row.measurement_sites),
-    training: row.training,
+    ...unpackTraining(row.training),
   }),
 };
 
