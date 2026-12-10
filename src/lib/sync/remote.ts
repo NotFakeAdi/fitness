@@ -19,11 +19,29 @@ export interface SyncRemote {
 export class RemoteError extends Error {
   /** True when the request never reached the server (offline, DNS, CORS). */
   readonly network: boolean;
-  constructor(message: string, network = false) {
+  /** True when the server has no such table yet (a migration has not been run). */
+  readonly missingTable: boolean;
+  constructor(message: string, network = false, missingTable = false) {
     super(message);
     this.name = "RemoteError";
     this.network = network;
+    this.missingTable = missingTable;
   }
+}
+
+/** PostgREST "table not in schema cache" (PGRST205) or Postgres "relation does not exist" (42P01). */
+const MISSING_TABLE_CODES = new Set(["PGRST205", "42P01"]);
+const MISSING_TABLE_RE = /could not find the table|relation "?[\w.]+"? does not exist/i;
+
+/**
+ * True when the remote table does not exist yet. Sync skips such a table (keeping
+ * its pending changes queued) so a project that has not run a newer migration
+ * still syncs every other table.
+ */
+export function isMissingTableError(e: unknown): boolean {
+  if (e instanceof RemoteError) return e.missingTable;
+  const code = e && typeof e === "object" && "code" in e ? String((e as { code: unknown }).code) : "";
+  return MISSING_TABLE_CODES.has(code) || MISSING_TABLE_RE.test(errorMessage(e));
 }
 
 const NETWORK_RE = /failed to fetch|networkerror|network request failed|fetch failed|load failed|err_internet|timed? ?out|aborted/i;
@@ -45,8 +63,9 @@ interface PgError { message: string; code?: string; details?: string | null; hin
 
 function toRemoteError(table: string, err: PgError): RemoteError {
   const network = !err.code && NETWORK_RE.test(err.message);
+  const missing = MISSING_TABLE_CODES.has(err.code ?? "") || MISSING_TABLE_RE.test(err.message);
   const detail = [err.message, err.details, err.hint].filter(Boolean).join(" · ");
-  return new RemoteError(`${table}: ${detail}${err.code ? ` (${err.code})` : ""}`, network);
+  return new RemoteError(`${table}: ${detail}${err.code ? ` (${err.code})` : ""}`, network, missing);
 }
 
 /** Supabase (PostgREST) implementation. `userId` is stamped on every pushed row. */

@@ -11,7 +11,7 @@ import { fromRow, sameContent, toRow, type BaseRow } from "./mappers";
 import { ownerOf } from "./account";
 import { META, type SyncConflict } from "./meta";
 import { isNewer, localTable, queueOp, versionKey } from "./outbox";
-import { errorMessage, isNetworkError, type SyncRemote } from "./remote";
+import { errorMessage, isMissingTableError, isNetworkError, type SyncRemote } from "./remote";
 import { REMOTE_TABLE, SYNC_TABLES, isSyncTable, tableRank, type SyncTable } from "./tables";
 
 /** Pull re-reads this much before the cursor, so rows committed out of order are not missed. */
@@ -70,6 +70,23 @@ export interface PullResult {
   applied: number;
   ignored: number;
   conflicts: number;
+  /** Tables the server does not have yet (migration not run); skipped, never fatal. */
+  missingTables?: SyncTable[];
+}
+
+/**
+ * pullSince that reads a table the server does not have yet as empty (null), so
+ * one unrun migration never blocks the other tables. Other errors propagate.
+ */
+export async function pullPage(
+  remote: SyncRemote, table: SyncTable, since: string | null, limit: number,
+): Promise<BaseRow[] | null> {
+  try {
+    return await remote.pullSince(REMOTE_TABLE[table], since, limit);
+  } catch (e) {
+    if (isMissingTableError(e)) return null;
+    throw e;
+  }
 }
 
 /**
@@ -161,7 +178,11 @@ export async function pullAll(remote: SyncRemote, opts: PullOptions): Promise<Pu
     let since: string | null = stored ? shiftIso(stored, -CURSOR_OVERLAP_MS) : null;
     let cursor = stored ?? null;
     for (let guard = 0; guard < 10_000; guard++) {
-      const rows = await remote.pullSince(REMOTE_TABLE[table], since, pageSize);
+      const rows = await pullPage(remote, table, since, pageSize);
+      if (rows === null) {
+        (total.missingTables ??= []).push(table);
+        break;
+      }
       if (rows.length === 0) break;
       const r = await apply(table, rows);
       total.applied += r.applied;
@@ -188,6 +209,8 @@ export interface PushResult {
   blocked: number;
   /** Ops left queued because they belong to a different account (or to "local"). */
   held: number;
+  /** Ops left queued because the server does not have their table yet (migration not run). */
+  unavailable?: number;
   lastError: string | null;
   /** True when the push stopped early because the network is down. */
   offline: boolean;
@@ -252,7 +275,7 @@ export async function pushOutbox(
   const stray = ops.filter((o) => !isSyncTable(o.table));
   if (stray.length) await db.outbox.bulkDelete(stray.map((o) => o.opId));
 
-  for (const table of SYNC_TABLES) {
+  tables: for (const table of SYNC_TABLES) {
     const tableOps = ops.filter((o) => o.table === table);
     if (tableOps.length === 0) continue;
     const t = localTable(table);
@@ -282,6 +305,11 @@ export async function pushOutbox(
         noteCompleted(res, items);
       } catch (e) {
         const msg = errorMessage(e);
+        if (isMissingTableError(e)) {
+          // Keep every op of this table queued untouched; it goes once the migration is run.
+          res.unavailable = (res.unavailable ?? 0) + items.length + (tableOps.length - i - chunk.length);
+          continue tables;
+        }
         if (isNetworkError(e)) {
           await markFailed(items.map((x) => x.op), msg);
           res.failed += items.length;

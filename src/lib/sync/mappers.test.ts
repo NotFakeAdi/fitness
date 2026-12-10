@@ -90,6 +90,14 @@ describe("mappers", () => {
     expect(sameContent("sets", FIXTURES.sets, rpe9)).toBe(false);
   });
 
+  it("healthDaily: numeric columns returned as strings read back as numbers", () => {
+    const row = MAPPERS.healthDaily.toRow(FIXTURES.healthDaily);
+    expect(row).toMatchObject({ date_key: "2026-01-05", active_kcal: 512.5, resting_hr: 58, hrv_ms: 47.2, sleep_min: 435, flights: null });
+    const asText = { ...row, walking_km: "6.1", hrv_ms: "47.2", body_fat_pct: "15.4", date_key: "2026-01-05T00:00:00" } as unknown as typeof row;
+    expect(MAPPERS.healthDaily.fromRow(asText)).toEqual(FIXTURES.healthDaily);
+    expect(MAPPERS.healthDaily.fromRow({ ...row, source: null } as unknown as typeof row).source).toBe("");
+  });
+
   it("sameContent ignores metadata but sees data changes", () => {
     const a = FIXTURES.bodyweights;
     expect(sameContent("bodyweights", a, { ...a, rev: 9, updatedAt: "2026-03-01T00:00:00.000Z" })).toBe(true);

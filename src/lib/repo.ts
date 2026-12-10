@@ -1,6 +1,6 @@
 import { getDb } from "./db";
 import type {
-  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, ID, MeasurementEntry, OutboxOp, Program,
+  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, HealthDaily, ID, MeasurementEntry, OutboxOp, Program,
   ProgressPhoto, Recommendation, SavedMeal, Settings, SyncedRecord, TableName, WorkoutExercise, WorkoutSession, WorkoutSet,
 } from "./types";
 
@@ -38,6 +38,7 @@ export interface TableRows {
   photos: ProgressPhoto;
   cardio: CardioEntry;
   checkins: CheckIn;
+  healthDaily: HealthDaily;
 }
 export type Row<T extends TableName> = TableRows[T];
 export type NewRecord<R> = Omit<R, "id" | "createdAt" | "updatedAt" | "deletedAt" | "rev"> & { id?: ID };

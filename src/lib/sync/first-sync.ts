@@ -23,12 +23,12 @@ import { getDb } from "../db";
 import { PROGRAM_ID } from "../seed/program";
 import type { Exercise, OutboxOp, SyncedRecord } from "../types";
 import { LOCAL_OWNER, adoptLocalOps, ownerOf } from "./account";
-import { PULL_PAGE, isPristine, pullAll, pushOutbox, type PullResult, type PushResult } from "./engine";
+import { PULL_PAGE, isPristine, pullAll, pullPage, pushOutbox, type PullResult, type PushResult } from "./engine";
 import { fromRow, sameContent, type BaseRow } from "./mappers";
 import { META, type SyncConflict } from "./meta";
 import { isNewer, localTable, queueOp, versionKey } from "./outbox";
 import type { SyncRemote } from "./remote";
-import { REMOTE_TABLE, SYNC_TABLES, isSyncTable, type SyncTable } from "./tables";
+import { SYNC_TABLES, isSyncTable, type SyncTable } from "./tables";
 
 export type FirstSyncChoice = "merge" | "keep-local" | "keep-cloud";
 
@@ -122,8 +122,8 @@ async function forEachRemotePage(
 ): Promise<void> {
   let since: string | null = null;
   for (let guard = 0; guard < 10_000; guard++) {
-    const rows = await remote.pullSince(REMOTE_TABLE[table], since, pageSize);
-    if (rows.length === 0) break;
+    const rows = await pullPage(remote, table, since, pageSize);
+    if (!rows || rows.length === 0) break;
     await fn(rows);
     const last = rows[rows.length - 1].server_updated_at;
     if (rows.length < pageSize || !last) break;

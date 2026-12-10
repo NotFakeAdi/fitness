@@ -22,7 +22,7 @@ export function toCsv(headers: string[], rows: Cell[][]): string {
   return [headers, ...rows].map((r) => r.map((c) => cell(c)).join(",")).join("\r\n") + "\r\n";
 }
 
-export type CsvKind = "sets" | "food" | "bodyweight" | "measurements" | "cardio" | "checkins";
+export type CsvKind = "sets" | "food" | "bodyweight" | "measurements" | "cardio" | "checkins" | "health";
 
 export const CSV_KINDS: { kind: CsvKind; label: string; file: string }[] = [
   { kind: "sets", label: "Workout sets", file: "dusk-sets.csv" },
@@ -31,6 +31,7 @@ export const CSV_KINDS: { kind: CsvKind; label: string; file: string }[] = [
   { kind: "measurements", label: "Measurements", file: "dusk-measurements.csv" },
   { kind: "cardio", label: "Cardio", file: "dusk-cardio.csv" },
   { kind: "checkins", label: "Check-ins", file: "dusk-checkins.csv" },
+  { kind: "health", label: "Apple Health (daily)", file: "dusk-health.csv" },
 ];
 
 const byDate = <T extends { dateKey: string }>(a: T, b: T) => a.dateKey.localeCompare(b.dateKey);
@@ -124,6 +125,15 @@ export async function csvCheckins(): Promise<string> {
   );
 }
 
+export async function csvHealth(): Promise<string> {
+  const list = (await getDb().healthDaily.toArray()).filter((r) => !r.deletedAt);
+  list.sort(byDate);
+  return toCsv(
+    ["date", "steps", "active_kcal", "walking_km", "flights", "resting_hr_bpm", "hrv_ms", "vo2max", "body_fat_pct", "sleep_min", "source"],
+    list.map((r) => [r.dateKey, r.steps, r.activeKcal, r.walkingKm, r.flights, r.restingHr, r.hrvMs, r.vo2max, r.bodyFatPct, r.sleepMin, r.source]),
+  );
+}
+
 export function buildCsv(kind: CsvKind): Promise<string> {
   switch (kind) {
     case "sets": return csvSets();
@@ -132,5 +142,6 @@ export function buildCsv(kind: CsvKind): Promise<string> {
     case "measurements": return csvMeasurements();
     case "cardio": return csvCardio();
     case "checkins": return csvCheckins();
+    case "health": return csvHealth();
   }
 }

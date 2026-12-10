@@ -6,7 +6,7 @@
  * own those). device_id is added by the push step.
  */
 import type {
-  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, FoodSnapshot, FoodUnit, MeasurementEntry,
+  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, FoodSnapshot, HealthDaily, FoodUnit, MeasurementEntry,
   Nutrients, Program, ProgramDay, ProgramExercise, Recommendation, RestTimerState, SavedMeal, SessionMetrics, Settings,
   SetMetrics, SyncedRecord, WorkoutExercise, WorkoutSession, WorkoutSet,
 } from "../types";
@@ -706,6 +706,61 @@ export const checkInMapper: Mapper<CheckIn, CheckInRow> = {
   }),
 };
 
+// ---------------------------------------------------------------- health daily
+
+/** One row per day from the Apple Health bridge (migration 0007). Numerics may arrive as strings. */
+export interface HealthDailyRow extends BaseRow {
+  date_key: string;
+  steps: number | null;
+  active_kcal: number | null;
+  walking_km: number | null;
+  flights: number | null;
+  resting_hr: number | null;
+  hrv_ms: number | null;
+  vo2max: number | null;
+  body_fat_pct: number | null;
+  sleep_min: number | null;
+  source: string;
+}
+
+/** Postgres numeric columns come back as strings through PostgREST. */
+const num = (v: number | string | null | undefined): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+export const healthDailyMapper: Mapper<HealthDaily, HealthDailyRow> = {
+  toRow: (r) => ({
+    ...baseToRow(r),
+    date_key: r.dateKey,
+    steps: orNull(r.steps),
+    active_kcal: orNull(r.activeKcal),
+    walking_km: orNull(r.walkingKm),
+    flights: orNull(r.flights),
+    resting_hr: orNull(r.restingHr),
+    hrv_ms: orNull(r.hrvMs),
+    vo2max: orNull(r.vo2max),
+    body_fat_pct: orNull(r.bodyFatPct),
+    sleep_min: orNull(r.sleepMin),
+    source: str(r.source),
+  }),
+  fromRow: (row) => ({
+    ...baseFromRow(row),
+    dateKey: dateKey(row.date_key),
+    steps: num(row.steps),
+    activeKcal: num(row.active_kcal),
+    walkingKm: num(row.walking_km),
+    flights: num(row.flights),
+    restingHr: num(row.resting_hr),
+    hrvMs: num(row.hrv_ms),
+    vo2max: num(row.vo2max),
+    bodyFatPct: num(row.body_fat_pct),
+    sleepMin: num(row.sleep_min),
+    source: str(row.source),
+  }),
+};
+
 // ---------------------------------------------------------------- registry
 
 export type RowMap = {
@@ -723,6 +778,7 @@ export type RowMap = {
   measurements: MeasurementRow;
   cardio: CardioRow;
   checkins: CheckInRow;
+  healthDaily: HealthDailyRow;
 };
 
 export const MAPPERS: { [T in SyncTable]: Mapper<SyncRecordMap[T], RowMap[T]> } = {
@@ -740,6 +796,7 @@ export const MAPPERS: { [T in SyncTable]: Mapper<SyncRecordMap[T], RowMap[T]> } 
   measurements: measurementMapper,
   cardio: cardioMapper,
   checkins: checkInMapper,
+  healthDaily: healthDailyMapper,
 };
 
 /** Untyped access for generic engine code. */

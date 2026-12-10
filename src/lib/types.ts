@@ -493,7 +493,7 @@ export interface CheckIn extends SyncedRecord {
 
 export type TableName =
   | "settings" | "exercises" | "programs" | "sessions" | "sessionExercises" | "sets" | "recommendations"
-  | "foods" | "foodEntries" | "meals" | "bodyweights" | "measurements" | "photos" | "cardio" | "checkins";
+  | "foods" | "foodEntries" | "meals" | "bodyweights" | "measurements" | "photos" | "cardio" | "checkins" | "healthDaily";
 
 export interface OutboxOp {
   opId: string;

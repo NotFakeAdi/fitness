@@ -1,5 +1,5 @@
 import type {
-  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, MeasurementEntry, Program,
+  BodyweightEntry, CardioEntry, CheckIn, Exercise, HealthDaily, Food, FoodEntry, MeasurementEntry, Program,
   Recommendation, SavedMeal, Settings, SyncedRecord, TableName, WorkoutExercise, WorkoutSession, WorkoutSet,
 } from "../types";
 
@@ -19,6 +19,7 @@ export interface SyncRecordMap {
   measurements: MeasurementEntry;
   cardio: CardioEntry;
   checkins: CheckIn;
+  healthDaily: HealthDaily;
 }
 
 export type SyncTable = keyof SyncRecordMap;
@@ -43,6 +44,8 @@ export const SYNC_TABLES: SyncTable[] = [
   "measurements",
   "cardio",
   "checkins",
+  // Written by the Apple Health bridge (server, migration 0007); read-only here.
+  "healthDaily",
 ];
 
 /** Postgres table name for each local table. */
@@ -61,6 +64,7 @@ export const REMOTE_TABLE: Record<SyncTable, string> = {
   measurements: "measurements",
   cardio: "cardio",
   checkins: "checkins",
+  healthDaily: "health_daily",
 };
 
 export const isSyncTable = (t: TableName | string): t is SyncTable =>
@@ -88,6 +92,7 @@ export const TABLE_LABEL: Record<TableName, string> = {
   photos: "Progress photos",
   cardio: "Cardio",
   checkins: "Check-ins",
+  healthDaily: "Apple Health",
 };
 
 export type AnyRecord = SyncedRecord & Record<string, unknown>;

@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, Bell, Database, Dumbbell, Globe2, Ruler, Scale, Sparkles, Target, Timer, UserX } from "lucide-react";
+import { ArrowLeft, Bell, Database, Dumbbell, Globe2, HeartPulse, Ruler, Scale, Sparkles, Target, Timer, UserX } from "lucide-react";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { useSettings } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
@@ -16,8 +16,9 @@ import { Section, type SectionDef } from "./settings-section";
 import { NotificationsSection } from "./settings-notifications";
 import { AccountSection, accountSummary } from "./settings-account";
 import { AppearanceSection, DataSection, RestSection, TimezoneSection, TrainingSection, UnitsSection } from "./settings-sections";
+import { HealthSection, healthSummary } from "@/features/health/settings-section";
 
-type SectionId = "units" | "timezone" | "rest" | "notifications" | "training" | "appearance" | "measurements" | "nutrition" | "data" | "account";
+type SectionId = "units" | "timezone" | "rest" | "notifications" | "training" | "appearance" | "measurements" | "nutrition" | "health" | "data" | "account";
 
 const SECTIONS: (SectionDef & { id: SectionId })[] = [
   { id: "units", title: "Units", icon: Scale },
@@ -28,6 +29,7 @@ const SECTIONS: (SectionDef & { id: SectionId })[] = [
   { id: "appearance", title: "Appearance", icon: Sparkles },
   { id: "measurements", title: "Measurements", icon: Ruler },
   { id: "nutrition", title: "Nutrition targets", icon: Target },
+  { id: "health", title: "Apple Health", icon: HeartPulse },
   { id: "data", title: "Data", icon: Database },
   { id: "account", title: "Account", icon: UserX },
 ];
@@ -50,6 +52,7 @@ function summaryOf(id: SectionId, s: Settings): string {
       const n = NUTRIENT_FIELDS.filter((f) => s.nutritionTargets[f.key] !== null).length;
       return n === 0 ? "Not set" : `${n} of ${NUTRIENT_FIELDS.length} set`;
     }
+    case "health": return healthSummary();
     case "data": return "Backup & sync";
     case "account": return accountSummary();
   }
@@ -186,6 +189,7 @@ function SectionBody({ id, s }: { id: SectionId; s: Settings }) {
     case "appearance": return <AppearanceSection s={s} />;
     case "measurements": return <MeasurementSitesEditor sites={s.measurementSites} />;
     case "nutrition": return <NutritionTargetsFields />;
+    case "health": return <HealthSection />;
     case "data": return <DataSection />;
     case "account": return <AccountSection />;
   }

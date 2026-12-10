@@ -10,6 +10,8 @@ import { BodyweightTab } from "./bodyweight-tab";
 import { MeasurementsTab } from "./measurements-tab";
 import { CardioTab } from "./cardio-tab";
 import { RecoveryTab } from "./recovery-tab";
+import { HealthTab } from "@/features/health/health-tab";
+import { useHealthDaily } from "@/features/health/data";
 
 const TABS = [
   { value: "strength", label: "Strength" },
@@ -17,6 +19,8 @@ const TABS = [
   { value: "measurements", label: "Measurements" },
   { value: "cardio", label: "Cardio" },
   { value: "recovery", label: "Recovery" },
+  // Only listed once Apple Health data has arrived (Settings → Apple Health).
+  { value: "health", label: "Health" },
 ] as const;
 type TabValue = (typeof TABS)[number]["value"];
 
@@ -35,7 +39,9 @@ export function ProgressView() {
   const router = useRouter();
   const pathname = usePathname();
   const raw = params.get("tab");
-  const tab: TabValue = TABS.some((t) => t.value === raw) ? (raw as TabValue) : "strength";
+  const health = useHealthDaily();
+  const tabs = TABS.filter((t) => t.value !== "health" || (health?.length ?? 0) > 0 || raw === "health");
+  const tab: TabValue = tabs.some((t) => t.value === raw) ? (raw as TabValue) : "strength";
   const editId = params.get("edit");
   const date = params.get("date");
 
@@ -49,12 +55,13 @@ export function ProgressView() {
     <RangeProvider>
       {/* Called, not rendered, so PageHeader sees the three links and tiles them on phones. */}
       <PageHeader title="Progress" actions={ProgressHeaderLinks()} />
-      <Tabs value={tab} onValueChange={setTab} tabs={TABS.map((t) => ({ value: t.value, label: t.label }))}>
+      <Tabs value={tab} onValueChange={setTab} tabs={tabs.map((t) => ({ value: t.value, label: t.label }))}>
         <TabPanel value="strength"><StrengthTab /></TabPanel>
         <TabPanel value="bodyweight"><BodyweightTab editId={tab === "bodyweight" ? editId : null} onEditHandled={clearOneShot} /></TabPanel>
         <TabPanel value="measurements"><MeasurementsTab /></TabPanel>
         <TabPanel value="cardio"><CardioTab editId={tab === "cardio" ? editId : null} onEditHandled={clearOneShot} /></TabPanel>
         <TabPanel value="recovery"><RecoveryTab openDate={tab === "recovery" ? date : null} onOpenHandled={clearOneShot} /></TabPanel>
+        {tabs.some((t) => t.value === "health") && <TabPanel value="health"><HealthTab /></TabPanel>}
       </Tabs>
     </RangeProvider>
   );

@@ -231,6 +231,45 @@ describe("pull", () => {
   });
 });
 
+describe("a server without a newer table (migration not run)", () => {
+  it("pull skips the missing table and still syncs every other table", async () => {
+    const remote = new FakeRemote();
+    remote.missingTables.add(REMOTE_TABLE.healthDaily);
+    remote.serverWrite("bodyweights", remoteRow(bw()));
+    remote.serverWrite("checkins", { ...toRow("checkins", FIXTURES.checkins), device_id: OTHER });
+    const r = await pullAll(remote, { deviceId: DEVICE });
+    expect(r.applied).toBe(2);
+    expect(r.missingTables).toEqual(["healthDaily"]);
+    expect(await getDb().checkins.get(FIXTURES.checkins.id)).toEqual(FIXTURES.checkins);
+    expect(await getDb().meta.get(META.cursor("healthDaily"))).toBeUndefined();
+  });
+
+  it("push keeps that table's changes queued without failing, and sends them once the table exists", async () => {
+    const remote = new FakeRemote();
+    remote.missingTables.add(REMOTE_TABLE.healthDaily);
+    await repo.create("healthDaily", { ...FIXTURES.healthDaily, id: undefined });
+    await repo.create("bodyweights", { dateKey: "2026-01-05", measuredAt: "2026-01-05T06:30:00.000Z", weightKg: 82.4, note: "" });
+    const cycle = await runSyncCycle(remote, { deviceId: DEVICE });
+    expect(cycle.push).toMatchObject({ pushed: 1, failed: 0, unavailable: 1, lastError: null });
+    const left = await getDb().outbox.toArray();
+    expect(left).toHaveLength(1);
+    expect(left[0]).toMatchObject({ table: "healthDaily", attempts: 0, lastError: null });
+
+    remote.missingTables.clear();
+    const again = await pushOutbox(remote, { deviceId: DEVICE });
+    expect(again.pushed).toBe(1);
+    expect(remote.rows("health_daily")).toHaveLength(1);
+  });
+
+  it("first sync preflight reads a missing table as empty", async () => {
+    const remote = new FakeRemote();
+    remote.missingTables.add(REMOTE_TABLE.healthDaily);
+    remote.serverWrite("bodyweights", remoteRow(bw()));
+    const pf = await firstSyncPreflight(remote, { userId: "user-a" });
+    expect(pf.remote).toMatchObject({ bodyweights: 1 });
+  });
+});
+
 describe("backoff", () => {
   it("grows exponentially, is capped and jittered", () => {
     expect(backoffDelay(1, () => 1)).toBe(2000);

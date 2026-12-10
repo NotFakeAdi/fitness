@@ -1,4 +1,5 @@
 "use server";
+import { isMissingTableError } from "../sync/remote";
 import { REMOTE_TABLE, SYNC_TABLES } from "../sync/tables";
 import { createAdminSupabase } from "./admin";
 import { createServerSupabase } from "./server";
@@ -24,6 +25,8 @@ export async function deleteMyAccount(): Promise<DeleteAccountResult> {
     const tables = [...SYNC_TABLES].reverse().map((t) => REMOTE_TABLE[t]);
     for (const table of [...tables, "activity_logs", "feedback"]) {
       const { error: delError } = await admin.from(table).delete().eq("user_id", uid);
+      // A table from a migration this project has not run yet holds nothing to delete.
+      if (delError && isMissingTableError(delError)) continue;
       if (delError) return { ok: false, error: `Could not delete ${table}: ${delError.message}` };
     }
 

@@ -5,6 +5,7 @@ import { formatDateKey } from "@/lib/time";
 import { TodayWorkoutCard, WeeklyConsistencyCard } from "@/features/training/home-cards";
 import { NutritionTodayCard } from "@/features/food/home-cards";
 import { BodyweightCard, QuickLogActions } from "@/features/progress/home-cards";
+import { HealthTodayStrip } from "@/features/health/home-strip";
 
 function greeting(hour: number) {
   if (hour >= 5 && hour < 12) return "Good morning";
@@ -34,6 +35,8 @@ export default function HomePage() {
         <TodayWorkoutCard className="h-full bg-elevated" />
         <NutritionTodayCard />
       </div>
+
+      <HealthTodayStrip className="mt-4" />
 
       <QuickLogActions className="mt-4" />
 

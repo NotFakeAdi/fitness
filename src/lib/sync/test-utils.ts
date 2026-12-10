@@ -214,6 +214,20 @@ export const FIXTURES: { [T in SyncTable]: SyncRecordMap[T] } = {
     readiness: 4,
     notes: "",
   },
+  healthDaily: {
+    ...base("cccccccc-cccc-4ccc-8ccc-cccccccccccc"),
+    dateKey: "2026-01-05",
+    steps: 8234,
+    activeKcal: 512.5,
+    walkingKm: 6.1,
+    flights: null,
+    restingHr: 58,
+    hrvMs: 47.2,
+    vo2max: null,
+    bodyFatPct: 15.4,
+    sleepMin: 435,
+    source: "shortcut",
+  },
 };
 
 /**
@@ -226,6 +240,8 @@ export class FakeRemote implements SyncRemote {
   /** Throw on the next N upserts. */
   failUpserts = 0;
   failWith: "network" | "server" = "server";
+  /** Remote table names the server does not have (a migration not run yet). */
+  missingTables = new Set<string>();
   private clock = Date.parse("2026-02-01T00:00:00.000Z");
 
   private tableOf(name: string) {
@@ -243,8 +259,15 @@ export class FakeRemote implements SyncRemote {
     this.tableOf(name).set(row.id, { ...row, server_updated_at: new Date(++this.clock).toISOString() });
   }
 
+  private assertTable(table: string) {
+    if (this.missingTables.has(table)) {
+      throw new RemoteError(`${table}: Could not find the table 'public.${table}' in the schema cache (PGRST205)`, false, true);
+    }
+  }
+
   async upsert(table: string, rows: BaseRow[]) {
     this.upsertCalls++;
+    this.assertTable(table);
     if (this.failUpserts > 0) {
       this.failUpserts--;
       throw new RemoteError(this.failWith === "network" ? "TypeError: Failed to fetch" : `${table}: boom (23503)`, this.failWith === "network");
@@ -253,6 +276,7 @@ export class FakeRemote implements SyncRemote {
   }
 
   async pullSince(table: string, since: string | null, limit: number) {
+    this.assertTable(table);
     return this.rows(table)
       .filter((r) => !since || Date.parse(r.server_updated_at!) > Date.parse(since))
       .sort((a, b) => Date.parse(a.server_updated_at!) - Date.parse(b.server_updated_at!) || a.id.localeCompare(b.id))

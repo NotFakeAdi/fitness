@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
-  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, MeasurementEntry, MetaRow,
+  BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, HealthDaily, FoodEntry, MeasurementEntry, MetaRow,
   OutboxOp, Program, ProgressPhoto, Recommendation, SavedMeal, Settings, WorkoutExercise,
   WorkoutSession, WorkoutSet,
 } from "./types";
@@ -28,6 +28,7 @@ export class FitnessDB extends Dexie {
   photos!: EntityTable<ProgressPhoto, "id">;
   cardio!: EntityTable<CardioEntry, "id">;
   checkins!: EntityTable<CheckIn, "id">;
+  healthDaily!: EntityTable<HealthDaily, "id">;
   outbox!: EntityTable<OutboxOp, "opId">;
   meta!: EntityTable<MetaRow, "key">;
 
@@ -51,6 +52,10 @@ export class FitnessDB extends Dexie {
       checkins: "id, dateKey, updatedAt",
       outbox: "opId, table, recordId, queuedAt",
       meta: "key",
+    });
+    // v2: daily Apple Health summaries (Shortcuts bridge). Additive, no upgrade step needed.
+    this.version(2).stores({
+      healthDaily: "id, dateKey, updatedAt",
     });
   }
 }
