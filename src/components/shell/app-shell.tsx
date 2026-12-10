@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, MotionConfig } from "motion/react";
-import { Home, Dumbbell, Apple, LineChart, User } from "lucide-react";
+import { Home, Dumbbell, Apple, LineChart, User, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { bootstrap } from "@/lib/bootstrap";
 import { useSettings } from "@/lib/settings";
@@ -13,6 +13,7 @@ import { ActiveWorkoutBar } from "@/features/training/active-workout-bar";
 import { RegisterServiceWorker } from "./register-sw";
 import { TesterTools } from "./tester-tools";
 import { OnboardingGate } from "@/features/onboarding/onboarding-wizard";
+import { UsernamePrompt } from "@/features/social/username-prompt";
 
 export const NAV = [
   { href: "/dashboard", label: "Home", icon: Home, match: (p: string) => p.startsWith("/dashboard") },
@@ -22,7 +23,18 @@ export const NAV = [
   { href: "/profile", label: "Profile", icon: User, match: (p: string) => p.startsWith("/profile") },
 ] as const;
 
-/** Secondary links shown under each section in the desktop sidebar. */
+/** Desktop sidebar: the main sections plus People (reached from Profile on mobile). */
+const SIDEBAR_NAV = [
+  ...NAV.slice(0, 4),
+  { href: "/people", label: "People", icon: Users, match: (p: string) => p.startsWith("/people") },
+  NAV[4],
+];
+
+/** Mobile tabs: People has no tab of its own, so it lights up Profile. */
+const tabActive = (href: string, p: string) =>
+  href === "/profile" ? p.startsWith("/profile") || p.startsWith("/people") : NAV.find((n) => n.href === href)!.match(p);
+
+/** Secondary links shown under each section in the desktop sidebar (People is a top-level item there). */
 const SUB: Record<string, { href: string; label: string }[]> = {
   "/training": [
     { href: "/training/program", label: "Programme" },
@@ -81,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="text-4xl font-bold tracking-tight text-peach">dusk.</span>
           </Link>
           <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
-            {NAV.map((n) => {
+            {SIDEBAR_NAV.map((n) => {
               const active = n.match(pathname);
               const Icon = n.icon;
               return (
@@ -159,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-bg/90 backdrop-blur-xl lg:hidden" aria-label="Main">
               <div className="mx-auto grid max-w-lg grid-cols-5">
                 {NAV.map((n) => {
-                  const active = n.match(pathname);
+                  const active = tabActive(n.href, pathname);
                   const Icon = n.icon;
                   return (
                     <Link key={n.href} href={n.href} className="relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold active:scale-95">
@@ -177,6 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Toaster />
       <TesterTools />
       <OnboardingGate />
+      <UsernamePrompt />
     </MotionConfig>
   );
 }

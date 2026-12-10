@@ -65,7 +65,7 @@ export function MealsView() {
                   </div>
                   <FavButton on={m.favorite} onToggle={() => void updateMeal(m.id, { favorite: !m.favorite })} />
                   <Menu
-                    trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${m.name}`} className="h-9 w-9"><MoreHorizontal className="h-4 w-4" /></Button>}
+                    trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${m.name}`} className="h-9 w-9 pointer-coarse:h-10 pointer-coarse:w-10"><MoreHorizontal className="h-4 w-4" /></Button>}
                     items={[
                       { label: "Edit", icon: <Pencil className="h-4 w-4" />, onSelect: () => setForm({ open: true, meal: m }) },
                       { label: "Duplicate", icon: <Layers className="h-4 w-4" />, onSelect: () => void duplicate(m) },

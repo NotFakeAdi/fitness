@@ -164,7 +164,11 @@ export function BackupCard() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Restore this backup?"
-        body={totals ? `${totals.added} records will be added and ${totals.updated} replaced by newer copies from the file.` : undefined}
+        body={
+          totals
+            ? `${totals.added} ${totals.added === 1 ? "record" : "records"} will be added and ${totals.updated} replaced by newer copies from the file.`
+            : undefined
+        }
         confirmLabel="Restore"
         onConfirm={doRestore}
       />

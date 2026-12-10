@@ -261,8 +261,8 @@ function SetupInstructions() {
       <ol className="list-decimal space-y-1.5 pl-5">
         <li>Create a free project at supabase.com.</li>
         <li>
-          In the SQL editor, run <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">supabase/migrations/0001_init.sql</code>{" "}
-          (or <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">supabase db push</code>).
+          In the SQL editor, run every file in <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">supabase/migrations/</code>{" "}
+          in order, starting with <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">0001_init.sql</code> (or <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">supabase db push</code>).
         </li>
         <li>
           Copy the project URL and anon key into <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">.env.local</code> as{" "}

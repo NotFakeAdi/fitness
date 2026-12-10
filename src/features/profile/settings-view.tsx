@@ -79,6 +79,19 @@ export function SettingsView() {
     return () => clearTimeout(t);
   }, [loaded]);
 
+  // Hash changes after load (in-app links to #rest, back/forward) select that section too.
+  React.useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash.slice(1);
+      if (!isSection(h)) return;
+      setActive(h);
+      setOpen((prev) => (prev.has(h) ? prev : new Set(prev).add(h)));
+      setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start" }), 60);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   const toggle = (id: SectionId) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -109,7 +122,7 @@ export function SettingsView() {
         title="Settings"
         subtitle="Changes save as you make them."
         actions={
-          <Link href="/profile" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
+          <Link href="/profile" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Profile
           </Link>

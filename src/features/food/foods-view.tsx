@@ -113,7 +113,7 @@ export function FoodsView() {
                 </button>
                 <FavButton on={f.favorite} onToggle={() => void setFavorite(f.id, !f.favorite)} />
                 <Menu
-                  trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${f.name}`} className="h-9 w-9 shrink-0"><MoreHorizontal className="h-4 w-4" /></Button>}
+                  trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${f.name}`} className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"><MoreHorizontal className="h-4 w-4" /></Button>}
                   items={[
                     { label: "Log today", icon: <Plus className="h-4 w-4" />, onSelect: () => { setLogTarget({ kind: "food", food: f }); setLogOpen(true); } },
                     { label: "Edit", icon: <Pencil className="h-4 w-4" />, onSelect: () => setForm({ open: true, food: f, name: "" }) },

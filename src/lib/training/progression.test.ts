@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSeedProgram } from "@/lib/seed/program";
 import type { ProgramExercise } from "@/lib/types";
 import { backoffLoad, nextLoad, reduceLoad, roundLoad } from "./loads";
-import { CALIBRATE_TEXT, evaluate, prescribe, type ExercisePerformance, type LoggedSet } from "./progression";
+import { CALIBRATE_TEXT, evaluate, prescribe, prescriptionSummary, type ExercisePerformance, type LoggedSet } from "./progression";
 
 const program = buildSeedProgram("2026-12-01T00:00:00.000Z");
 const peOf = (exerciseId: string): ProgramExercise => {
@@ -239,5 +239,21 @@ describe("assisted progression", () => {
 describe("none progression", () => {
   it("returns nothing", () => {
     expect(evaluate(peOf("reverse-crunch"), { loadKind: "bodyweight", lowerBody: false }, [perf("2026-12-10", [work(null, 15)])])).toBeNull();
+  });
+});
+
+describe("prescriptionSummary", () => {
+  it("shows the full back-off count in a normal week", () => {
+    const pe = { ...peOf("back-squat"), backoffSets: 2 };
+    expect(prescriptionSummary(pe, { isCalibration: false, isDeload: false })).toBe(`1 × ${pe.repMin}–${pe.repMax} + 2 back-off`);
+  });
+  it("shows one back-off in a calibration week, like the workout prescribes", () => {
+    const pe = { ...peOf("back-squat"), backoffSets: 2 };
+    expect(prescriptionSummary(pe, { isCalibration: true, isDeload: false })).toBe(`1 × ${pe.repMin}–${pe.repMax} + 1 back-off`);
+  });
+  it("halves accessory sets in a deload week", () => {
+    const pe = { ...peOf("cable-lateral-raise"), sets: 4 };
+    expect(prescriptionSummary(pe, { isCalibration: false, isDeload: false })).toBe(`4 × ${pe.repMin}–${pe.repMax}`);
+    expect(prescriptionSummary(pe, { isCalibration: false, isDeload: true })).toBe(`2 × ${pe.repMin}–${pe.repMax}`);
   });
 });

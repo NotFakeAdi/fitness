@@ -94,7 +94,7 @@ export function FavButton({ on, onToggle, className }: { on: boolean; onToggle: 
       aria-label={on ? "Remove from favourites" : "Add to favourites"}
       aria-pressed={on}
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
-      className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-white/5", on ? "text-peach" : "text-muted/60 hover:text-ink", className)}
+      className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-white/5 pointer-coarse:h-10 pointer-coarse:w-10", on ? "text-peach" : "text-muted/60 hover:text-ink", className)}
     >
       <Star className={cn("h-4 w-4", on && "fill-current")} />
     </button>

@@ -89,7 +89,7 @@ export function SyncIndicator({ compact }: { compact?: boolean }) {
         href={status.state === "needs-decision" ? "/profile/data#first-sync" : "/profile/data"}
         aria-label={`Sync status: ${v.label}. Open Data & backup.`}
         className={cn(
-          "flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink",
+          "flex min-h-10 min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink",
           compact && v.loud && "border border-line/70 bg-surface/60",
         )}
       >

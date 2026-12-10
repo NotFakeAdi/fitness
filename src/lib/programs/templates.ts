@@ -582,6 +582,19 @@ export function buildCustomProgram(opts: BuildOpts): NewProgram {
   };
 }
 
+/**
+ * New block length. A deload that was the last week stays the last week, a deload past the end
+ * moves to the last week, and calibration weeks past the end are dropped. Pure.
+ */
+export function resizeBlock(p: Pick<Program, "weeks" | "deloadWeek" | "calibrationWeeks">, weeks: number): Pick<Program, "weeks" | "deloadWeek" | "calibrationWeeks"> {
+  const w = Math.max(1, Math.round(weeks));
+  return {
+    weeks: w,
+    deloadWeek: p.deloadWeek === p.weeks || p.deloadWeek > w ? w : p.deloadWeek,
+    calibrationWeeks: p.calibrationWeeks.filter((x) => x <= w),
+  };
+}
+
 /** A blank day for the programme editor. */
 export function blankDay(kind: "lift" | "rest", order: number, newId: () => ID = defaultId): ProgramDay {
   return kind === "rest"

@@ -99,11 +99,12 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
         onClick={openSheet}
         aria-label="Report a bug or send feedback"
         className={cn(
-          "pointer-events-auto fixed right-3 z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-elevated/90 px-3 text-xs font-semibold text-muted shadow-lg backdrop-blur-xl transition-colors hover:text-ink",
+          "pointer-events-auto fixed right-3 z-30 inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-elevated/90 px-3 text-xs font-semibold text-muted shadow-lg backdrop-blur-xl transition-colors hover:text-ink",
           // Mobile: above the bottom nav, and above the ActiveWorkoutBar when a workout is live.
           lifted ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5rem+env(safe-area-inset-bottom))]",
           // Desktop: bottom-left of the content area, clear of the sidebar and the workout bar (bottom-right).
-          "lg:bottom-6 lg:left-[17rem] lg:right-auto",
+          // The sidebar is w-52 (13rem); sit 1.5rem clear of it.
+          "lg:bottom-6 lg:left-[14.5rem] lg:right-auto",
         )}
       >
         <MessageSquareWarning className="h-4 w-4" aria-hidden />

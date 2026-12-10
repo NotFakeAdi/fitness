@@ -57,7 +57,7 @@ export function DurationStepper({
               onClick={() => onSet(p)}
               aria-pressed={value === p}
               className={cn(
-                "tnum rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                "tnum min-h-10 rounded-lg border px-3 text-xs font-semibold transition-colors",
                 value === p ? "border-peach/50 bg-peach/12 text-peach" : "border-line/70 text-muted hover:text-ink",
               )}
             >

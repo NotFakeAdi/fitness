@@ -11,8 +11,9 @@ import { cn } from "@/lib/cn";
 import { formatDateKey, formatDuration } from "@/lib/time";
 import type { Program, ProgramDay } from "@/lib/types";
 import { activeElapsed } from "@/lib/training/clock";
+import { prescriptionSummary } from "@/lib/training/progression";
 import { sortedDays, type RotationState } from "@/lib/training/rotation";
-import { exName, fmtRange, useExerciseMap, useLiveSession, useNow, useRotation } from "./hooks";
+import { exName, useExerciseMap, useLiveSession, useNow, useRotation } from "./hooks";
 import { NoProgrammeState } from "./split-picker";
 import { logRestDay, useSelectedDay } from "./selection";
 
@@ -35,7 +36,7 @@ export function WeekBadges({ rotation, program }: { rotation: RotationState; pro
 }
 
 /** Compact list of a day's exercises (or the rest-day note). */
-export function DayPreview({ day, limit }: { day: ProgramDay; limit?: number }) {
+export function DayPreview({ day, limit, flags }: { day: ProgramDay; limit?: number; flags?: { isCalibration: boolean; isDeload: boolean } }) {
   const exMap = useExerciseMap();
   if (day.kind === "rest") return <p className="text-sm text-muted">{day.notes || "No lifting today."}</p>;
   if (day.exercises.length === 0) {
@@ -56,7 +57,7 @@ export function DayPreview({ day, limit }: { day: ProgramDay; limit?: number }) 
             {e.role === "main" && <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-peach">main</span>}
           </span>
           <span className="tnum shrink-0 text-xs text-muted">
-            {e.role === "main" ? `1 × ${fmtRange(e.repMin, e.repMax)} + ${e.backoffSets ?? 0} back-off` : `${e.sets} × ${fmtRange(e.repMin, e.repMax)}`}
+            {prescriptionSummary(e, flags ?? { isCalibration: false, isDeload: false })}
           </span>
         </li>
       ))}
@@ -101,7 +102,7 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
               <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold", sel ? "bg-peach text-bg" : done ? "bg-good/20 text-good" : "bg-white/6 text-muted")}>
                 {day.kind === "rest" ? <BedDouble className="h-3.5 w-3.5" /> : done && !sel ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : day.order + 1}
               </span>
-              <span className="w-full text-balance break-words text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
+              <span className="line-clamp-3 w-full text-balance break-words text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
               {suggested ? (
                 <span className="flex max-w-full items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5 shrink-0 @max-[22rem]:hidden" />Suggested</span>
               ) : (
@@ -204,7 +205,7 @@ export function TodayCard({ className, compact }: { className?: string; compact?
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today&rsquo;s workout</div>
-            <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{day?.name ?? "–"}</h2>
+            <h2 className="relative mt-2 text-balance break-words text-3xl font-bold tracking-tight sm:text-5xl">{day?.name ?? "–"}</h2>
             <p className="mt-0.5 text-sm text-muted">{day?.kind === "rest" ? "Active rest" : day?.focus}</p>
           </div>
           <WeekBadges rotation={rotation} program={program} />
@@ -232,7 +233,7 @@ export function TodayCard({ className, compact }: { className?: string; compact?
         )}
         {day && !compact && <>
           {day.kind === "lift" && <MuscleMap legend={false} primary={day.exercises.flatMap(e => exMap.get(e.exerciseId)?.primaryMuscles ?? [])} secondary={day.exercises.flatMap(e => exMap.get(e.exerciseId)?.secondaryMuscles ?? [])} className="rounded-xl bg-bg/40 py-4 [--peach:var(--good)] [&_svg]:max-h-60" />}
-          <DayPreview day={day} />
+          <DayPreview day={day} flags={rotation} />
         </>}
         {day && compact && day.kind === "lift" && (
           <p className="truncate text-sm text-muted">
@@ -242,8 +243,8 @@ export function TodayCard({ className, compact }: { className?: string; compact?
         )}
         <div className="grid gap-2 @sm:flex">
           {day?.kind === "lift" && (
-            <Link href={`/training/workout?start=program&day=${encodeURIComponent(day.id)}`} onClick={() => setPicked(null)} className={buttonClass("primary", "lg", "flex-1 whitespace-nowrap")}>
-              <Play className="h-5 w-5" /> Start {day.name}
+            <Link href={`/training/workout?start=program&day=${encodeURIComponent(day.id)}`} onClick={() => setPicked(null)} className={buttonClass("primary", "lg", "min-w-0 flex-1 whitespace-nowrap")}>
+              <Play className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Start {day.name}</span>
             </Link>
           )}
           {day?.kind === "rest" && (

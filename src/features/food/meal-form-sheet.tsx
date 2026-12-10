@@ -84,7 +84,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
                     <div className="truncate text-sm font-semibold">{f?.name ?? "Missing food"}{f?.deletedAt && <span className="ml-1 text-xs font-normal text-warn">(deleted)</span>}</div>
                     {f && <div className="text-xs text-muted">{servingText(f)}</div>}
                   </div>
-                  <Button size="icon" variant="ghost" aria-label={`Remove ${f?.name ?? "item"}`} className="h-8 w-8" onClick={() => set((p) => ({ ...p, items: p.items.filter((_, j) => j !== i) }))}>
+                  <Button size="icon" variant="ghost" aria-label={`Remove ${f?.name ?? "item"}`} className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10" onClick={() => set((p) => ({ ...p, items: p.items.filter((_, j) => j !== i) }))}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>

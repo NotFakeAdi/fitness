@@ -19,7 +19,8 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
             <Dialog.Overlay asChild forceMount>
               <motion.div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
             </Dialog.Overlay>
-            <Dialog.Content asChild forceMount aria-describedby={description ? undefined : undefined}>
+            {/* With a description Radix links it itself; without one, opt out explicitly (no duplicate sr-only text). */}
+            <Dialog.Content asChild forceMount {...(description ? {} : { "aria-describedby": undefined })}>
               <motion.div
                 className={cn(
                   "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl border border-line bg-surface shadow-2xl outline-none",
@@ -35,9 +36,9 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                 <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
                   <div className="min-w-0">
                     <Dialog.Title className="text-lg font-bold text-ink">{title}</Dialog.Title>
-                    {description ? <Dialog.Description className="mt-0.5 text-sm text-muted">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{typeof title === "string" ? title : "Dialog"}</Dialog.Description>}
+                    {description && <Dialog.Description className="mt-0.5 text-sm text-muted">{description}</Dialog.Description>}
                   </div>
-                  <Dialog.Close className="rounded-lg p-1.5 text-muted transition-colors hover:bg-white/5 hover:text-ink" aria-label="Close">
+                  <Dialog.Close className="-m-1 shrink-0 rounded-lg p-2.5 text-muted transition-colors hover:bg-white/5 hover:text-ink" aria-label="Close">
                     <X className="h-5 w-5" />
                   </Dialog.Close>
                 </div>
@@ -56,6 +57,18 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
 export function Confirm({ open, onOpenChange, title, body, confirmLabel = "Confirm", danger, onConfirm }: {
   open: boolean; onOpenChange: (v: boolean) => void; title: string; body?: React.ReactNode; confirmLabel?: string; danger?: boolean; onConfirm: () => void | Promise<void>;
 }) {
+  const [busy, setBusy] = React.useState(false);
+  // A double tap must not run the action twice.
+  const run = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Sheet
       open={open}
@@ -64,7 +77,7 @@ export function Confirm({ open, onOpenChange, title, body, confirmLabel = "Confi
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant={danger ? "danger" : "primary"} onClick={async () => { await onConfirm(); onOpenChange(false); }}>{confirmLabel}</Button>
+          <Button variant={danger ? "danger" : "primary"} disabled={busy} onClick={() => void run()}>{confirmLabel}</Button>
         </>
       }
     >

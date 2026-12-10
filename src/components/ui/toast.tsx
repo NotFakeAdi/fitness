@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CheckCircle2, AlertTriangle, Info, XCircle } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Info, X, XCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 type Tone = "success" | "error" | "info" | "warning";
@@ -62,9 +62,24 @@ export function Toaster() {
                 {t.body && <p className="mt-0.5 text-xs text-muted">{t.body}</p>}
               </div>
               {t.action && (
-                <button className="shrink-0 text-sm font-semibold text-peach hover:underline" onClick={() => { t.action!.onClick(); dismiss(t.id); }}>
-                  {t.action.label}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="-my-2 min-h-10 shrink-0 rounded-lg px-2 text-sm font-semibold text-peach hover:underline"
+                    onClick={() => { t.action!.onClick(); dismiss(t.id); }}
+                  >
+                    {t.action.label}
+                  </button>
+                  {/* Action toasts can stay up for minutes (e.g. "Update available"), so they can be closed. */}
+                  <button
+                    type="button"
+                    aria-label="Dismiss"
+                    className="-my-2 -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
+                    onClick={() => dismiss(t.id)}
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                </>
               )}
             </motion.div>
           );

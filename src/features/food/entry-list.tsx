@@ -45,7 +45,7 @@ function EntryRow({ e, tz, showGroup, actions }: { e: FoodEntry; tz: string; sho
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted">
             {!quick && <span className="tnum">{fmtQty(e.quantity)} {unitLabel(e.unit, e.quantity)}</span>}
             {e.snapshot.brand && <span className="truncate">· {e.snapshot.brand}</span>}
-            <span className="tnum">· {formatTime(e.loggedAt, tz)}</span>
+            <span className="tnum">{quick && !e.snapshot.brand ? "" : "· "}{formatTime(e.loggedAt, tz)}</span>
             {showGroup && e.group && <Badge className="ml-0.5 max-w-32 truncate">{e.group}</Badge>}
           </div>
           <MacroLine n={n} showKcal={false} className="mt-1" />
@@ -56,7 +56,7 @@ function EntryRow({ e, tz, showGroup, actions }: { e: FoodEntry; tz: string; sho
         </div>
       </button>
       <Menu
-        trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${e.snapshot.name}`} className="h-9 w-9 shrink-0"><MoreHorizontal className="h-4 w-4" /></Button>}
+        trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${e.snapshot.name}`} className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"><MoreHorizontal className="h-4 w-4" /></Button>}
         items={[
           { label: "Edit", icon: <Pencil className="h-4 w-4" />, onSelect: () => actions.onEdit(e) },
           ...(actions.onLogAgain && e.foodId ? [{ label: "Log again", icon: <Repeat className="h-4 w-4" />, onSelect: () => actions.onLogAgain!(e) }] : []),
@@ -98,7 +98,7 @@ export function EntryList({ entries, tz, grouped, actions }: { entries: FoodEntr
                 {g.sum.unknown.calories > 0 && <UnknownNote n={g.sum.unknown.calories} className="ml-1" />}
               </span>
               <Menu
-                trigger={<Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Actions for ${g.label ?? "unlabelled entries"}`}><MoreHorizontal className="h-4 w-4" /></Button>}
+                trigger={<Button size="icon" variant="ghost" className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10" aria-label={`Actions for ${g.label ?? "unlabelled entries"}`}><MoreHorizontal className="h-4 w-4" /></Button>}
                 items={[
                   ...(actions.onSaveAsMeal ? [{ label: "Save as meal", icon: <Layers className="h-4 w-4" />, disabled: !g.entries.some((e) => e.foodId), onSelect: () => actions.onSaveAsMeal!(g.entries, g.label) }] : []),
                   { label: `Delete ${ids.length === 1 ? "entry" : `all ${ids.length}`}`, icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void removeGroup() },

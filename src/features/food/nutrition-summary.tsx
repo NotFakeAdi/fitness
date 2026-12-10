@@ -84,11 +84,11 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
         </span>
         <div className="flex items-center gap-3">
           {micros.length > 0 && (
-            <button type="button" onClick={() => setMicrosOpen((o) => !o)} className="flex items-center gap-1 font-semibold text-muted hover:text-ink" aria-expanded={microsOpen}>
+            <button type="button" onClick={() => setMicrosOpen((o) => !o)} className="flex items-center gap-1 font-semibold text-muted hover:text-ink pointer-coarse:min-h-10" aria-expanded={microsOpen}>
               Micros ({micros.length}) <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", microsOpen && "rotate-180")} />
             </button>
           )}
-          <button type="button" onClick={onSetTargets} className="flex items-center gap-1 font-semibold text-peach hover:underline">
+          <button type="button" onClick={onSetTargets} className="flex items-center gap-1 font-semibold text-peach hover:underline pointer-coarse:min-h-10">
             <Target className="h-3.5 w-3.5" /> {hasTargets(t) ? "Edit targets" : "Set targets"}
           </button>
         </div>

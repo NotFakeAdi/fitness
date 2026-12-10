@@ -34,14 +34,14 @@ export function LandingNav() {
   return (
     <header className="sticky top-0 z-30 border-b border-line/40 bg-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-lg">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Dusk home">
+        <Link href="/" className="-ml-1 flex h-11 items-center gap-2.5 rounded-lg px-1" aria-label="Dusk home">
           <BrandMark />
           <span className="text-lg font-bold tracking-tight text-ink">Dusk</span>
         </Link>
         <nav aria-label="Page" className="flex items-center gap-1 sm:gap-2">
-          <a href="#inside" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">Features</a>
-          <a href="#privacy" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">Privacy</a>
-          <Link href="/login" className="inline-flex h-9 items-center rounded-lg bg-elevated px-3.5 text-sm font-semibold text-ink ring-1 ring-line transition-colors hover:border-muted">
+          <a href="#inside" className="hidden h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">Features</a>
+          <a href="#privacy" className="hidden h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">Privacy</a>
+          <Link href="/login" className="inline-flex h-10 items-center rounded-lg bg-elevated px-3.5 text-sm font-semibold text-ink ring-1 ring-line transition-colors hover:border-muted">
             Sign in
           </Link>
         </nav>
@@ -263,10 +263,10 @@ export function LandingFooter() {
             <p className="text-xs text-muted">Training, food and progress. Offline-first.</p>
           </div>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-muted">
-          <a href="#inside" className="transition-colors hover:text-ink">Features</a>
-          <a href="#privacy" className="transition-colors hover:text-ink">Privacy</a>
-          <Link href="/login" className="transition-colors hover:text-ink">Sign in</Link>
+        <nav aria-label="Footer" className="-mx-2 flex flex-wrap gap-x-1 text-sm font-semibold text-muted">
+          <a href="#inside" className="inline-flex h-10 items-center rounded-lg px-2 transition-colors hover:text-ink">Features</a>
+          <a href="#privacy" className="inline-flex h-10 items-center rounded-lg px-2 transition-colors hover:text-ink">Privacy</a>
+          <Link href="/login" className="inline-flex h-10 items-center rounded-lg px-2 transition-colors hover:text-ink">Sign in</Link>
         </nav>
       </div>
     </footer>

@@ -17,7 +17,7 @@ import { ExercisePicker } from "@/features/exercises/exercise-picker";
 import { DraftLine, DraftNumber, DraftText } from "./draft-input";
 import { exName, fmtLoad, fmtRange, loadSuffix, useActiveProgram, useExerciseMap, usePendingRecommendations, useTz, useUnit } from "./hooks";
 import { RecommendationCard } from "./recommendation-card";
-import { blankDay } from "@/lib/programs/templates";
+import { blankDay, resizeBlock } from "@/lib/programs/templates";
 import { NoProgrammeState, SplitPickerSheet } from "./split-picker";
 
 /** Patch one programme exercise (read-modify-write from the database, serialized). */
@@ -122,10 +122,10 @@ export function ProgramEditor() {
             />
           </Field>
           <Field label="Weeks">
-            <DraftNumber value={program.weeks} decimals={false} saveKey={`prog:${program.id}:weeks`} onCommit={(v) => mutateProgram(program.id, () => (v && v > 0 ? { weeks: v } : undefined))} />
+            <DraftNumber value={program.weeks} decimals={false} saveKey={`prog:${program.id}:weeks`} onCommit={(v) => mutateProgram(program.id, (p) => (v && v > 0 ? resizeBlock(p, v) : undefined))} />
           </Field>
           <Field label="Deload week">
-            <DraftNumber value={program.deloadWeek} decimals={false} saveKey={`prog:${program.id}:deload`} onCommit={(v) => mutateProgram(program.id, () => (v && v > 0 ? { deloadWeek: v } : undefined))} />
+            <DraftNumber value={program.deloadWeek} decimals={false} saveKey={`prog:${program.id}:deload`} onCommit={(v) => mutateProgram(program.id, (p) => (v && v > 0 ? { deloadWeek: Math.min(v, p.weeks) } : undefined))} />
           </Field>
         </div>
         <div className="mt-3">
@@ -137,7 +137,7 @@ export function ProgramEditor() {
                 <button
                   key={w}
                   onClick={() => void mutateProgram(program.id, (p) => ({ calibrationWeeks: on ? p.calibrationWeeks.filter((x) => x !== w) : [...p.calibrationWeeks, w].sort((a, b) => a - b) }))}
-                  className={cn("h-9 min-w-9 rounded-lg border px-2 text-sm font-semibold", on ? "border-info/50 bg-info/15 text-info" : "border-line text-muted hover:text-ink")}
+                  className={cn("h-10 min-w-10 rounded-lg border px-2 text-sm font-semibold", on ? "border-info/50 bg-info/15 text-info" : "border-line text-muted hover:text-ink")}
                   aria-pressed={on}
                   aria-label={`Week ${w} calibration`}
                 >

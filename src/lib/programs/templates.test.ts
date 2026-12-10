@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { SEED_EXERCISE_IDS } from "../seed/exercises";
 import {
-  DAYS_PER_WEEK_OPTIONS, PROGRAM_TEMPLATES, blankDay, buildCustomProgram, buildProgramFromTemplate, getTemplate, liftDayNames, templatesForDays,
+  DAYS_PER_WEEK_OPTIONS, PROGRAM_TEMPLATES, blankDay, buildCustomProgram, buildProgramFromTemplate, getTemplate, liftDayNames, resizeBlock, templatesForDays,
 } from "./templates";
+
+describe("resizeBlock", () => {
+  it("keeps a last-week deload on the last week", () => {
+    expect(resizeBlock({ weeks: 8, deloadWeek: 8, calibrationWeeks: [1] }, 6)).toEqual({ weeks: 6, deloadWeek: 6, calibrationWeeks: [1] });
+    expect(resizeBlock({ weeks: 8, deloadWeek: 8, calibrationWeeks: [1] }, 10)).toEqual({ weeks: 10, deloadWeek: 10, calibrationWeeks: [1] });
+  });
+  it("keeps a mid-block deload, pulls one past the end back in, drops calibration weeks past the end", () => {
+    expect(resizeBlock({ weeks: 8, deloadWeek: 4, calibrationWeeks: [1, 5] }, 10)).toEqual({ weeks: 10, deloadWeek: 4, calibrationWeeks: [1, 5] });
+    expect(resizeBlock({ weeks: 8, deloadWeek: 6, calibrationWeeks: [1, 5] }, 4)).toEqual({ weeks: 4, deloadWeek: 4, calibrationWeeks: [1] });
+  });
+});
 
 const ids = new Set(SEED_EXERCISE_IDS);
 let n = 0;

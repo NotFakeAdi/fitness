@@ -114,14 +114,14 @@ export function StartPanel() {
           </div>
           <div className="space-y-4 p-4 sm:p-5">
             <DayChooser program={program} rotation={rotation} selectedId={day.id} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
-            <DayPreview day={day} />
+            <DayPreview day={day} flags={rotation} />
             {day.kind === "rest" ? (
               <Button size="xl" className="w-full" onClick={() => { setPending(null); if (rotation.doneToday) setAlreadyAsk(true); else void logRest(); }}>
                 <BedDouble className="h-5 w-5" /> Log rest day
               </Button>
             ) : (
               <Button size="xl" className="w-full" onClick={() => request({ kind: "program", dayId: day.id })}>
-                <Play className="h-5 w-5" /> Start {day.name}
+                <Play className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Start {day.name}</span>
               </Button>
             )}
             <p className="text-xs text-muted">{ROTATION_NOTE}</p>
@@ -140,7 +140,7 @@ export function StartPanel() {
       <Confirm
         open={alreadyAsk}
         onOpenChange={setAlreadyAsk}
-        title="You already trained today"
+        title="You already logged a session today"
         body={pending ? "Start another session anyway?" : "Log the rest day anyway?"}
         confirmLabel={pending ? "Start anyway" : "Log rest day"}
         onConfirm={() => {

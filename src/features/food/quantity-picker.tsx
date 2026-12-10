@@ -43,10 +43,18 @@ export function QuantityPicker({
     onChange(next, unit);
   };
 
+  // The amount the user actually typed, so switching units back and forth (g -> oz -> g)
+  // converts from it instead of from a rounded value and never drifts (30 g stays 30 g).
+  const origin = React.useRef<{ q: number; u: FoodUnit; shown: number; shownUnit: FoodUnit } | null>(null);
   const changeUnit = (u: FoodUnit) => {
     if (quantity === null) return onChange(null, u);
-    const conv = convertQuantity(food, quantity, unit, u);
-    onChange(conv === null ? quantity : Math.round(conv * 100) / 100 || conv, u);
+    const o = origin.current;
+    const src = o && o.shown === quantity && o.shownUnit === unit ? o : { q: quantity, u: unit };
+    if (src.u === u) { origin.current = null; return onChange(src.q, u); }
+    const conv = convertQuantity(food, src.q, src.u, u);
+    const next = conv === null ? quantity : Math.round(conv * 100) / 100 || conv;
+    origin.current = { q: src.q, u: src.u, shown: next, shownUnit: u };
+    onChange(next, u);
   };
 
   return (
@@ -86,7 +94,7 @@ export function QuantityPicker({
                 type="button"
                 onClick={() => onChange(q, unit)}
                 className={cn(
-                  "h-8 rounded-lg border px-2.5 text-xs font-semibold transition-colors tnum",
+                  "h-8 rounded-lg border px-2.5 text-xs font-semibold transition-colors tnum pointer-coarse:h-10 pointer-coarse:px-3",
                   active ? "border-peach bg-peach text-bg" : "border-line text-muted hover:border-muted hover:text-ink",
                 )}
               >

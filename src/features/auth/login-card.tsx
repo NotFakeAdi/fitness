@@ -179,7 +179,7 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
                 <div>
                   <p className="font-semibold text-ink">{done.kind === "confirm" ? "Check your inbox to confirm your email" : "Check your inbox"}</p>
                   <p className="mt-0.5 text-muted">{done.text}</p>
-                  <button type="button" onClick={() => switchMode("signin")} className="mt-2 font-semibold text-peach hover:underline">
+                  <button type="button" onClick={() => switchMode("signin")} className="mt-1 inline-flex min-h-10 items-center font-semibold text-peach hover:underline">
                     Back to sign in
                   </button>
                 </div>
@@ -215,7 +215,7 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
                     <Label
                       hint={
                         mode === "signin" ? (
-                          <button type="button" onClick={() => switchMode("reset")} className="font-medium text-peach hover:underline">
+                          <button type="button" onClick={() => switchMode("reset")} className="-my-3 inline-flex min-h-10 items-center font-medium text-peach hover:underline">
                             Forgot password?
                           </button>
                         ) : undefined
@@ -251,7 +251,7 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
                 </Button>
 
                 {mode === "reset" && (
-                  <button type="button" onClick={() => switchMode("signin")} className="block w-full text-center text-sm font-medium text-muted hover:text-ink">
+                  <button type="button" onClick={() => switchMode("signin")} className="block min-h-10 w-full text-center text-sm font-medium text-muted hover:text-ink">
                     Back to sign in
                   </button>
                 )}

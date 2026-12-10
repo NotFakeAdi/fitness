@@ -74,8 +74,11 @@ async function trim(cacheName, max) {
 }
 
 const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dusk · offline</title>
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#141716;color:#f3f5ec;font:16px system-ui,sans-serif;text-align:center;padding:24px}p{color:#b6c0b8}</style></head>
-<body><div><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><p><a style="color:#c7f36b" href="/dashboard">Try the home screen</a></p></div></body></html>`;
+<meta name="theme-color" content="#141716"><style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#141716;color:#f3f5ec;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px}main{max-width:26rem;border:1px solid #404842;background:#222724;border-radius:24px;padding:28px 24px}h1{margin:0 0 8px;font-size:1.25rem}p{margin:0;color:#b6c0b8}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:20px;padding:0 20px;border-radius:12px;background:#c7f36b;color:#141716;font-weight:600;text-decoration:none}a:focus-visible{outline:2px solid #c7f36b;outline-offset:2px}</style></head>
+<body><main><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><a href="/dashboard">Try the home screen</a></main></body></html>`;
+
+const offlineResponse = () =>
+  new Response(OFFLINE_HTML, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
 async function handleNavigation(event) {
   const req = event.request;
@@ -99,7 +102,7 @@ async function handleNavigation(event) {
   const fallback = async () =>
     (await pages.match(req, { ignoreSearch: true })) ||
     (await caches.match(APP_HOME, { cacheName: SHELL })) ||
-    new Response(OFFLINE_HTML, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    offlineResponse();
 
   try {
     const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NAV_TIMEOUT_MS));
@@ -152,7 +155,17 @@ self.addEventListener("fetch", (event) => {
 
     if (NO_CACHE_PATHS.test(p)) {
       // Straight to the network, never cached (use the preload so it is not wasted).
-      if (req.mode === "navigate") event.respondWith((async () => (await event.preloadResponse) || fetch(req))());
+      // Offline: show the offline page instead of the browser's network error.
+      if (req.mode === "navigate")
+        event.respondWith(
+          (async () => {
+            try {
+              return (await event.preloadResponse) || (await fetch(req));
+            } catch {
+              return offlineResponse();
+            }
+          })(),
+        );
       return;
     }
     if (req.mode === "navigate") {

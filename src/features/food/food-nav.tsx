@@ -21,7 +21,7 @@ export function FoodNav({ className }: { className?: string }) {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={cn("flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-center text-sm font-semibold transition-colors", active ? "bg-elevated text-ink" : "text-muted hover:text-ink")}
+            className={cn("flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-center pointer-coarse:py-2.5 text-sm font-semibold transition-colors", active ? "bg-elevated text-ink" : "text-muted hover:text-ink")}
           >
             {l.label}
           </Link>

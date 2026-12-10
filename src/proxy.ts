@@ -7,13 +7,13 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/sup
  *
  * - Supabase not configured: everything passes through (local-only builds and
  *   the e2e suite rely on this).
- * - App routes (/dashboard, /training, /food, /progress, /profile) and /admin
+ * - App routes (/dashboard, /training, /food, /progress, /profile, /people) and /admin
  *   need a signed-in, non-revoked user; otherwise -> /login?next=<path>.
  * - /admin additionally needs role 'admin' (else -> /dashboard).
  * - Signed in on /login -> /dashboard.
  * - The user is validated with auth.getUser() (Auth server), never getSession().
  */
-const APP_PREFIXES = ["/dashboard", "/training", "/food", "/progress", "/profile", "/admin"];
+const APP_PREFIXES = ["/dashboard", "/training", "/food", "/progress", "/profile", "/people", "/admin"];
 
 const matchesPrefix = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 

@@ -101,7 +101,7 @@ export function InstallPrompt() {
           <button
             type="button"
             onClick={() => void install()}
-            className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg bg-peach px-3 text-sm font-semibold text-bg transition-colors hover:brightness-110"
+            className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-lg bg-peach px-3 text-sm font-semibold text-bg transition-colors hover:brightness-110"
           >
             <Download className="h-4 w-4" aria-hidden /> Install
           </button>
@@ -110,7 +110,7 @@ export function InstallPrompt() {
       <button
         type="button"
         onClick={dismiss}
-        className="-m-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
+        className="-m-1.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
         aria-label="Not now"
       >
         <X className="h-4 w-4" />

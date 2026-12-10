@@ -131,6 +131,23 @@ export function prescribe(
   };
 }
 
+/**
+ * Short set summary for previews ("1 × 5–8 + 1 back-off", "2 × 10–15"). Follows the week's
+ * calibration / deload rules so the preview matches what the workout actually prescribes.
+ */
+export function prescriptionSummary(pe: ProgramExercise, flags: { isCalibration: boolean; isDeload: boolean }): string {
+  // Load kind only changes target weights, never how many sets there are.
+  const sets = prescribe(pe, { loadKind: "barbell", ...flags }).sets;
+  const range = (min: number | null, max: number | null) =>
+    min === null && max === null ? "–" : min === null || max === null || min === max ? String(min ?? max) : `${min}–${max}`;
+  const top = sets.find((s) => s.kind === "top");
+  if (top) {
+    const bo = sets.filter((s) => s.kind === "backoff").length;
+    return `1 × ${range(top.repMin, top.repMax)} + ${bo} back-off`;
+  }
+  return `${sets.length} × ${range(pe.repMin, pe.repMax)}`;
+}
+
 // ------------------------------------------------------------------ evaluation
 
 /** Top set of a performance (the first completed "top" set). */

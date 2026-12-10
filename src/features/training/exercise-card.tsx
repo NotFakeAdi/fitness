@@ -265,8 +265,8 @@ export function ExerciseCard({
         </button>
       </div>
       {calibrating && (
-        <p className="mt-2 text-center text-[11px] text-muted">
-          <Link href={`/training/exercises/${we.exerciseId}`} className="underline-offset-2 hover:underline">Exercise guide</Link>
+        <p className="mt-1 text-center text-[11px] text-muted">
+          <Link href={`/training/exercises/${we.exerciseId}`} className="inline-flex min-h-10 items-center px-3 underline-offset-2 hover:underline">Exercise guide</Link>
         </p>
       )}
     </motion.section>
@@ -351,7 +351,7 @@ function SetRow({
             className="-mx-1"
           />
         )}
-        <button onClick={onRemove} className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted/70 hover:bg-white/5 hover:text-bad" aria-label={`Remove ${KIND_LABEL[set.kind]} set ${label}`}>
+        <button onClick={onRemove} className="-mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted/70 hover:bg-white/5 hover:text-bad" aria-label={`Remove ${KIND_LABEL[set.kind]} set ${label}`}>
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -371,7 +371,7 @@ function SetRow({
           saveKey={`${set.id}:r`}
           onCommit={(v) => repo.update("sets", set.id, { reps: v })}
           placeholder={set.targetRepMin !== null ? fmtRange(set.targetRepMin, set.targetRepMax) : prev?.reps != null ? String(prev.reps) : "reps"}
-          className={cn("h-12 text-center text-lg font-semibold", done && "text-good")}
+          className={cn("h-12 px-1 text-center text-lg font-semibold placeholder:text-sm", done && "text-good")}
           aria-label={`Reps, set ${label}`}
           onFocus={onFocus}
         />

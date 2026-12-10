@@ -91,7 +91,7 @@ export function RestSection({ s }: { s: Settings }) {
             !audio ? (
               <p className="mt-1 text-xs text-warn">This browser can&apos;t play sounds from the app.</p>
             ) : (
-              <button type="button" onClick={() => { primeAudio(); playChime(); }} className="mt-1 text-xs font-semibold text-peach underline-offset-2 hover:underline">
+              <button type="button" onClick={() => { primeAudio(); playChime(); }} className="-my-1 inline-flex min-h-10 items-center text-xs font-semibold text-peach underline-offset-2 hover:underline">
                 Play the chime
               </button>
             )
@@ -144,7 +144,7 @@ export function TrainingSection({ s }: { s: Settings }) {
 }
 
 const SWATCHES = [
-  ["Background", "bg-bg"], ["Surface", "bg-surface"], ["Plum", "bg-plum"], ["Rose", "bg-rose"], ["Peach", "bg-peach"], ["Ivory", "bg-ivory"],
+  ["Background", "bg-bg"], ["Surface", "bg-surface"], ["Moss", "bg-plum"], ["Sage", "bg-rose"], ["Volt", "bg-peach"], ["Ivory", "bg-ivory"],
 ] as const;
 
 export function AppearanceSection({ s }: { s: Settings }) {
@@ -171,7 +171,7 @@ export function AppearanceSection({ s }: { s: Settings }) {
       <p className="mt-2 text-xs text-muted">{effect}</p>
 
       <div className="mt-5 rounded-xl border border-line/60 bg-bg/40 p-3">
-        <p className="text-sm font-semibold text-ink">Theme: Violet Dusk</p>
+        <p className="text-sm font-semibold text-ink">Theme: Graphite</p>
         <p className="mt-0.5 text-xs text-muted">Dark, by design. It&apos;s the only theme, so there is nothing to switch.</p>
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Theme colours">
           {SWATCHES.map(([name, cls]) => (

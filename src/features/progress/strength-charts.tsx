@@ -57,7 +57,7 @@ export function StrengthCharts({ chartData, domain, unit, loadType, weightLabel,
             <CartesianGrid {...gridProps} />
             <XAxis dataKey="x" type="number" scale="time" domain={domain} tickFormatter={tickDate} {...axisProps} minTickGap={24} />
             <YAxis yAxisId="w" {...axisProps} width={40} domain={["auto", "auto"]} tickFormatter={(v: number) => fmtNum(v, 0)} />
-            <YAxis yAxisId="r" orientation="right" {...axisProps} width={28} allowDecimals={false} domain={[0, "dataMax + 2"]} />
+            <YAxis yAxisId="r" orientation="right" {...axisProps} width={28} allowDecimals={false} domain={[0, (max: number) => max + 2 + (max % 2)]} />
             <Tooltip cursor={barCursor} content={tooltipFrom<StrengthPoint>((d) => (
               <TooltipCard title={formatDateKey(d.dateKey)} rows={[
                 { label: weightLabel, value: d.top !== null ? `${fmtNum(d.top, 2)} ${unit}` : "BW", color: C.c2 },

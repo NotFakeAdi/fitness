@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/ui";
 import { getDb } from "@/lib/db";
+import { formatDateKey } from "@/lib/time";
 import type { WeightUnit, WorkoutSession } from "@/lib/types";
 import type { SessionPerformance } from "@/lib/progress/strength";
 import { fmtKg } from "./format";
@@ -31,13 +32,13 @@ export function BlockComparison({ history, sessions, unit }: {
       const set = last.topSet!;
       return <div key={id} className="rounded-xl bg-elevated p-4"><p className="text-sm text-muted">{programs?.find(p => p.id === id)?.name ?? "Previous programme"}</p>
         <p className="mt-2 text-2xl font-bold">{set.weight !== null && fmtKg(set.weight,unit) + " × "}{set.reps} reps</p>
-        <p className="mt-1 text-xs text-muted">Latest top set · {last.dateKey}</p></div>;
+        <p className="mt-1 text-xs text-muted">Latest top set · {formatDateKey(last.dateKey, { day: "numeric", month: "short", year: "numeric" })}</p></div>;
     })}</div>
     {blocks.length < 2 && <p className="mt-3 text-sm text-muted">Log this exercise in two programmes to compare their latest top sets.</p>}
     {chart.length > 1 && <div className="mt-5"><p className="mb-3 text-xs text-muted">Reps by session · {latest?.weight != null ? fmtKg(latest.weight,unit) : "Bodyweight"}</p>
       <ResponsiveContainer width="100%" height={155}><LineChart data={chart}><CartesianGrid vertical={false} stroke="var(--line)" />
         <XAxis dataKey="session" stroke="var(--muted)" fontSize={11}/><YAxis allowDecimals={false} width={30} stroke="var(--muted)" fontSize={11}/>
-        <Tooltip labelFormatter={(_,items) => items[0]?.payload?.date ?? ""} contentStyle={{background:"var(--surface)",borderColor:"var(--line)"}}/>
+        <Tooltip labelFormatter={(_,items) => { const d = items[0]?.payload?.date; return d ? formatDateKey(d) : ""; }} contentStyle={{background:"var(--surface)",borderColor:"var(--line)"}}/>
         <Line dataKey="reps" stroke="var(--good)" strokeWidth={3} dot={{fill:"var(--good)"}} isAnimationActive={false}/></LineChart></ResponsiveContainer></div>}
   </Card>;
 }

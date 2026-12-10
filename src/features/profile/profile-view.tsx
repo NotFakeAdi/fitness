@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ArrowRight, CalendarDays, ChevronRight, Database, Dumbbell, Pencil, Scale, Settings2, Target, User, UtensilsCrossed,
+  ArrowRight, CalendarDays, ChevronRight, Database, Dumbbell, Pencil, Scale, Settings2, Target, User, Users, UtensilsCrossed,
 } from "lucide-react";
 import { Badge, Button, Card, CardTitle, FadeIn, PageHeader, ProgressBar, Skeleton, buttonClass } from "@/components/ui";
 import { SyncIndicator } from "@/components/shell/sync-indicator";
@@ -18,6 +18,7 @@ import { GymInventoryCard, HealthSafetyCard } from "./safety-cards";
 import { SavedIndicator } from "./save";
 import { SignOutButton } from "@/features/data/sync-card";
 import { useSyncStatus } from "@/lib/sync";
+import { SharingSettings } from "@/features/social/sharing-settings";
 
 export function ProfileView() {
   const s = useSettings();
@@ -42,6 +43,10 @@ export function ProfileView() {
         subtitle="You, your goals and the rules you train by."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Link href="/people" className={buttonClass("secondary", "md")}>
+              <Users className="h-4 w-4" aria-hidden />
+              People
+            </Link>
             <Link href="/profile/settings" className={buttonClass("secondary", "md")}>
               <Settings2 className="h-4 w-4" aria-hidden />
               Settings
@@ -71,6 +76,11 @@ export function ProfileView() {
           <GymInventoryCard />
         </FadeIn>
         <FadeIn delay={0.24} className="min-w-0 lg:col-span-2">
+          <div id="sharing" className="scroll-mt-24">
+            <SharingSettings />
+          </div>
+        </FadeIn>
+        <FadeIn delay={0.28} className="min-w-0 lg:col-span-2">
           <LinksCard />
         </FadeIn>
       </div>
@@ -368,10 +378,11 @@ function LinksCard() {
   const links = [
     { href: "/profile/settings", icon: Settings2, title: "Settings", body: "Units, timezone, rest timer, notifications, motion" },
     { href: "/profile/data", icon: Database, title: "Data & backup", body: "Backups and sync" },
+    { href: "/people", icon: Users, title: "People", body: "Friends who share their training with you" },
   ];
   return (
     <Card className="p-2 sm:p-2">
-      <ul className="grid gap-1 sm:grid-cols-2">
+      <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
         {links.map((l) => (
           <li key={l.href}>
             <Link href={l.href} className="group flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-white/5">
