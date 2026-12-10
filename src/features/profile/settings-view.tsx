@@ -29,7 +29,7 @@ const SECTIONS: (SectionDef & { id: SectionId })[] = [
   { id: "measurements", title: "Measurements", icon: Ruler, blurb: "Body sites you measure." },
   { id: "nutrition", title: "Nutrition targets", icon: Target, blurb: "Daily calorie and macro targets." },
   { id: "data", title: "Data", icon: Database, blurb: "Backups and sync." },
-  { id: "account", title: "Account", icon: UserX, blurb: "Delete your account and cloud data." },
+  { id: "account", title: "Account", icon: UserX, blurb: "Sign out or delete your account." },
 ];
 
 const isSection = (v: string): v is SectionId => SECTIONS.some((s) => s.id === v);
@@ -64,7 +64,10 @@ export function SettingsView() {
     const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
     return new Set(isSection(h) ? [h] : []);
   });
-  const [active, setActive] = React.useState<SectionId>("units");
+  const [active, setActive] = React.useState<SectionId>(() => {
+    const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
+    return isSection(h) ? h : "units";
+  });
   const loaded = !!s;
 
   // Deep links: /profile/settings#rest scrolls to (and on mobile opens) that section.
@@ -76,21 +79,6 @@ export function SettingsView() {
     return () => clearTimeout(t);
   }, [loaded]);
 
-  // Desktop scroll-spy for the section nav.
-  React.useEffect(() => {
-    if (!desktop || !loaded) return;
-    const els = SECTIONS.map((x) => document.getElementById(x.id)).filter((e): e is HTMLElement => !!e);
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (hit && isSection(hit.target.id)) setActive(hit.target.id);
-      },
-      { rootMargin: "-10% 0px -70% 0px" },
-    );
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, [desktop, loaded]);
-
   const toggle = (id: SectionId) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -99,9 +87,10 @@ export function SettingsView() {
       return next;
     });
 
+  // Desktop: the side nav works like tabs, showing one section at a time.
   const jump = (id: SectionId) => {
     setActive(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({ top: 0 });
     history.replaceState(null, "", `#${id}`);
   };
 
@@ -156,7 +145,7 @@ export function SettingsView() {
         )}
 
         <div className="min-w-0 space-y-3 lg:space-y-5">
-          {SECTIONS.map((sec) => (
+          {SECTIONS.filter((sec) => !desktop || sec.id === active).map((sec) => (
             <Section
               key={sec.id}
               def={sec}

@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { SignOutButton } from "@/features/data/sync-card";
 import { Trash2 } from "lucide-react";
 import { Button, Field, Input, Sheet, toast } from "@/components/ui";
 import { getDb } from "@/lib/db";
@@ -40,6 +41,14 @@ export function AccountSection() {
   }
 
   return (
+    <div className="space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/60 bg-bg/40 p-4">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-ink">Signed in</p>
+        <p className="truncate text-sm text-muted">{s.email ?? "Your account"}</p>
+      </div>
+      <SignOutButton s={s} />
+    </div>
     <div className="rounded-xl border border-bad/40 bg-bad/5 p-4">
       <p className="text-sm font-semibold text-ink">Danger zone</p>
       <p className="mt-1 text-sm text-muted">
@@ -47,6 +56,7 @@ export function AccountSection() {
         everything Dusk stores in this browser. This cannot be undone. Export a backup first if you want to keep anything.
       </p>
       <DeleteAccountButton email={s.email} />
+    </div>
     </div>
   );
 }
