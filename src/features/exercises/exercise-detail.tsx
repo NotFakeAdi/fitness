@@ -48,7 +48,7 @@ function MuscleList({ label, muscles, tone }: { label: string; muscles: string[]
       {muscles.length ? (
         <div className="flex flex-wrap gap-1.5">
           {muscles.map((m) => (
-            <span key={m} className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", tone === "peach" ? "bg-peach/15 text-peach" : "bg-rose/25 text-[#f0c3d8]")}>
+            <span key={m} className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", tone === "peach" ? "bg-peach/15 text-peach" : "bg-rose/25 text-good")}>
               {cap(m)}
             </span>
           ))}

@@ -11,7 +11,7 @@
  * Registered with ?dev=1 in development (opt-in): /_next is never touched then,
  * so HMR keeps working.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const SHELL = `dusk-shell-${VERSION}`;
 const PAGES = `dusk-pages-${VERSION}`;
@@ -55,8 +55,8 @@ async function trim(cacheName, max) {
 }
 
 const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dusk · offline</title>
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#21152b;color:#f8f4e9;font:16px system-ui,sans-serif;text-align:center;padding:24px}p{color:#bdaec0}</style></head>
-<body><div><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><p><a style="color:#f6dbc0" href="/">Try the home screen</a></p></div></body></html>`;
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#141716;color:#f3f5ec;font:16px system-ui,sans-serif;text-align:center;padding:24px}p{color:#b6c0b8}</style></head>
+<body><div><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><p><a style="color:#c7f36b" href="/">Try the home screen</a></p></div></body></html>`;
 
 async function handleNavigation(event) {
   const req = event.request;

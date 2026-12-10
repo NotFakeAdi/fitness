@@ -74,10 +74,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RegisterServiceWorker />
       <div className="flex min-h-dvh">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line/60 bg-bg/70 px-4 py-6 backdrop-blur lg:flex">
+        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/60 bg-[#191d1b] px-4 py-6 backdrop-blur lg:flex">
           <Link href="/" className="mb-8 flex items-center gap-2.5 px-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-rose to-plum text-sm font-black text-peach shadow-lg">D</span>
-            <span className="text-lg font-bold tracking-tight">Dusk</span>
+            <span className="text-4xl font-bold tracking-tight text-peach">dusk.</span>
           </Link>
           <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
             {NAV.map((n) => {
@@ -124,8 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {!focusMode && (
             <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line/40 bg-bg/80 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
               <Link href="/" className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-rose to-plum text-xs font-black text-peach">D</span>
-                <span className="font-bold tracking-tight">Dusk</span>
+                <span className="text-2xl font-bold tracking-tight text-peach">dusk.</span>
               </Link>
               <SyncIndicator compact />
             </header>

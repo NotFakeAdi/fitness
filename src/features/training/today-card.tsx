@@ -129,9 +129,9 @@ export function TodayCard({ className, compact }: { className?: string; compact?
   if (live) {
     return (
       <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
-        <div className="bg-gradient-to-br from-rose/35 via-plum/25 to-transparent p-4 sm:p-5">
-          <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today</div>
-          <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{live.name}</h2>
+        <div className="workout-heading bg-elevated p-5 sm:p-6">
+          <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Current workout</div>
+          <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{live.name}</h2>
           <p className="mt-0.5 text-sm text-muted">{live.status === "interrupted" ? "Interrupted: resume or discard." : live.status === "paused" ? "Paused" : "In progress"}</p>
         </div>
         <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
@@ -144,17 +144,21 @@ export function TodayCard({ className, compact }: { className?: string; compact?
     );
   }
 
+  const chooser = (
+    <DayChooser program={program} rotation={rotation} selectedId={day?.id ?? null} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
+  );
+
   const doRest = () => {
     if (day) void logRestDay(program, day, today);
   };
 
   return (
     <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
-      <div className="bg-gradient-to-br from-rose/35 via-plum/25 to-transparent p-4 sm:p-5">
+      <div className="workout-heading bg-elevated p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today</div>
-            <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{day?.name ?? "–"}</h2>
+            <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today&rsquo;s workout</div>
+            <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{day?.name ?? "–"}</h2>
             <p className="mt-0.5 text-sm text-muted">{day?.kind === "rest" ? "Active rest" : day?.focus}</p>
           </div>
           <WeekBadges rotation={rotation} program={program} />
@@ -172,7 +176,14 @@ export function TodayCard({ className, compact }: { className?: string; compact?
         )}
       </div>
       <div className="@container space-y-4 p-4 sm:p-5">
-        <DayChooser program={program} rotation={rotation} selectedId={day?.id ?? null} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
+        {compact ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-muted">Change session</summary>
+            <div className="mt-3">{chooser}</div>
+          </details>
+        ) : (
+          chooser
+        )}
         {day && !compact && <DayPreview day={day} limit={6} />}
         {day && compact && day.kind === "lift" && (
           <p className="truncate text-sm text-muted">

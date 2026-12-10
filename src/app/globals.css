@@ -1,28 +1,24 @@
 @import "tailwindcss";
 
-/*
- * Violet Dusk design tokens. Use the Tailwind names (bg-bg, bg-surface,
- * bg-elevated, text-ink, text-muted, border-line, text-peach, bg-plum,
- * bg-rose, text-good/warn/bad ...) instead of raw hex values in components.
- */
+/* Graphite + Volt. Existing token names are shared across all app routes. */
 :root {
-  --plum: #502d55;
-  --rose: #935073;
-  --peach: #f6dbc0;
-  --ivory: #f8f4e9;
-  --bg: #21152b;
-  --surface: #302238;
-  --elevated: #392a41;
-  --muted: #bdaec0;
-  --line: #514158;
-  --good: #8fd1a8;
+  --plum: #2c342b;
+  --rose: #647b73;
+  --peach: #c7f36b;
+  --ivory: #f3f5ec;
+  --bg: #141716;
+  --surface: #222724;
+  --elevated: #2c342b;
+  --muted: #b6c0b8;
+  --line: #404842;
+  --good: #a2cdc3;
   --warn: #f2c27b;
-  --bad: #f08a8a;
-  --info: #a9b8f0;
-  --chart-1: #f6dbc0;
-  --chart-2: #d48aa9;
-  --chart-3: #a9b8f0;
-  --chart-4: #8fd1a8;
+  --bad: #f29595;
+  --info: #a6cce1;
+  --chart-1: #c7f36b;
+  --chart-2: #a2cdc3;
+  --chart-3: #a6cce1;
+  --chart-4: #86ae70;
   --chart-5: #f2c27b;
   color-scheme: dark;
 }
@@ -42,7 +38,7 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-info: var(--info);
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.6);
 }
 
@@ -60,14 +56,7 @@ body {
 /* Numbers that change (weights, kcal, timers) never jitter. */
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* Subtle cinematic backdrop. */
-.app-backdrop {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgb(147 80 115 / 0.18), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgb(80 45 85 / 0.35), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
-}
+.app-backdrop { background: var(--bg); }
 
 @keyframes shimmer {
   from { background-position: 200% 0; }
@@ -102,4 +91,12 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 @keyframes menuIn {
   from { opacity: 0; transform: scale(0.96) translateY(-4px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Diagonal training marks from the session card in Figma. */
+.workout-heading {
+  background-image: repeating-linear-gradient(112deg, transparent 0 9px, rgb(199 243 107 / 0.075) 9px 16px);
+  background-size: 22% 62%;
+  background-position: right 5% bottom;
+  background-repeat: no-repeat;
 }

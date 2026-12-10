@@ -6,7 +6,7 @@ import { useSettings, useToday } from "@/lib/settings";
 import { fmtNum } from "@/lib/units";
 import { fmtMacro, MACRO_LABEL } from "@/lib/food/foods";
 import type { MacroKey } from "@/lib/food/totals";
-import { Ring, UnknownNote } from "./parts";
+import { UnknownNote } from "./parts";
 import { useDayNutrition } from "./hooks";
 
 const MACROS: MacroKey[] = ["protein", "carbs", "fat", "fiber"];
@@ -35,20 +35,11 @@ export function NutritionTodayCard({ className }: { className?: string }) {
           <Link href="/food" className={buttonClass("primary", "sm", "mt-3")}><Plus className="h-4 w-4" /> Log food</Link>
         </div>
       ) : (
-        <div className="flex items-center gap-4">
-          {kcalTarget !== null ? (
-            <Ring value={kcal ?? 0} max={kcalTarget} size={96} stroke={9}>
-              <div>
-                <div className="tnum text-lg font-bold leading-none">{fmtNum(kcal, 0)}</div>
-                <div className="mt-0.5 text-[10px] text-muted">/ {fmtNum(kcalTarget, 0)}</div>
-              </div>
-            </Ring>
-          ) : (
-            <div className="w-24 shrink-0">
-              <div className="tnum text-3xl font-bold leading-none">{fmtNum(kcal, 0)}</div>
-              <div className="mt-1 text-xs text-muted">kcal</div>
-            </div>
-          )}
+        <div className="space-y-4">
+          <div>
+            <p className="tnum"><strong className="text-4xl">{fmtNum(kcal, 0)}</strong><span className="ml-2 text-sm text-muted">{kcalTarget !== null && "/ " + fmtNum(kcalTarget, 0)} kcal</span></p>
+            {kcalTarget !== null && <ProgressBar className="mt-3" value={kcal ?? 0} max={kcalTarget} />}
+          </div>
           <div className="min-w-0 flex-1 space-y-2">
             {MACROS.map((k) => {
               const v = day.totals[k];
@@ -62,7 +53,7 @@ export function NutritionTodayCard({ className }: { className?: string }) {
                       <span className="text-muted">{target !== null ? ` / ${fmtNum(target, 0)} g` : v !== null ? " g" : ""}</span>
                     </span>
                   </div>
-                  {target !== null && <ProgressBar className="mt-1 h-1" value={v ?? 0} max={target} />}
+                  {target !== null && <ProgressBar tone="good" className="mt-1 h-1" value={v ?? 0} max={target} />}
                 </div>
               );
             })}
