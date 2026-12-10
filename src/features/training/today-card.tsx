@@ -86,7 +86,7 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
             <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold", sel ? "bg-peach text-bg" : done ? "bg-good/20 text-good" : "bg-white/6 text-muted")}>
               {day.kind === "rest" ? <BedDouble className="h-3.5 w-3.5" /> : done && !sel ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : day.order + 1}
             </span>
-            <span className="w-full truncate text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
+            <span className="w-full text-balance break-words text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
             {suggested ? (
               <span className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5" />Suggested</span>
             ) : (
