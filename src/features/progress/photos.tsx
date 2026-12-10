@@ -7,6 +7,7 @@ import { useToday } from "@/lib/settings";
 import { formatDateKey } from "@/lib/time";
 import type { DateKey, ProgressPhoto } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { compressPhoto } from "@/lib/progress/photo-compress";
 import { usePhotos } from "./data";
 import { createRec, softDelete } from "./write";
 import { capitalize } from "./format";
@@ -136,7 +137,9 @@ function PhotoSaveForm({ file, onDone }: { file: File; onDone: () => void }) {
     const label = pose === "other" ? custom.trim().toLowerCase() || "other" : pose;
     setSaving(true);
     try {
-      await createRec("photos", { dateKey: date, pose: label, blob: file, mime: file.type || "image/jpeg", note: note.trim() });
+      // Shrink to 1080 px WebP/JPEG first; falls back to the original file.
+      const blob = await compressPhoto(file);
+      await createRec("photos", { dateKey: date, pose: label, blob, mime: blob.type || file.type || "image/jpeg", note: note.trim() });
       toast.success("Photo saved on this device");
       onDone();
     } catch (err) {

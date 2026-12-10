@@ -3,6 +3,7 @@ import * as React from "react";
 import { BellOff, BellRing } from "lucide-react";
 import { Badge, Button, toast } from "@/components/ui";
 import type { Settings } from "@/lib/types";
+import { usesInhaler } from "@/lib/settings-health";
 import { patchGroup } from "./save";
 import { showTestNotification, useNotificationPermission, type NotifyState } from "./hooks";
 import { SwitchRow } from "./settings-rows";
@@ -75,12 +76,21 @@ export function NotificationsSection({ s }: { s: Settings }) {
           onChange={(v) => patchGroup("notifications", { weighInReminder: v })}
         />
         <SwitchRow
-          id="notify-inhaler"
-          title="Inhaler reminder"
-          description="Check the reliever inhaler is at the bench before each workout."
-          checked={s.notifications.inhalerReminder}
-          onChange={(v) => patchGroup("notifications", { inhalerReminder: v })}
+          id="uses-inhaler"
+          title="I use a reliever inhaler"
+          description="Adds the inhaler line to the safety check before each workout."
+          checked={usesInhaler(s)}
+          onChange={(v) => patchGroup("profile", { usesInhaler: v })}
         />
+        {usesInhaler(s) && (
+          <SwitchRow
+            id="notify-inhaler"
+            title="Inhaler reminder"
+            description="Check the reliever inhaler is at the bench before each workout."
+            checked={s.notifications.inhalerReminder}
+            onChange={(v) => patchGroup("notifications", { inhalerReminder: v })}
+          />
+        )}
       </div>
       <p className="mt-3 text-xs text-muted">
         There is no push server. Reminders can&apos;t reach you while the app is closed.

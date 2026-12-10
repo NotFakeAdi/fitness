@@ -6,7 +6,7 @@
  * A cycle is: pull (detect conflicts first) -> push (drain the outbox).
  */
 import { getDb } from "../db";
-import type { OutboxOp, SyncedRecord } from "../types";
+import type { OutboxOp, SyncedRecord, WorkoutSession } from "../types";
 import { fromRow, sameContent, toRow, type BaseRow } from "./mappers";
 import { ownerOf } from "./account";
 import { META, type SyncConflict } from "./meta";
@@ -191,6 +191,10 @@ export interface PushResult {
   lastError: string | null;
   /** True when the push stopped early because the network is down. */
   offline: boolean;
+  /** Table of the last failed op (error reporting). */
+  lastErrorTable?: SyncTable;
+  /** Sessions uploaded with status "completed" (activity logging). */
+  completedSessions?: { id: string; endedAt: string | null }[];
 }
 
 async function markFailed(ops: OutboxOp[], message: string) {
@@ -214,6 +218,10 @@ async function markDone(table: SyncTable, ops: OutboxOp[]) {
     await db.outbox.bulkDelete(ops.map((o) => o.opId));
     await db.meta.bulkDelete(ops.map((o) => META.resolved(table, o.recordId)));
   });
+}
+
+function noteCompleted(res: PushResult, items: { done?: { id: string; endedAt: string | null } }[]) {
+  for (const it of items) if (it.done) (res.completedSessions ??= []).push(it.done);
 }
 
 /**
@@ -250,7 +258,7 @@ export async function pushOutbox(
     const t = localTable(table);
     for (let i = 0; i < tableOps.length; i += batchSize) {
       const chunk = tableOps.slice(i, i + batchSize);
-      const items: { op: OutboxOp; row: BaseRow }[] = [];
+      const items: { op: OutboxOp; row: BaseRow; done?: { id: string; endedAt: string | null } }[] = [];
       for (const op of chunk) {
         if (conflictKeys.has(META.conflict(table, op.recordId))) {
           res.blocked++;
@@ -261,7 +269,9 @@ export async function pushOutbox(
           await db.outbox.delete(op.opId); // record vanished locally; nothing to send
           continue;
         }
-        items.push({ op, row: { ...toRow(table, rec), device_id: opts.deviceId } });
+        const sess = table === "sessions" ? (rec as WorkoutSession) : null;
+        const done = sess?.status === "completed" ? { id: sess.id, endedAt: sess.endedAt } : undefined;
+        items.push({ op, row: { ...toRow(table, rec), device_id: opts.deviceId }, done });
       }
       if (items.length === 0) continue;
 
@@ -269,12 +279,14 @@ export async function pushOutbox(
         await remote.upsert(REMOTE_TABLE[table], items.map((x) => x.row));
         await markDone(table, items.map((x) => x.op));
         res.pushed += items.length;
+        noteCompleted(res, items);
       } catch (e) {
         const msg = errorMessage(e);
         if (isNetworkError(e)) {
           await markFailed(items.map((x) => x.op), msg);
           res.failed += items.length;
           res.lastError = msg;
+          res.lastErrorTable = table;
           res.offline = true;
           return res;
         }
@@ -282,6 +294,7 @@ export async function pushOutbox(
           await markFailed([items[0].op], msg);
           res.failed++;
           res.lastError = msg;
+          res.lastErrorTable = table;
           continue;
         }
         // Isolate the bad row(s) so one invalid record cannot block the rest.
@@ -290,11 +303,13 @@ export async function pushOutbox(
             await remote.upsert(REMOTE_TABLE[table], [it.row]);
             await markDone(table, [it.op]);
             res.pushed++;
+            noteCompleted(res, [it]);
           } catch (e2) {
             const m2 = errorMessage(e2);
             await markFailed([it.op], m2);
             res.failed++;
             res.lastError = m2;
+            res.lastErrorTable = table;
             if (isNetworkError(e2)) {
               res.offline = true;
               return res;
@@ -358,8 +373,5 @@ export async function resolveConflict(table: SyncTable, id: string, choice: "loc
 
 // ---------------------------------------------------------------- backoff
 
-/** Exponential backoff with jitter: ~2 s, 4 s, 8 s ... capped at 5 min. */
-export function backoffDelay(failures: number, rand: () => number = Math.random): number {
-  const base = Math.min(5 * 60_000, 2000 * 2 ** Math.max(0, failures - 1));
-  return Math.round(base / 2 + rand() * (base / 2));
-}
+/** Failure backoff lives with the rest of the scheduling policy. */
+export { backoffDelay } from "./schedule";

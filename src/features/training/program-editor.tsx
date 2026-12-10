@@ -17,6 +17,7 @@ import { ExercisePicker } from "@/features/exercises/exercise-picker";
 import { DraftLine, DraftNumber, DraftText } from "./draft-input";
 import { exName, fmtLoad, fmtRange, loadSuffix, useActiveProgram, useExerciseMap, usePendingRecommendations, useTz, useUnit } from "./hooks";
 import { RecommendationCard } from "./recommendation-card";
+import { hasStarterProgramme, setStarterProgrammeActive } from "@/features/onboarding/programme-choice";
 
 /** Patch one programme exercise (read-modify-write from the database, serialized). */
 function updatePe(programId: string, peId: string, patch: Partial<ProgramExercise>) {
@@ -40,13 +41,41 @@ function updateDay(programId: string, dayId: string, patch: Partial<ProgramDay>)
   });
 }
 
+/** No active programme: offer to switch the starter programme back on when it is on this device. */
+function NoProgramme() {
+  const starter = useLiveQuery(() => hasStarterProgramme(), []);
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <EmptyState
+      title="No programme"
+      body={starter ? "You started from a blank slate. Log custom workouts, or switch the starter programme back on." : "There is no programme on this device."}
+      action={starter ? (
+        <Button
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await setStarterProgrammeActive(true);
+              toast.success("Starter programme is on");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Use the starter programme
+        </Button>
+      ) : undefined}
+    />
+  );
+}
+
 export function ProgramEditor() {
   const program = useActiveProgram();
   const recs = usePendingRecommendations();
   const unit = useUnit();
 
   if (program === undefined) return <Skeleton className="h-96" />;
-  if (program === null) return <EmptyState title="No programme" body="There is no programme on this device." />;
+  if (program === null) return <NoProgramme />;
   const days = [...program.days].sort((a, b) => a.order - b.order);
 
   return (

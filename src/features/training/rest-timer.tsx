@@ -88,7 +88,7 @@ export function RestTimerDock({ session }: { session: WorkoutSession }) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">{remaining > 0 ? "Rest" : "Rest over"}</div>
-              <div className={cn("tnum text-2xl font-bold leading-tight", remaining > 0 ? "text-ink" : "text-good")} aria-label={`Rest remaining ${Math.ceil(remaining)} seconds`}>
+              <div className={cn("tnum text-4xl font-bold leading-tight", "text-good")} aria-label={`Rest remaining ${Math.ceil(remaining)} seconds`}>
                 {remaining > 0 ? formatDuration(Math.ceil(remaining) * 1000) : "Go"}
               </div>
             </div>

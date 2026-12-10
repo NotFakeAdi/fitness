@@ -45,6 +45,13 @@ export interface Settings extends SyncedRecord {
     birthDate: DateKey | null;
     sex: "male" | "female" | null;
     heightCm: number | null;
+    /**
+     * Uses a reliever inhaler: shows the inhaler line in the workout safety check.
+     * Optional (added later). Missing = a settings row from before this field existed,
+     * which reads as true (the original owner's setup). New installs write false.
+     * Read through usesInhaler() in lib/settings-health.ts.
+     */
+    usesInhaler?: boolean;
   };
   weightUnit: WeightUnit;
   massUnit: MassUnit;

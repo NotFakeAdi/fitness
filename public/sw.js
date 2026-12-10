@@ -1,7 +1,9 @@
 /* Dusk service worker.
  *
  * - Navigations: network first (4 s timeout), falling back to the cached page,
- *   then to the cached app shell "/", then to a tiny offline page.
+ *   then to the cached app shell "/dashboard", then to a tiny offline page.
+ *   Redirected responses (e.g. proxy.ts sending a signed-out user to /login)
+ *   are never cached.
  * - /_next/static, icons, images (incl. /_next/image and the free-exercise-db
  *   images on raw.githubusercontent.com): stale-while-revalidate.
  * - Everything else (Supabase API, RSC payloads, POSTs) goes straight to the network.
@@ -11,14 +13,15 @@
  * Registered with ?dev=1 in development (opt-in): /_next is never touched then,
  * so HMR keeps working.
  */
-const VERSION = "v1";
+const VERSION = "v3";
+const APP_HOME = "/dashboard";
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const SHELL = `dusk-shell-${VERSION}`;
 const PAGES = `dusk-pages-${VERSION}`;
 const STATIC = `dusk-static-${VERSION}`;
 const IMAGES = `dusk-images-${VERSION}`;
 const CURRENT = [SHELL, PAGES, STATIC, IMAGES];
-const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
+const PRECACHE = [APP_HOME, "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png"];
 const MAX_IMAGES = 400;
 const MAX_PAGES = 60;
 const NAV_TIMEOUT_MS = 4000;
@@ -28,7 +31,16 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(SHELL).then((cache) =>
       // One missing asset must not block installation.
-      Promise.all(PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => undefined))),
+      Promise.all(
+        PRECACHE.map(async (url) => {
+          try {
+            const res = await fetch(new Request(url, { cache: "reload" }));
+            if (res.ok && !res.redirected) await cache.put(url, res);
+          } catch {
+            // ignore
+          }
+        }),
+      ),
     ),
   );
 });
@@ -55,8 +67,8 @@ async function trim(cacheName, max) {
 }
 
 const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dusk · offline</title>
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#21152b;color:#f8f4e9;font:16px system-ui,sans-serif;text-align:center;padding:24px}p{color:#bdaec0}</style></head>
-<body><div><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><p><a style="color:#f6dbc0" href="/">Try the home screen</a></p></div></body></html>`;
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#141716;color:#f3f5ec;font:16px system-ui,sans-serif;text-align:center;padding:24px}p{color:#b6c0b8}</style></head>
+<body><div><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><p><a style="color:#c7f36b" href="/dashboard">Try the home screen</a></p></div></body></html>`;
 
 async function handleNavigation(event) {
   const req = event.request;
@@ -64,12 +76,12 @@ async function handleNavigation(event) {
   const network = (async () => {
     const preload = await event.preloadResponse;
     const res = preload || (await fetch(req));
-    if (res && res.ok && res.type === "basic") {
+    if (res && res.ok && res.type === "basic" && !res.redirected) {
       const copy = res.clone();
       event.waitUntil(
         (async () => {
           await pages.put(req, copy.clone());
-          if (new URL(req.url).pathname === "/") await (await caches.open(SHELL)).put("/", copy);
+          if (new URL(req.url).pathname === APP_HOME) await (await caches.open(SHELL)).put(APP_HOME, copy);
           await trim(PAGES, MAX_PAGES);
         })(),
       );
@@ -79,7 +91,7 @@ async function handleNavigation(event) {
 
   const fallback = async () =>
     (await pages.match(req, { ignoreSearch: true })) ||
-    (await caches.match("/", { cacheName: SHELL })) ||
+    (await caches.match(APP_HOME, { cacheName: SHELL })) ||
     new Response(OFFLINE_HTML, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 
   try {

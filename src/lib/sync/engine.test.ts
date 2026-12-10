@@ -236,7 +236,7 @@ describe("backoff", () => {
     expect(backoffDelay(1, () => 1)).toBe(2000);
     expect(backoffDelay(3, () => 1)).toBe(8000);
     expect(backoffDelay(3, () => 0)).toBe(4000);
-    expect(backoffDelay(50, () => 1)).toBe(300_000);
+    expect(backoffDelay(50, () => 1)).toBe(900_000);
   });
 });
 

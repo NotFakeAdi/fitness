@@ -1,7 +1,12 @@
 /**
- * Browser runtime for sync: auth state, scheduling (interval, online event,
- * debounced after local writes, visibility, unload), single-flight across tabs,
- * backoff after failures, and the status store. Data movement lives in
+ * Browser runtime for sync: auth state, scheduling, single-flight across tabs,
+ * backoff after failures, and the status store. Triggers (see schedule.ts for
+ * the numbers, tuned for the Supabase free tier): app start, sign-in, the
+ * `online` event and "Sync now" run at once; local writes are coalesced
+ * (5 s quiet, 60 s max wait); a finished workout syncs after 1 s; tab visible
+ * again at most once per 60 s; a 5 min interval that only runs while the tab
+ * is visible; one retry timer after failures (backoff 2 s .. 15 min); a
+ * push-only flush when the tab hides. Best-effort telemetry: telemetry.ts. Data movement lives in
  * engine.ts (regular cycles) and first-sync.ts (an account's first sync on this
  * device); account ownership of pending changes lives in account.ts.
  */
@@ -11,16 +16,16 @@ import { bootstrap } from "../bootstrap";
 import { getDb } from "../db";
 import { LOCAL_OWNER, adoptLocalOps, heldSummary, setOwner, wipeLocalAccountData } from "./account";
 import { getSupabase, isSyncConfigured, setKeepalive } from "./client";
-import { backoffDelay, runSyncCycle, type PushResult } from "./engine";
+import { runSyncCycle, type PushResult } from "./engine";
 import {
   firstSyncPreflight, runFirstSync, type FirstSyncChoice, type FirstSyncDecision, type FirstSyncPending,
 } from "./first-sync";
 import { META, deleteMetaPrefix, getDeviceId, getMeta, setMeta, type StoredError } from "./meta";
-import { createSupabaseRemote, type SyncRemote } from "./remote";
+import { createSupabaseRemote, isNetworkError, type SyncRemote } from "./remote";
+import { SYNC_POLICY, backoffDelay, debounceDelay, shouldAutoSync, type SyncReason } from "./schedule";
+import { logSyncCompleted, logWorkoutsFinished, reportSyncError } from "./telemetry";
 import { getSyncSnapshot, setSyncSnapshot } from "./status";
 
-const INTERVAL_MS = 30_000;
-const WRITE_DEBOUNCE_MS = 2_500;
 const LOCK_NAME = "dusk-sync";
 
 let started = false;
@@ -29,12 +34,17 @@ let inflight: Promise<void> | null = null;
 let rerun = false;
 let failures = 0;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let burst: { startedAt: number; quietMs: number; reason: SyncReason } | null = null;
+let intervalTimer: ReturnType<typeof setInterval> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let lastAttemptAt: number | null = null;
 let lastPending = 0;
+let lastCompleted: number | null = null;
 const subs: Subscription[] = [];
 
-export type SyncReason = "start" | "manual" | "interval" | "online" | "write" | "visible" | "auth" | "unload" | "resolve";
+export type { SyncReason };
 
-/** While the first-sync question is open, only these re-read the cloud (not every 30 s). */
+/** While the first-sync question is open, only these re-read the cloud (not on every trigger). */
 const RECHECK_REASONS = new Set<SyncReason>(["start", "manual", "auth", "online"]);
 
 /** Start the runtime once per page. Safe to call repeatedly. */
@@ -74,6 +84,14 @@ async function init() {
     liveQuery(() => db.meta.where("key").startsWith(META.conflictPrefix).count()).subscribe({
       next: (n) => setSyncSnapshot({ conflicts: n }),
     }),
+    // A workout was just finished: sync it promptly (first emission is the baseline).
+    liveQuery(() => db.sessions.where("status").equals("completed").count()).subscribe({
+      next: (n) => {
+        const grew = lastCompleted !== null && n > lastCompleted;
+        lastCompleted = n;
+        if (grew) scheduleSync("finish", SYNC_POLICY.finishDebounceMs);
+      },
+    }),
   );
   if (isSyncConfigured()) {
     subs.push(liveQuery(heldView).subscribe({ next: (v) => setSyncSnapshot(v) }));
@@ -82,15 +100,18 @@ async function init() {
   window.addEventListener("online", () => {
     setSyncSnapshot({ online: true });
     failures = 0;
+    clearRetry();
     setSyncSnapshot({ retryAt: null });
     void syncNow("online", { force: true });
   });
   window.addEventListener("offline", () => setSyncSnapshot({ online: false }));
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void syncNow("visible");
+    const visible = document.visibilityState === "visible";
+    setIntervalActive(visible);
+    if (visible) void syncNow("visible");
     else flushOnUnload();
   });
-  setInterval(() => void syncNow("interval"), INTERVAL_MS);
+  setIntervalActive(document.visibilityState === "visible");
 
   const sb = getSupabase();
   if (!sb) {
@@ -134,12 +155,45 @@ async function setUser(u: User | null) {
   setSyncSnapshot({ authChecked: true, userId: u?.id ?? null, email: u?.email ?? null });
 }
 
-function scheduleSync(reason: SyncReason) {
+/** Background pull timer: runs only while the tab is visible. */
+function setIntervalActive(on: boolean) {
+  if (on && !intervalTimer) intervalTimer = setInterval(() => void syncNow("interval"), SYNC_POLICY.intervalMs);
+  else if (!on && intervalTimer) {
+    clearInterval(intervalTimer);
+    intervalTimer = null;
+  }
+}
+
+function clearRetry() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+}
+
+/** One pending retry after a failure, when its backoff ends. */
+function scheduleRetry(delay: number) {
+  clearRetry();
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    void syncNow("retry");
+  }, delay);
+}
+
+/**
+ * Debounced, coalesced sync: every call restarts the quiet period, but a burst
+ * fires no later than SYNC_POLICY.writeMaxWaitMs after its first call. The
+ * shortest quiet period asked for within a burst wins (a finished workout).
+ */
+function scheduleSync(reason: SyncReason, quietMs: number = SYNC_POLICY.writeDebounceMs) {
+  const now = Date.now();
+  if (!burst) burst = { startedAt: now, quietMs, reason };
+  else if (quietMs < burst.quietMs) burst = { ...burst, quietMs, reason };
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
+    const r = burst?.reason ?? reason;
     debounceTimer = null;
-    void syncNow(reason);
-  }, WRITE_DEBOUNCE_MS);
+    burst = null;
+    void syncNow(r);
+  }, debounceDelay(burst.startedAt, now, burst.quietMs));
 }
 
 /** Ask for a sync from UI code (e.g. after resolving a conflict). */
@@ -155,8 +209,11 @@ export function syncNow(reason: SyncReason = "manual", opts: { force?: boolean; 
   if (typeof window === "undefined") return Promise.resolve();
   const s = getSyncSnapshot();
   if (!s.configured || !user) return Promise.resolve();
-  if (!opts.force && s.retryAt && Date.now() < s.retryAt) return Promise.resolve();
-  if (!opts.force && reason === "interval" && s.pending === 0 && document.visibilityState === "hidden") return Promise.resolve();
+  const gate = {
+    reason, force: opts.force === true, now: Date.now(), retryAt: s.retryAt,
+    hidden: document.visibilityState === "hidden", pending: s.pending, lastAttemptAt,
+  };
+  if (!shouldAutoSync(gate)) return Promise.resolve();
   if (inflight) {
     rerun = true;
     return inflight;
@@ -229,10 +286,12 @@ async function cycle(reason: SyncReason, pushOnly: boolean) {
     return;
   }
   setSyncSnapshot({ running: true, online: true });
+  lastAttemptAt = Date.now();
+  let push: PushResult | null = null;
   try {
     const deviceId = await getDeviceId();
     const remote = createSupabaseRemote(sb, u.id);
-    let push: PushResult;
+    let pulled = 0;
     if ((await getMeta<string>(META.userId)) !== u.id) {
       // Nothing uploads before this account's first sync step has run.
       if (pushOnly) return;
@@ -242,22 +301,51 @@ async function cycle(reason: SyncReason, pushOnly: boolean) {
     } else {
       // Same account as last time: changes made while signed out are its own.
       await adoptLocalOps(u.id);
-      ({ push } = await runSyncCycle(remote, { deviceId, pushOnly, owner: u.id }));
+      const res = await runSyncCycle(remote, { deviceId, pushOnly, owner: u.id });
+      push = res.push;
+      pulled = res.pull.applied;
     }
+    if (user?.id === u.id) logWorkoutsFinished(sb, push.completedSessions);
     if (push.failed > 0) throw new Error(push.lastError ?? `${push.failed} change(s) could not be uploaded`);
     failures = 0;
+    clearRetry();
     const at = new Date().toISOString();
     await setMeta(META.lastSyncedAt, at);
     await getDb().meta.delete(META.lastError);
     setSyncSnapshot({ lastSyncedAt: at, lastError: null, lastErrorAt: null, retryAt: null });
+    if (user?.id === u.id) logSyncCompleted(sb, { pushed: push.pushed, pulled });
   } catch (e) {
     failures++;
     const message = e instanceof Error ? e.message : String(e);
     const at = new Date().toISOString();
     await setMeta(META.lastError, { message, at } satisfies StoredError).catch(() => {});
-    setSyncSnapshot({ lastError: message, lastErrorAt: at, retryAt: Date.now() + backoffDelay(failures) });
+    const delay = backoffDelay(failures);
+    setSyncSnapshot({ lastError: message, lastErrorAt: at, retryAt: Date.now() + delay });
+    scheduleRetry(delay);
+    reportFailure(sb, u.id, e, push);
   } finally {
     setSyncSnapshot({ running: false });
+  }
+}
+
+/**
+ * Report an unexpected failure (best effort, rate-limited in telemetry.ts).
+ * Network trouble is expected on mobile and is not reported.
+ */
+function reportFailure(sb: NonNullable<ReturnType<typeof getSupabase>>, uid: string, e: unknown, push: PushResult | null) {
+  try {
+    if (user?.id !== uid || !navigator.onLine) return;
+    if (push?.offline || (!push && isNetworkError(e))) return;
+    const raw = (e as { code?: unknown } | null)?.code;
+    const code = push && push.failed > 0 ? "push_failed" : typeof raw === "string" && raw ? raw : "sync_error";
+    reportSyncError(sb, {
+      message: e instanceof Error ? e.message : String(e),
+      code,
+      table: push?.lastErrorTable,
+      online: navigator.onLine,
+    });
+  } catch {
+    /* never let reporting affect sync */
   }
 }
 
@@ -289,32 +377,7 @@ export async function chooseFirstSync(choice: FirstSyncChoice, opts: { removeLoc
 
 // ---------------------------------------------------------------- auth actions
 
-function redirectUrl() {
-  return `${window.location.origin}/profile/data`;
-}
-
-export async function signInWithMagicLink(email: string) {
-  const sb = getSupabase();
-  if (!sb) throw new Error("Cloud sync is not configured.");
-  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl() } });
-  if (error) throw error;
-}
-
-export async function signInWithPassword(email: string, password: string) {
-  const sb = getSupabase();
-  if (!sb) throw new Error("Cloud sync is not configured.");
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-}
-
-/** Returns true when the account needs email confirmation before signing in. */
-export async function signUpWithPassword(email: string, password: string): Promise<boolean> {
-  const sb = getSupabase();
-  if (!sb) throw new Error("Cloud sync is not configured.");
-  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl() } });
-  if (error) throw error;
-  return !data.session;
-}
+// Sign-in is Google OAuth on /login (src/features/auth/login-card.tsx).
 
 export interface SignOutOptions {
   /**

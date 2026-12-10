@@ -11,8 +11,8 @@ export function PageHeader({ title, subtitle, actions }: { title: React.ReactNod
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-7">
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className="mb-2 text-xs font-semibold tracking-wide text-muted">{subtitle}</p>}
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-[2.65rem] sm:leading-tight">{title}</h1>
       </div>
       {actions && <div className={cn("flex flex-wrap items-center gap-2", count >= 3 && headerTiles)}>{actions}</div>}
     </div>

@@ -12,7 +12,8 @@ export function defaultSettings(now: string): Settings {
     updatedAt: now,
     deletedAt: null,
     rev: 1,
-    profile: { name: null, birthDate: null, sex: null, heightCm: null },
+    // usesInhaler is explicit on new installs; rows without it are older installs (see settings-health.ts).
+    profile: { name: null, birthDate: null, sex: null, heightCm: null, usesInhaler: false },
     weightUnit: "kg",
     massUnit: "g",
     timezone: DEFAULT_TZ,

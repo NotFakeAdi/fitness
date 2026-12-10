@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, Bell, Database, Dumbbell, Globe2, Ruler, Scale, Sparkles, Target, Timer } from "lucide-react";
+import { ArrowLeft, Bell, Database, Dumbbell, Globe2, Ruler, Scale, Sparkles, Target, Timer, UserX } from "lucide-react";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { useSettings } from "@/lib/settings";
 import type { Settings } from "@/lib/types";
@@ -14,9 +14,10 @@ import { MeasurementSitesEditor } from "./measurement-sites";
 import { NutritionTargetsFields, NUTRIENT_FIELDS } from "./nutrition-targets-sheet";
 import { Section, type SectionDef } from "./settings-section";
 import { NotificationsSection } from "./settings-notifications";
+import { AccountSection, accountSummary } from "./settings-account";
 import { AppearanceSection, DataSection, RestSection, TimezoneSection, TrainingSection, UnitsSection } from "./settings-sections";
 
-type SectionId = "units" | "timezone" | "rest" | "notifications" | "training" | "appearance" | "measurements" | "nutrition" | "data";
+type SectionId = "units" | "timezone" | "rest" | "notifications" | "training" | "appearance" | "measurements" | "nutrition" | "data" | "account";
 
 const SECTIONS: (SectionDef & { id: SectionId })[] = [
   { id: "units", title: "Units", icon: Scale, blurb: "How weights and food amounts are shown." },
@@ -28,6 +29,7 @@ const SECTIONS: (SectionDef & { id: SectionId })[] = [
   { id: "measurements", title: "Measurements", icon: Ruler, blurb: "Body sites you measure." },
   { id: "nutrition", title: "Nutrition targets", icon: Target, blurb: "Daily calorie and macro targets." },
   { id: "data", title: "Data", icon: Database, blurb: "Backups and sync." },
+  { id: "account", title: "Account", icon: UserX, blurb: "Delete your account and cloud data." },
 ];
 
 const isSection = (v: string): v is SectionId => SECTIONS.some((s) => s.id === v);
@@ -49,6 +51,7 @@ function summaryOf(id: SectionId, s: Settings): string {
       return n === 0 ? "Not set" : `${n} of ${NUTRIENT_FIELDS.length} set`;
     }
     case "data": return "Export & sync";
+    case "account": return accountSummary();
   }
 }
 
@@ -183,5 +186,6 @@ function SectionBody({ id, s }: { id: SectionId; s: Settings }) {
     case "measurements": return <MeasurementSitesEditor sites={s.measurementSites} />;
     case "nutrition": return <NutritionTargetsFields />;
     case "data": return <DataSection />;
+    case "account": return <AccountSection />;
   }
 }

@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
-import { CloudOff, KeyRound, LogOut, Mail, RefreshCw } from "lucide-react";
-import { Badge, Button, Card, CardTitle, Field, Input, Segmented, Sheet, toast } from "@/components/ui";
+import Link from "next/link";
+import { CloudOff, LogIn, LogOut, RefreshCw } from "lucide-react";
+import { Badge, Button, Card, CardTitle, Sheet, buttonClass, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT_TZ, formatDateTime } from "@/lib/time";
 import {
-  relativeTime, signInWithMagicLink, signInWithPassword, signOut, signUpWithPassword, supabaseHost, syncNow, useNow,
-  useSyncStatus, type SyncState, type SyncStatus,
+  isSyncConfigured, relativeTime, signOut, supabaseHost, syncNow, useNow, useSyncStatus, type SyncState, type SyncStatus,
 } from "@/lib/sync";
 
 const STATE_BADGE: Record<SyncState, { label: string; tone: "good" | "warn" | "bad" | "info" | "neutral" }> = {
@@ -56,7 +56,7 @@ export function SyncCard() {
 
       {signedIn && (
         <div className="mb-2">
-          <Row label="Account">{s.email ?? "Signed in"}</Row>
+          <Row label="Account">Signed in as {s.email ?? "your account"} · Google</Row>
           <Row label="Cloud">{supabaseHost()}</Row>
           <Row label="Waiting to upload">
             <span className="tnum">{s.pending}</span> {s.pending === 1 ? "change" : "changes"}
@@ -101,7 +101,7 @@ export function SyncCard() {
       )}
 
       {!s.configured && <SetupInstructions />}
-      {s.configured && !s.userId && s.authChecked && <AuthForm />}
+      {s.configured && !s.userId && s.authChecked && <SignInLink />}
       {s.configured && !s.authChecked && <p className="text-sm text-muted">Checking sign-in…</p>}
 
       {signedIn && (
@@ -140,7 +140,11 @@ function SignOutButton({ s }: { s: SyncStatus }) {
     try {
       await signOut({ removeLocalData: remove, includePhotos: remove && includePhotos });
       setOpen(false);
-      if (remove) {
+      if (isSyncConfigured()) {
+        // Accounts are required when Supabase is set up: back to sign-in. A full
+        // navigation also re-runs first-run setup after removing local data.
+        window.location.replace("/login");
+      } else if (remove) {
         toast.info("Signed out", { body: "This account's data was removed from this device." });
         // Re-run first-run setup (default settings, programme, exercise library).
         window.location.reload();
@@ -268,93 +272,17 @@ function SetupInstructions() {
   );
 }
 
-function AuthForm() {
-  const [mode, setMode] = React.useState<"link" | "password">("link");
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
-  const [sent, setSent] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  async function run(fn: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await fn();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-
+/** Signed out while Supabase is set up: sign-in happens on /login (Google). */
+function SignInLink() {
   return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!emailOk) return;
-        if (mode === "link") {
-          void run(async () => {
-            await signInWithMagicLink(email.trim());
-            setSent(true);
-          });
-        } else {
-          void run(() => signInWithPassword(email.trim(), password));
-        }
-      }}
-    >
-      <p className="text-sm text-muted">Sign in to back this device up to your Supabase project and sync it with your other devices.</p>
-      <Segmented
-        size="sm"
-        value={mode}
-        onChange={(v) => {
-          setMode(v);
-          setError(null);
-          setSent(false);
-        }}
-        options={[
-          { value: "link", label: "Email link" },
-          { value: "password", label: "Password" },
-        ]}
-      />
-      <Field label="Email">
-        <Input type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-      </Field>
-      {mode === "password" && (
-        <Field label="Password">
-          <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
-      )}
-      {error && <p className="text-sm text-bad">{error}</p>}
-      {sent && mode === "link" && <p className="text-sm text-good">Check your inbox and open the link on this device to finish signing in.</p>}
-      <div className="flex flex-wrap gap-2">
-        {mode === "link" ? (
-          <Button type="submit" disabled={busy || !emailOk}>
-            <Mail className="h-4 w-4" /> {busy ? "Sending…" : sent ? "Send again" : "Email me a sign-in link"}
-          </Button>
-        ) : (
-          <>
-            <Button type="submit" disabled={busy || !emailOk || password.length < 6}>
-              <KeyRound className="h-4 w-4" /> {busy ? "Signing in…" : "Sign in"}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={busy || !emailOk || password.length < 6}
-              onClick={() =>
-                void run(async () => {
-                  const needsConfirm = await signUpWithPassword(email.trim(), password);
-                  if (needsConfirm) toast.info("Confirm your email", { body: "Open the link we sent, then sign in here." });
-                })
-              }
-            >
-              Create account
-            </Button>
-          </>
-        )}
-      </div>
-    </form>
+    <div className="space-y-3">
+      <p className="text-sm text-muted">Sign in to back this device up and sync it with your other devices.</p>
+      <Link
+        href="/login?next=/profile/data"
+        className={buttonClass("primary")}
+      >
+        <LogIn className="h-4 w-4" /> Sign in with Google
+      </Link>
+    </div>
   );
 }

@@ -29,8 +29,10 @@ export function useLiveSession(): WorkoutSession | null | undefined {
 /** The active programme. undefined = loading, null = none. */
 export function useActiveProgram(): Program | null | undefined {
   return useLiveQuery(async () => {
+    // Only an active programme counts: "Blank slate" onboarding deactivates the starter programme,
+    // and the profile and progress views already read it the same way.
     const all = (await db().programs.toArray()).filter((p) => !p.deletedAt);
-    return all.find((p) => p.active) ?? all[0] ?? null;
+    return all.find((p) => p.active) ?? null;
   }, []);
 }
 

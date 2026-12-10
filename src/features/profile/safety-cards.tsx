@@ -2,17 +2,24 @@
 import { Cable, Columns2, Dumbbell, ShieldCheck, Siren, Weight } from "lucide-react";
 import { Badge, Card, CardTitle } from "@/components/ui";
 import { GYM } from "@/lib/seed/program";
+import { useSettings } from "@/lib/settings";
+import { usesInhaler } from "@/lib/settings-health";
 import { fmtNum } from "@/lib/units";
 
-const SAFETY_RULES = [
-  { title: "Reliever inhaler at the bench", body: "Within reach for every session, warm-ups included." },
+const INHALER_RULE = { title: "Reliever inhaler at the bench", body: "Within reach for every session, warm-ups included." };
+const UNIVERSAL_RULES = [
   { title: "Squat safety arms set", body: "Inside the rack, arms just below the bottom position on every set." },
   { title: "Smith stoppers set", body: "Before the first rep of every Smith machine exercise." },
   { title: "Never grind a barbell set", body: "Stop with at least 1 rep in reserve. There is no spotter." },
 ];
 
-/** Static: the user's own situation and safety rules. */
+/** The user's own situation and safety rules. Inhaler lines only when profile.usesInhaler is on. */
 export function HealthSafetyCard() {
+  const s = useSettings();
+  const inhaler = usesInhaler(s);
+  // Settings rows from before the field existed are the original owner's: keep their own notes.
+  const legacyOwner = !!s && s.profile.usesInhaler === undefined;
+  const rules = inhaler ? [INHALER_RULE, ...UNIVERSAL_RULES] : UNIVERSAL_RULES;
   return (
     <Card className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-rose/15 blur-3xl" />
@@ -20,12 +27,12 @@ export function HealthSafetyCard() {
 
       <div className="flex flex-wrap gap-2">
         <Badge tone="warn">Trains alone · no spotter</Badge>
-        <Badge tone="info">Acute asthma · reliever inhaler</Badge>
-        <Badge tone="good">Cleared by a doctor to train hard</Badge>
+        {inhaler && <Badge tone="info">{legacyOwner ? "Acute asthma · reliever inhaler" : "Reliever inhaler"}</Badge>}
+        {legacyOwner && <Badge tone="good">Cleared by a doctor to train hard</Badge>}
       </div>
 
       <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        {SAFETY_RULES.map((r, i) => (
+        {rules.map((r, i) => (
           <li key={r.title} className="flex gap-3 rounded-xl border border-line/60 bg-bg/40 p-3">
             <span className="tnum grid h-6 w-6 shrink-0 place-items-center rounded-full bg-peach/12 text-xs font-bold text-peach">{i + 1}</span>
             <div className="min-w-0">

@@ -8,8 +8,8 @@ type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
 const btnBase =
   "inline-flex select-none items-center justify-center gap-2 rounded-xl font-semibold transition-[background,color,transform,box-shadow] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
 const btnVariant: Record<ButtonVariant, string> = {
-  primary: "bg-peach text-bg hover:bg-[#fbe6d1] shadow-[0_8px_24px_-12px_rgba(246,219,192,0.55)]",
-  secondary: "bg-elevated text-ink hover:bg-[#45344e] border border-line",
+  primary: "bg-peach text-bg hover:brightness-110 shadow-[0_8px_24px_-12px_rgba(199,243,107,0.55)]",
+  secondary: "bg-elevated text-ink hover:border-muted border border-line",
   ghost: "text-muted hover:text-ink hover:bg-white/5",
   danger: "bg-bad/15 text-bad hover:bg-bad/25 border border-bad/30",
   outline: "border border-line text-ink hover:border-muted hover:bg-white/5",

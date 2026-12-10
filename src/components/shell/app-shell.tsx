@@ -11,9 +11,11 @@ import { Skeleton, Toaster } from "@/components/ui";
 import { SyncIndicator } from "./sync-indicator";
 import { ActiveWorkoutBar } from "@/features/training/active-workout-bar";
 import { RegisterServiceWorker } from "./register-sw";
+import { TesterTools } from "./tester-tools";
+import { OnboardingGate } from "@/features/onboarding/onboarding-wizard";
 
 export const NAV = [
-  { href: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
+  { href: "/dashboard", label: "Home", icon: Home, match: (p: string) => p.startsWith("/dashboard") },
   { href: "/training", label: "Training", icon: Dumbbell, match: (p: string) => p.startsWith("/training") },
   { href: "/food", label: "Food", icon: Apple, match: (p: string) => p.startsWith("/food") },
   { href: "/progress", label: "Progress", icon: LineChart, match: (p: string) => p.startsWith("/progress") },
@@ -74,10 +76,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RegisterServiceWorker />
       <div className="flex min-h-dvh">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line/60 bg-bg/70 px-4 py-6 backdrop-blur lg:flex">
-          <Link href="/" className="mb-8 flex items-center gap-2.5 px-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-rose to-plum text-sm font-black text-peach shadow-lg">D</span>
-            <span className="text-lg font-bold tracking-tight">Dusk</span>
+        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/60 bg-[#191d1b] px-4 py-6 backdrop-blur lg:flex">
+          <Link href="/dashboard" className="mb-8 flex items-center gap-2.5 px-2">
+            <span className="text-4xl font-bold tracking-tight text-peach">dusk.</span>
           </Link>
           <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
             {NAV.map((n) => {
@@ -89,11 +90,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={n.href}
                     className={cn(
                       "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
-                      active ? "text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
+                      active ? "text-bg" : "text-muted hover:bg-white/5 hover:text-ink",
                     )}
                   >
-                    {active && <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-elevated" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-                    <Icon className={cn("relative h-[18px] w-[18px]", active && "text-peach")} />
+                    {active && <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-peach" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                    <Icon className={cn("relative h-[18px] w-[18px]", active && "text-bg")} />
                     <span className="relative">{n.label}</span>
                   </Link>
                   {active && SUB[n.href] && (
@@ -123,9 +124,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Mobile top bar */}
           {!focusMode && (
             <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line/40 bg-bg/80 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
-              <Link href="/" className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-rose to-plum text-xs font-black text-peach">D</span>
-                <span className="font-bold tracking-tight">Dusk</span>
+              <Link href="/dashboard" className="flex items-center gap-2">
+                <span className="text-2xl font-bold tracking-tight text-peach">dusk.</span>
               </Link>
               <SyncIndicator compact />
             </header>
@@ -175,6 +175,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <Toaster />
+      <TesterTools />
+      <OnboardingGate />
     </MotionConfig>
   );
 }

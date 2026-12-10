@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates the PWA / favicon PNGs: a "D" monogram on a rose-to-plum gradient.
+ * Generates the PWA / favicon PNGs: a "D" monogram on a graphite gradient.
  * Pure Node (zlib only, no image libraries): shapes are rasterised with 4x4
  * supersampling and written as RGBA PNGs.
  *
@@ -16,10 +16,10 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const ROSE = [0x93, 0x50, 0x73];
-const PLUM = [0x50, 0x2d, 0x55];
-const BG = [0x21, 0x15, 0x2b];
-const PEACH = [0xf6, 0xdb, 0xc0];
+const HIGHLIGHT = [0x40, 0x48, 0x42];
+const SURFACE = [0x22, 0x27, 0x24];
+const BG = [0x14, 0x17, 0x16];
+const VOLT = [0xc7, 0xf3, 0x6b];
 
 // ---------------------------------------------------------------- PNG encoder
 
@@ -106,11 +106,11 @@ function render(size, { rounded, glyph }) {
           const y = (py + (sy + 0.5) / SS) / size;
           if (rounded && !insideRoundedRect(x, y, 0.22)) continue;
           let c;
-          if (insideD(x, y, glyph)) c = PEACH;
+          if (insideD(x, y, glyph)) c = VOLT;
           else {
             // diagonal rose -> plum, darkening toward the app background at the far corner
             const t = Math.min(1, Math.max(0, (x + y) / 2));
-            c = t < 0.75 ? mix(ROSE, PLUM, t / 0.75) : mix(PLUM, BG, (t - 0.75) / 0.25 * 0.6);
+            c = t < 0.75 ? mix(HIGHLIGHT, SURFACE, t / 0.75) : mix(SURFACE, BG, (t - 0.75) / 0.25 * 0.6);
             // soft highlight top-left
             const d = Math.hypot(x - 0.2, y - 0.15);
             const glow = Math.max(0, 0.16 * (1 - d / 0.6));

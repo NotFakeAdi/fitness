@@ -3,7 +3,7 @@ export { resolveConflict } from "./engine";
 export { type FirstSyncChoice, type FirstSyncPreflight, type TableCounts } from "./first-sync";
 export { listConflicts, type SyncConflict } from "./meta";
 export {
-  chooseFirstSync, flushOnUnload, requestSync, signInWithMagicLink, signInWithPassword, signOut, signUpWithPassword, startSync, syncNow,
+  chooseFirstSync, flushOnUnload, requestSync, signOut, startSync, syncNow,
   type SignOutOptions,
 } from "./runtime";
 export { deriveState, getSyncSnapshot, relativeTime, useNow, useSyncStatus, type SyncState, type SyncStatus } from "./status";

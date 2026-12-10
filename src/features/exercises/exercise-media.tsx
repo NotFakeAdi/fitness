@@ -18,11 +18,11 @@ import { Segmented, Tip } from "@/components/ui";
 
 const GROUP_TINT: Record<MuscleGroup, string> = {
   chest: "from-rose/70 to-plum",
-  shoulders: "from-[#7a5a8c] to-plum",
-  back: "from-plum to-[#2b1a34]",
-  arms: "from-rose/60 to-[#3d2547]",
-  legs: "from-[#6b3f62] to-[#2b1a34]",
-  core: "from-[#58406a] to-plum",
+  shoulders: "from-rose to-plum",
+  back: "from-plum to-bg",
+  arms: "from-rose/60 to-bg",
+  legs: "from-rose to-bg",
+  core: "from-rose to-plum",
 };
 
 function useExerciseRecord(id: string, given?: Exercise | null) {
