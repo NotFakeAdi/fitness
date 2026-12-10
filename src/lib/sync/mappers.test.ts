@@ -59,6 +59,37 @@ describe("mappers", () => {
     expect(food.micros).toEqual({ sodium_mg: 71 });
   });
 
+  it("metrics: round-trips import data and only sends the column when it has a value", () => {
+    // Imported records carry metrics through the jsonb column.
+    const session = MAPPERS.sessions.toRow(FIXTURES.sessions);
+    expect(session.metrics).toEqual(FIXTURES.sessions.metrics);
+    expect(MAPPERS.sessions.fromRow(session).metrics).toEqual(FIXTURES.sessions.metrics);
+    const set = MAPPERS.sets.toRow(FIXTURES.sets);
+    expect(set.metrics).toEqual({ rpe: 8.5, sourceType: "failure" });
+    const cardio = { ...FIXTURES.cardio, metrics: { source: "apple_health" as const, sourceApp: "Bevel", maxHr: 171, activeKcal: 240 } };
+    expect(MAPPERS.cardio.fromRow(MAPPERS.cardio.toRow(cardio))).toEqual(cardio);
+
+    // Native records (null or missing) never send the key, so projects without 0006 still sync.
+    for (const metrics of [null, undefined]) {
+      expect(MAPPERS.sessions.toRow({ ...FIXTURES.sessions, metrics })).not.toHaveProperty("metrics");
+      expect(MAPPERS.sets.toRow({ ...FIXTURES.sets, metrics })).not.toHaveProperty("metrics");
+      expect(MAPPERS.cardio.toRow({ ...FIXTURES.cardio, metrics })).not.toHaveProperty("metrics");
+    }
+
+    // Rows from a server without the column (or with null) read back as null.
+    const { metrics: _m, ...legacyRow } = set;
+    void _m;
+    expect(MAPPERS.sets.fromRow(legacyRow).metrics).toBeNull();
+    expect(MAPPERS.sets.fromRow({ ...legacyRow, metrics: null }).metrics).toBeNull();
+
+    // A local record without the key equals the same record pulled back with null.
+    const { metrics: _n, ...native } = FIXTURES.cardio;
+    void _n;
+    expect(sameContent("cardio", native, MAPPERS.cardio.fromRow(MAPPERS.cardio.toRow(native)))).toBe(true);
+    const rpe9: typeof FIXTURES.sets = { ...FIXTURES.sets, metrics: { rpe: 9 } };
+    expect(sameContent("sets", FIXTURES.sets, rpe9)).toBe(false);
+  });
+
   it("sameContent ignores metadata but sees data changes", () => {
     const a = FIXTURES.bodyweights;
     expect(sameContent("bodyweights", a, { ...a, rev: 9, updatedAt: "2026-03-01T00:00:00.000Z" })).toBe(true);

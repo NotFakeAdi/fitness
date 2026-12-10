@@ -3,6 +3,7 @@ import { FadeIn, PageHeader } from "@/components/ui";
 import { BackupCard, CsvCard } from "./backup-card";
 import { ConflictsCard } from "./conflicts-card";
 import { FirstSyncCard } from "./first-sync-card";
+import { ImportCard } from "./import-card";
 import { StorageCard } from "./storage-card";
 import { SyncCard } from "./sync-card";
 
@@ -27,6 +28,9 @@ export function DataPage() {
           </FadeIn>
           <FadeIn delay={0.15}>
             <CsvCard />
+          </FadeIn>
+          <FadeIn delay={0.2}>
+            <ImportCard />
           </FadeIn>
         </div>
       </div>

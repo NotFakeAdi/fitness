@@ -86,6 +86,15 @@ export const FIXTURES: { [T in SyncTable]: SyncRecordMap[T] } = {
     notes: "Felt good",
     safetyAck: true,
     stoppedForSafety: false,
+    metrics: {
+      source: "hevy",
+      sourceApp: "Hevy",
+      externalId: "hevy:2026-01-05T08:01|Push 1",
+      avgHr: 121,
+      maxHr: 168,
+      effort: 11.4,
+      hrZonesSec: [600, 1200, 900, 300, 60],
+    },
   },
   sessionExercises: {
     ...base("22222222-2222-4222-8222-222222222222"),
@@ -114,6 +123,7 @@ export const FIXTURES: { [T in SyncTable]: SyncRecordMap[T] } = {
     rir: 1.5,
     completedAt: "2026-01-05T08:20:00.000Z",
     isPr: true,
+    metrics: { rpe: 8.5, sourceType: "failure" },
   },
   recommendations: {
     ...base("44444444-4444-4444-8444-444444444444"),
@@ -191,6 +201,7 @@ export const FIXTURES: { [T in SyncTable]: SyncRecordMap[T] } = {
     resistance: null,
     speedKmh: 5.2,
     avgHr: 128,
+    metrics: null,
     notes: "",
   },
   checkins: {

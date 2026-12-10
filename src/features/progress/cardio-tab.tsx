@@ -16,6 +16,7 @@ import { softDelete } from "./write";
 import { distanceUnitOf, fmtMinutes, fmtNum, kmTo } from "./format";
 import { Delta, NoData } from "./bits";
 import { LoadingBlock } from "./strength-tab";
+import { cardioMetricsDetail } from "@/features/training/imported-metrics";
 
 export const CARDIO_COLOR: Record<CardioEntry["type"], string> = Object.fromEntries(CARDIO_TYPES.map((t, i) => [t, SERIES[i % SERIES.length]])) as Record<CardioEntry["type"], string>;
 const TYPICAL = { min: 180, max: 300 };
@@ -27,6 +28,8 @@ export function cardioDetail(e: CardioEntry, du: "km" | "mi") {
   if (e.speedKmh !== null) parts.push(`${fmtNum(kmTo(e.speedKmh, du), 1)} ${du === "km" ? "km/h" : "mph"}`);
   if (e.resistance !== null) parts.push(`level ${fmtNum(e.resistance, 1)}`);
   if (e.avgHr !== null) parts.push(`${e.avgHr} bpm`);
+  // Imported (Apple Health / Bevel): max HR, calories, Effort, source app.
+  parts.push(...cardioMetricsDetail(e));
   return parts.join(" · ");
 }
 

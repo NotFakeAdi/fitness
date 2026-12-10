@@ -15,6 +15,9 @@ import { deleteWorkout, exerciseLoadType, restoreWorkout } from "@/lib/training/
 import { volumeOf } from "@/lib/training/stats";
 import { DraftNumber, DraftText } from "./draft-input";
 import { exName, fmtVolume, loadSuffix, useActiveProgram, useExerciseMap, useTz, useUnit } from "./hooks";
+import {
+  SessionMetricsCard, SetExtras, SourceChip, cardioMetricsDetail, fmtSetDuration, hasBodyMetrics, metricsSummary, sessionDurationMs, sourceName,
+} from "./imported-metrics";
 import { StatusBadge } from "./status-badge";
 
 type Filter = "all" | "completed" | "abandoned" | "live";
@@ -100,6 +103,13 @@ export function HistoryList() {
                   const prs = sets.filter((x) => x.isPr).length;
                   const vol = volumeOf(sets, (x) => exerciseLoadType(exMap.get(x.exerciseId), x.exerciseId));
                   const rest = !!s.programDayId && restIds.has(s.programDayId);
+                  const src = sourceName(s.metrics);
+                  // Imported watch workouts can have no sets: show time and heart rate, not "0 sets · 0 kg".
+                  const summary = rest
+                    ? "Active rest"
+                    : sets.length === 0 && s.metrics
+                      ? [formatDuration(sessionDurationMs(s)), metricsSummary(s.metrics)].filter(Boolean).join(" · ")
+                      : `${formatDuration(sessionDurationMs(s))} · ${done.length} sets · ${fmtVolume(vol, unit)} ${unit}`;
                   return (
                     <li key={s.id}>
                       <Link href={`/training/history/${s.id}`} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-white/5">
@@ -113,8 +123,9 @@ export function HistoryList() {
                             <StatusBadge session={s} rest={rest} />
                           </div>
                           <div className="tnum mt-0.5 truncate text-xs text-muted">
-                            {rest ? "Active rest" : `${formatDuration(s.activeMs)} · ${done.length} sets · ${fmtVolume(vol, unit)} ${unit}`}
+                            {summary}
                             {prs > 0 && <span className="text-peach"> · {prs} PR</span>}
+                            {src && <span> · {src}</span>}
                           </div>
                         </div>
                         <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
@@ -164,6 +175,10 @@ export function SessionDetail({ id }: { id: string }) {
   const prs = sets.filter((s) => s.isPr);
   const rest = !!session.programDayId && (program?.days ?? []).some((d) => d.id === session.programDayId && d.kind === "rest");
   const live = ["in_progress", "paused", "interrupted"].includes(session.status);
+  const duration = sessionDurationMs(session);
+  // Pure Apple Health strength workouts arrive with heart rate but no exercises.
+  const noLifts = wes.length === 0 && sets.length === 0;
+  const m = session.metrics ?? null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -183,6 +198,7 @@ export function SessionDetail({ id }: { id: string }) {
             {session.isCalibration ? " · calibration" : ""}
             {session.isDeload ? " · deload" : ""}
           </p>
+          {m && <SourceChip metrics={m} className="mt-1.5" />}
         </div>
         {live ? (
           <Link href="/training/workout" className="inline-flex h-10 items-center rounded-xl bg-peach px-4 text-sm font-semibold text-bg">Open</Link>
@@ -198,10 +214,25 @@ export function SessionDetail({ id }: { id: string }) {
           <BedDouble className="h-6 w-6 text-info" />
           <p className="text-sm text-muted">Active rest day</p>
         </Card>
+      ) : noLifts && m ? (
+        <Card>
+          <div className="grid grid-cols-3 gap-4">
+            <Stat label="Duration" value={formatDuration(duration)} />
+            <Stat label="Avg HR" value={m.avgHr != null ? String(Math.round(m.avgHr)) : "–"} unit={m.avgHr != null ? "bpm" : undefined} />
+            <Stat
+              label="Calories"
+              value={m.activeKcal != null ? String(Math.round(m.activeKcal)) : m.totalKcal != null ? String(Math.round(m.totalKcal)) : "–"}
+              unit={m.activeKcal != null || m.totalKcal != null ? "kcal" : undefined}
+            />
+          </div>
+          <p className="mt-3 border-t border-line/50 pt-3 text-xs text-muted">
+            {m.activityType && /strength|functional|core|cross/i.test(m.activityType) ? "Strength workout" : "Workout"} recorded without exercise details.
+          </p>
+        </Card>
       ) : (
         <Card>
           <div className="grid grid-cols-3 gap-4">
-            <Stat label="Active" value={formatDuration(session.activeMs)} />
+            <Stat label={session.activeMs > 0 ? "Active" : "Duration"} value={formatDuration(duration)} />
             <Stat label={`Volume (${unit})`} value={fmtVolume(vol, unit)} />
             <Stat label="Sets" value={String(done.length)} sub={prs.length ? `${prs.length} PR` : undefined} />
           </div>
@@ -215,10 +246,20 @@ export function SessionDetail({ id }: { id: string }) {
         </Card>
       )}
 
+      {!rest && hasBodyMetrics(m) && <SessionMetricsCard metrics={m} />}
+
+      {m?.description?.trim() && (
+        <Card>
+          <CardTitle>Description</CardTitle>
+          <p className="whitespace-pre-line text-sm text-muted">{m.description.trim()}</p>
+        </Card>
+      )}
+
       {wes.map((we) => {
         const ex = exMap.get(we.exerciseId);
         const lt = exerciseLoadType(ex, we.exerciseId);
         const exSets = sets.filter((s) => s.workoutExerciseId === we.id);
+        const timed = exSets.some((s) => s.reps === null && (s.metrics?.durationSec ?? 0) > 0);
         return (
           <Card key={we.id}>
             <CardTitle action={<Link href={`/training/exercises/${we.exerciseId}`} className="text-xs font-semibold text-peach hover:underline">Exercise</Link>}>
@@ -231,13 +272,16 @@ export function SessionDetail({ id }: { id: string }) {
                 <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2 px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
                   <span>Set</span>
                   <span>{unit}{loadSuffix(lt) ? ` ${loadSuffix(lt)}` : ""}</span>
-                  <span>Reps</span>
+                  <span>{timed ? "Reps / time" : "Reps"}</span>
                   <span>RIR</span>
                   <span />
                 </div>
                 <ul className="space-y-1.5">
-                  {exSets.map((s, i) => (
-                    <li key={s.id} className={cn("grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2 rounded-lg px-1 py-1", !s.completedAt && "opacity-55")}>
+                  {exSets.map((s, i) => {
+                    const timedSet = s.reps === null && (s.metrics?.durationSec ?? 0) > 0;
+                    return (
+                    <li key={s.id} className={cn("space-y-0.5 rounded-lg px-1 py-1", !s.completedAt && "opacity-55")}>
+                      <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2">
                       <span className="flex items-center gap-1 text-xs font-semibold text-muted">
                         {s.kind === "warmup" ? "W" : s.kind === "top" ? "Top" : `${s.kind === "backoff" ? "B" : ""}${exSets.slice(0, i + 1).filter((x) => x.kind === s.kind).length}`}
                         {s.isPr && <Trophy className="h-3 w-3 text-peach" aria-label="PR" />}
@@ -249,7 +293,13 @@ export function SessionDetail({ id }: { id: string }) {
                         className="h-10 text-center"
                         aria-label={`Weight, set ${i + 1}`}
                       />
-                      <DraftNumber value={s.reps} decimals={false} saveKey={`${s.id}:r`} onCommit={(v) => repo.update("sets", s.id, { reps: v })} className="h-10 text-center" aria-label={`Reps, set ${i + 1}`} />
+                      {timedSet ? (
+                        <span className="tnum grid h-10 place-items-center rounded-xl border border-line/50 bg-bg/40 text-sm font-semibold text-ink" aria-label={`Time, set ${i + 1}`}>
+                          {fmtSetDuration(s.metrics?.durationSec ?? 0)}
+                        </span>
+                      ) : (
+                        <DraftNumber value={s.reps} decimals={false} saveKey={`${s.id}:r`} onCommit={(v) => repo.update("sets", s.id, { reps: v })} className="h-10 text-center" aria-label={`Reps, set ${i + 1}`} />
+                      )}
                       <DraftNumber value={s.rir} saveKey={`${s.id}:i`} onCommit={(v) => repo.update("sets", s.id, { rir: v })} className="h-10 px-1 text-center" aria-label={`RIR, set ${i + 1}`} />
                       <button
                         onClick={async () => {
@@ -261,8 +311,11 @@ export function SessionDetail({ id }: { id: string }) {
                       >
                         <X className="h-4 w-4" />
                       </button>
+                      </div>
+                      <SetExtras metrics={s.metrics} showDuration={!timedSet} />
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </div>
             )}
@@ -279,7 +332,16 @@ export function SessionDetail({ id }: { id: string }) {
               <li key={c.id} className="flex items-center gap-2 text-sm">
                 <Footprints className="h-4 w-4 text-good" />
                 <span className="capitalize text-ink">{c.type}</span>
-                <span className="tnum text-muted">{c.durationMin} min{c.inclinePct !== null ? ` · ${fmtNum(c.inclinePct)}%` : ""}{c.speedKmh !== null ? ` · ${fmtNum(c.speedKmh)} km/h` : ""}</span>
+                <span className="tnum min-w-0 truncate text-muted">
+                  {[
+                    `${fmtNum(c.durationMin, 0)} min`,
+                    c.distanceKm !== null ? `${fmtNum(c.distanceKm, 2)} km` : "",
+                    c.inclinePct !== null ? `${fmtNum(c.inclinePct)}%` : "",
+                    c.speedKmh !== null ? `${fmtNum(c.speedKmh)} km/h` : "",
+                    c.avgHr !== null ? `${c.avgHr} bpm` : "",
+                    ...cardioMetricsDetail(c),
+                  ].filter(Boolean).join(" · ")}
+                </span>
               </li>
             ))}
           </ul>

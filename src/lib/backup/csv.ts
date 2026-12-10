@@ -63,9 +63,14 @@ export async function csvSets(): Promise<string> {
       s.targetRepMax,
       s.completedAt ?? "",
       s.isPr,
+      s.metrics?.rpe,
+      s.metrics?.durationSec,
+      s.metrics?.distanceKm,
+      s.metrics?.sourceType ?? "",
+      session?.metrics?.sourceApp ?? "",
     ]);
   return toCsv(
-    ["date", "session", "exercise", "set", "kind", "weight_kg", "reps", "rir", "target_weight_kg", "target_rep_min", "target_rep_max", "completed_at", "pr"],
+    ["date", "session", "exercise", "set", "kind", "weight_kg", "reps", "rir", "target_weight_kg", "target_rep_min", "target_rep_max", "completed_at", "pr", "rpe", "duration_sec", "distance_km", "source_set_type", "source"],
     rows,
   );
 }
@@ -99,8 +104,14 @@ export async function csvCardio(): Promise<string> {
   const list = (await getDb().cardio.toArray()).filter((r) => !r.deletedAt);
   list.sort(byDate);
   return toCsv(
-    ["date", "started_at", "type", "duration_min", "distance_km", "incline_pct", "resistance", "speed_kmh", "avg_hr", "notes"],
-    list.map((r) => [r.dateKey, r.startedAt ?? "", r.type, r.durationMin, r.distanceKm, r.inclinePct, r.resistance, r.speedKmh, r.avgHr, r.notes]),
+    [
+      "date", "started_at", "type", "duration_min", "distance_km", "incline_pct", "resistance", "speed_kmh", "avg_hr", "notes",
+      "max_hr", "active_kcal", "effort_0_21", "source",
+    ],
+    list.map((r) => [
+      r.dateKey, r.startedAt ?? "", r.type, r.durationMin, r.distanceKm, r.inclinePct, r.resistance, r.speedKmh, r.avgHr, r.notes,
+      r.metrics?.maxHr, r.metrics?.activeKcal, r.metrics?.effort, r.metrics?.sourceApp ?? "",
+    ]),
   );
 }
 

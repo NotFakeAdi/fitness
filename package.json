@@ -19,6 +19,7 @@
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.2",
     "next": "16.5.1",

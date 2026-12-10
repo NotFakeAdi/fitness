@@ -7,8 +7,8 @@
  */
 import type {
   BodyweightEntry, CardioEntry, CheckIn, Exercise, Food, FoodEntry, FoodSnapshot, FoodUnit, MeasurementEntry,
-  Nutrients, Program, ProgramDay, ProgramExercise, Recommendation, RestTimerState, SavedMeal, Settings,
-  SyncedRecord, WorkoutExercise, WorkoutSession, WorkoutSet,
+  Nutrients, Program, ProgramDay, ProgramExercise, Recommendation, RestTimerState, SavedMeal, SessionMetrics, Settings,
+  SetMetrics, SyncedRecord, WorkoutExercise, WorkoutSession, WorkoutSet,
 } from "../types";
 import type { SyncRecordMap, SyncTable } from "./tables";
 
@@ -38,6 +38,11 @@ const orNull = <T>(v: T | null | undefined): T | null => (v === undefined ? null
 const arr = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? [...v] : []);
 const str = (v: string | null | undefined): string => v ?? "";
 const bool = (v: boolean | null | undefined): boolean => v === true;
+/**
+ * Optional jsonb `metrics` column (migration 0006). Only emitted when it has a
+ * value, so projects that have not run 0006 yet still accept native records.
+ */
+const metricsCol = <M extends object>(v: M | null | undefined): { metrics?: M } => (v ? { metrics: { ...v } } : {});
 /** "YYYY-MM-DD" from a date column (or an already-plain key). */
 const dateKey = (v: string): string => (v.length > 10 ? v.slice(0, 10) : v);
 
@@ -243,6 +248,8 @@ export interface SessionRow extends BaseRow {
   notes: string;
   safety_ack: boolean;
   stopped_for_safety: boolean;
+  /** Migration 0006; absent on rows from projects that have not run it. */
+  metrics?: SessionMetrics | null;
 }
 
 export const sessionMapper: Mapper<WorkoutSession, SessionRow> = {
@@ -269,6 +276,7 @@ export const sessionMapper: Mapper<WorkoutSession, SessionRow> = {
     notes: str(r.notes),
     safety_ack: bool(r.safetyAck),
     stopped_for_safety: bool(r.stoppedForSafety),
+    ...metricsCol(r.metrics),
   }),
   fromRow: (row) => ({
     ...baseFromRow(row),
@@ -293,6 +301,7 @@ export const sessionMapper: Mapper<WorkoutSession, SessionRow> = {
     notes: str(row.notes),
     safetyAck: bool(row.safety_ack),
     stoppedForSafety: bool(row.stopped_for_safety),
+    metrics: row.metrics ?? null,
   }),
 };
 
@@ -347,6 +356,8 @@ export interface SetRow extends BaseRow {
   rir: number | null;
   completed_at: string | null;
   is_pr: boolean;
+  /** Migration 0006; absent on rows from projects that have not run it. */
+  metrics?: SetMetrics | null;
 }
 
 export const setMapper: Mapper<WorkoutSet, SetRow> = {
@@ -366,6 +377,7 @@ export const setMapper: Mapper<WorkoutSet, SetRow> = {
     rir: orNull(r.rir),
     completed_at: orNull(r.completedAt),
     is_pr: bool(r.isPr),
+    ...metricsCol(r.metrics),
   }),
   fromRow: (row) => ({
     ...baseFromRow(row),
@@ -383,6 +395,7 @@ export const setMapper: Mapper<WorkoutSet, SetRow> = {
     rir: orNull(row.rir),
     completedAt: isoTsOrNull(row.completed_at),
     isPr: bool(row.is_pr),
+    metrics: row.metrics ?? null,
   }),
 };
 
@@ -623,6 +636,8 @@ export interface CardioRow extends BaseRow {
   speed_kmh: number | null;
   avg_hr: number | null;
   notes: string;
+  /** Migration 0006; absent on rows from projects that have not run it. */
+  metrics?: SessionMetrics | null;
 }
 
 export const cardioMapper: Mapper<CardioEntry, CardioRow> = {
@@ -639,6 +654,7 @@ export const cardioMapper: Mapper<CardioEntry, CardioRow> = {
     speed_kmh: orNull(r.speedKmh),
     avg_hr: orNull(r.avgHr),
     notes: str(r.notes),
+    ...metricsCol(r.metrics),
   }),
   fromRow: (row) => ({
     ...baseFromRow(row),
@@ -653,6 +669,7 @@ export const cardioMapper: Mapper<CardioEntry, CardioRow> = {
     speedKmh: orNull(row.speed_kmh),
     avgHr: orNull(row.avg_hr),
     notes: str(row.notes),
+    metrics: row.metrics ?? null,
   }),
 };
 

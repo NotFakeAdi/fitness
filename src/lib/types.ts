@@ -211,6 +211,45 @@ export interface ProgramChange {
 
 // ---------------------------------------------------------------- workouts
 
+// ---------------------------------------------------------------- imports
+
+export type ImportSource = "hevy" | "apple_health";
+
+/** Session- or cardio-level data that native logging does not capture. All optional. */
+export interface SessionMetrics {
+  source?: ImportSource;
+  /** App that recorded it, e.g. "Hevy", "Bevel", "Apple Watch" (Health sourceName). */
+  sourceApp?: string;
+  /** Stable id in the source, used to skip duplicates on re-import. */
+  externalId?: string;
+  /** Every source id merged into this record (e.g. a Health workout later filled from Hevy). Dedupe checks both. */
+  externalIds?: string[];
+  importedAt?: ISODate;
+  description?: string;
+  avgHr?: number;
+  maxHr?: number;
+  minHr?: number;
+  activeKcal?: number;
+  totalKcal?: number;
+  distanceKm?: number;
+  /** Heart-rate effort score 0-21 computed by Dusk from HR samples (not a vendor's strain). */
+  effort?: number;
+  /** Seconds spent in HR zones 1-5. */
+  hrZonesSec?: number[];
+  /** Raw source activity type, e.g. HKWorkoutActivityTypeTraditionalStrengthTraining. */
+  activityType?: string;
+}
+
+/** Per-set data from imports. */
+export interface SetMetrics {
+  rpe?: number;
+  durationSec?: number;
+  distanceKm?: number;
+  /** Source set type verbatim, e.g. Hevy "dropset" / "failure". */
+  sourceType?: string;
+  supersetId?: string;
+}
+
 export type WorkoutStatus = "scheduled" | "in_progress" | "paused" | "interrupted" | "completed" | "abandoned";
 
 export interface RestTimerState {
@@ -246,6 +285,8 @@ export interface WorkoutSession extends SyncedRecord {
   notes: string;
   safetyAck: boolean; // inhaler + safeties checklist acknowledged
   stoppedForSafety: boolean;
+  /** Extra data, mostly from imports (Hevy, Apple Health / Bevel). Null for native sessions. */
+  metrics?: SessionMetrics | null;
 }
 
 export interface WorkoutExercise extends SyncedRecord {
@@ -278,6 +319,8 @@ export interface WorkoutSet extends SyncedRecord {
   rir: number | null;
   completedAt: ISODate | null;
   isPr: boolean;
+  /** Extra per-set data from imports (RPE, timed/distance sets, source set type). */
+  metrics?: SetMetrics | null;
 }
 
 /** A recommendation from the progression engine, waiting for the user to accept or dismiss. */
@@ -393,6 +436,8 @@ export interface CardioEntry extends SyncedRecord {
   resistance: number | null;
   speedKmh: number | null;
   avgHr: number | null;
+  /** Extra data from imports (source app, max HR, calories, effort). */
+  metrics?: SessionMetrics | null;
   notes: string;
 }
 
