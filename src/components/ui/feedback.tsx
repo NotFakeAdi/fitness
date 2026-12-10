@@ -41,7 +41,7 @@ export function ProgressBar({ value, max = 1, className, tone = "accent" }: { va
 }
 
 /** Smoothly animates between numeric values. Shows "–" for null. */
-export function AnimatedNumber({ value, decimals = 0, className, suffix }: { value: number | null | undefined; decimals?: number; className?: string; suffix?: string }) {
+export function AnimatedNumber({ value, decimals = 0, className, suffix, testId }: { value: number | null | undefined; decimals?: number; className?: string; suffix?: string; testId?: string }) {
   const mv = useMotionValue(value ?? 0);
   const text = useTransform(mv, (v) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: decimals, minimumFractionDigits: 0 }).format(v));
   React.useEffect(() => {
@@ -49,9 +49,9 @@ export function AnimatedNumber({ value, decimals = 0, className, suffix }: { val
     const c = animate(mv, value, { duration: 0.5, ease: "easeOut" });
     return () => c.stop();
   }, [value, mv]);
-  if (value === null || value === undefined) return <span className={cn("tnum", className)}>–</span>;
+  if (value === null || value === undefined) return <span className={cn("tnum", className)} data-testid={testId}>–</span>;
   return (
-    <span className={cn("tnum", className)}>
+    <span className={cn("tnum", className)} data-testid={testId}>
       <motion.span>{text}</motion.span>
       {suffix}
     </span>

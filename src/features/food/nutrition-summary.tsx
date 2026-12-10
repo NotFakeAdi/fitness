@@ -30,7 +30,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
           {kcalTarget !== null ? (
             <Ring value={kcal ?? 0} max={kcalTarget} size={128} stroke={11}>
               <div>
-                <AnimatedNumber value={kcal ?? 0} className="text-2xl font-bold tracking-tight" />
+                <AnimatedNumber value={kcal ?? 0} className="text-2xl font-bold tracking-tight" testId="total-calories" />
                 <div className="text-[11px] text-muted">of <span className="tnum">{fmtNum(kcalTarget, 0)}</span> kcal</div>
               </div>
             </Ring>
@@ -38,7 +38,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
             <div className="min-w-[7.5rem]">
               <div className="text-xs font-medium text-muted">Calories</div>
               <div className="mt-0.5 flex items-baseline gap-1">
-                {kcal === null ? <span className="tnum text-4xl font-bold text-muted/60">–</span> : <AnimatedNumber value={kcal} className="text-4xl font-bold tracking-tight" />}
+                {kcal === null ? <span className="tnum text-4xl font-bold text-muted/60" data-testid="total-calories">–</span> : <AnimatedNumber value={kcal} className="text-4xl font-bold tracking-tight" testId="total-calories" />}
                 <span className="text-sm text-muted">kcal</span>
               </div>
             </div>
@@ -64,7 +64,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-xs font-medium text-muted">{MACRO_LABEL[k]}</span>
                   <span className="tnum min-w-0 truncate text-sm">
-                    <span className={cn("font-semibold", v === null ? "text-muted/60" : "text-ink")}>{fmtMacro(k, v)}</span>
+                    <span className={cn("font-semibold", v === null ? "text-muted/60" : "text-ink")} data-testid={`total-${k}`}>{fmtMacro(k, v)}</span>
                     {target !== null ? <span className="text-muted"> / {fmtNum(target, 0)} g</span> : v !== null && <span className="text-muted"> g</span>}
                   </span>
                 </div>

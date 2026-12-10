@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Local storage could not be opened: {error}. Private browsing or blocked site data can cause this.
               </div>
             ) : !ready ? (
-              <div className="space-y-4">
+              <div className="space-y-4" data-testid="app-booting">
                 <Skeleton className="h-9 w-48" />
                 <div className="grid gap-4 md:grid-cols-2">
                   <Skeleton className="h-40" />

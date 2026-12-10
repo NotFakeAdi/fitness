@@ -105,6 +105,7 @@ work: [docs/SYNC.md](docs/SYNC.md).
 | `npm run lint` | ESLint |
 | `npm test` | Vitest, all suites once (`npm run test:watch` to watch) |
 | `npm run check` | typecheck + lint + test |
+| `npm run test:e2e` | Playwright end-to-end smoke tests |
 
 ## Testing
 
@@ -117,6 +118,23 @@ runs against an in-memory IndexedDB; give each test its own database with
 ```sh
 npm test
 ```
+
+### End-to-end tests
+
+Three Playwright smoke tests in `e2e/` drive the real app in Chromium: a
+workout (plate calculator, completed sets, finish, history), a food entry
+(daily totals, persisted across a reload) and a backup export (checked with
+the app's own validator, plus the food CSV). Each test runs in a fresh browser
+context, so it starts from an empty IndexedDB and never touches your own data;
+requests to Open Food Facts are blocked.
+
+```sh
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+The tests reuse a dev server already running on port 3101, or start one
+(`npm run dev -- -p 3101`). Point them elsewhere with `E2E_BASE_URL`.
 
 ## Deployment
 
