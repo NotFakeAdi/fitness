@@ -40,7 +40,7 @@ export function PrTable({ prs, unit, loadType }: { prs: ReturnType<typeof person
             </table>
           </div>
           {prs.bestRepsAtWeight.length > 6 && (
-            <button type="button" className="mt-2 text-xs font-semibold text-peach hover:underline" onClick={() => setShowAll((v) => !v)}>
+            <button type="button" className="mt-2 text-xs font-semibold text-peach hover:underline pointer-coarse:min-h-10" onClick={() => setShowAll((v) => !v)}>
               {showAll ? "Show fewer" : `Show all ${prs.bestRepsAtWeight.length} weights`}
             </button>
           )}

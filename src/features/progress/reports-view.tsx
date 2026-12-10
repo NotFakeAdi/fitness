@@ -49,7 +49,7 @@ export function ReportsView() {
     if (!sessions || !sets || !exercises || !bodyweights || !cardio || !checkins || !food || !s) return null;
     return buildReport({
       range, today, sessions, sets, exercises, bodyweights, foodEntries: food, cardio, checkins,
-      sumNutrients, targets: s.nutritionTargets, phase: s.goals.phase,
+      sumNutrients, targets: s.nutritionTargets, phase: s.goals.phase, weightUnit: s.weightUnit,
       lossGuidePct: s.goals.weeklyRatePct !== null && s.goals.weeklyRatePct < 0 ? Math.abs(s.goals.weeklyRatePct) : 1,
     });
   }, [range.start, range.end, today, sessions, sets, exercises, bodyweights, cardio, checkins, food, s]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -154,7 +154,7 @@ function ReportBody({ r, unit, kind, names }: { r: Report; unit: "kg" | "lb"; ki
               <tbody>
                 {r.strength.changes.map((c) => (
                   <tr key={c.exerciseId} className="border-t border-line/50">
-                    <td className="py-1.5 pr-2"><Link href={`/training/exercises/${c.exerciseId}`} className="text-ink hover:text-peach">{names(c.exerciseId)}</Link></td>
+                    <td className="py-1.5 pr-2"><Link href={`/training/exercises/${c.exerciseId}`} className="inline-flex items-center text-ink hover:text-peach pointer-coarse:min-h-10">{names(c.exerciseId)}</Link></td>
                     <td className="tnum py-1.5 text-right text-muted">{c.sessions >= 2 ? `${fmtNum(kgTo(c.first.v, unit), 1)} → ${fmtNum(kgTo(c.last.v, unit), 1)}` : fmtNum(kgTo(c.last.v, unit), 1)}</td>
                     <td className={`tnum py-1.5 text-right font-semibold ${c.sessions < 2 ? "text-muted" : c.change > 0 ? "text-good" : c.change < 0 ? "text-warn" : "text-muted"}`}>
                       {c.sessions >= 2 ? `${signed(kgTo(c.change, unit), 1)} ${unit}` : "1 session"}

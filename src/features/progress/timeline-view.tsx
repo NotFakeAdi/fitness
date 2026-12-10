@@ -73,7 +73,7 @@ export function TimelineView() {
       <PageHeader title="Timeline" subtitle="Everything you logged, newest first. Tap an item to view or edit it." />
       <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by type">
         <button type="button" onClick={() => { setLimit(PAGE); setSelected(all ? new Set() : new Set(TIMELINE_KINDS.map((k) => k.value))); }}
-          className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors", all ? "border-peach bg-peach text-bg" : "border-line text-muted hover:text-ink")}>
+          className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10", all ? "border-peach bg-peach text-bg" : "border-line text-muted hover:text-ink")}>
           All
         </button>
         {TIMELINE_KINDS.map((k) => {
@@ -81,7 +81,7 @@ export function TimelineView() {
           const on = selected.has(k.value);
           return (
             <button key={k.value} type="button" aria-pressed={on} onClick={() => toggle(k.value)}
-              className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors", on ? "border-peach/60 bg-peach/12 text-peach" : "border-line text-muted hover:text-ink")}>
+              className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10", on ? "border-peach/60 bg-peach/12 text-peach" : "border-line text-muted hover:text-ink")}>
               <Icon className="h-3.5 w-3.5" /> {k.label}
             </button>
           );

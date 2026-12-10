@@ -84,7 +84,7 @@ export function RecoveryTab({ openDate, onOpenHandled }: { openDate?: string | n
           </Card>
 
           <div className="grid gap-5 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
+            <Card className="min-w-0 lg:col-span-2">
               <CardTitle>Trend</CardTitle>
               <div className="-mx-1 mb-3 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
                 <Segmented size="sm" value={metric} onChange={setMetric} options={CHECKIN_METRICS.map((m) => ({ value: m.key, label: m.label }))} />

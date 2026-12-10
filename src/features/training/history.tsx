@@ -71,9 +71,10 @@ export function HistoryList() {
           />
         </div>
         <div className="w-full sm:w-52">
-          <NativeSelect value={dayId} onChange={(e) => setDayId(e.target.value)} aria-label="Filter by programme day" className="h-9 text-sm">
+          <NativeSelect value={dayId} onChange={(e) => setDayId(e.target.value)} aria-label="Filter by programme day" className="h-10 text-sm">
             <option value="all">All days</option>
-            {(program?.days ?? []).slice().sort((a, b) => a.order - b.order).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            {/* Numbered: templates repeat names ("Rest" ×3), which made the options indistinguishable. */}
+            {(program?.days ?? []).slice().sort((a, b) => a.order - b.order).map((d) => <option key={d.id} value={d.id}>{d.order + 1}. {d.name}</option>)}
             <option value="custom">Custom workouts</option>
           </NativeSelect>
         </div>

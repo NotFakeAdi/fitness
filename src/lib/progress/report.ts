@@ -1,4 +1,5 @@
-import type { CardioEntry, CheckIn, DateKey, Exercise, FoodEntry, LoadType, NutritionTargets, WorkoutSession, WorkoutSet } from "../types";
+import type { CardioEntry, CheckIn, DateKey, Exercise, FoodEntry, LoadType, NutritionTargets, WeightUnit, WorkoutSession, WorkoutSet } from "../types";
+import { kgTo } from "../units";
 import { weekStart } from "../time";
 import type { DateRange } from "./range";
 import { clipToToday, eachDay, inRange, previousRange, rangeDays } from "./range";
@@ -37,6 +38,8 @@ export interface ReportInput {
   lossGuidePct?: number;
   targets?: NutritionTargets | null;
   phase?: "cut" | "maintain" | "gain" | null;
+  /** Unit for weights in the observation sentences (report numbers stay in kg). Default kg. */
+  weightUnit?: WeightUnit;
 }
 
 export type ObservationTone = "good" | "warn" | "info";
@@ -223,20 +226,22 @@ export function buildReport(input: ReportInput): Report {
     range, elapsed, daysInPeriod, daysElapsed, isCurrent,
     training, strength: { changes, noData }, volume, bodyweight, nutrition, cardio, recovery, observations: [],
   };
-  report.observations = observe(report, { guide, targets: input.targets ?? null, phase: input.phase ?? null });
+  report.observations = observe(report, { guide, targets: input.targets ?? null, phase: input.phase ?? null, unit: input.weightUnit ?? "kg" });
   return report;
 }
 
 /** Deterministic, data-backed notes. Each rule only fires when its data exists. */
-export function observe(r: Report, opts: { guide: number; targets: NutritionTargets | null; phase: "cut" | "maintain" | "gain" | null }): Observation[] {
+export function observe(r: Report, opts: { guide: number; targets: NutritionTargets | null; phase: "cut" | "maintain" | "gain" | null; unit?: WeightUnit }): Observation[] {
   const out: Observation[] = [];
+  const unit = opts.unit ?? "kg";
+  const w = (kg: number, d = 1) => `${fmt(kgTo(kg, unit), d)} ${unit}`;
   const periodWord = r.daysInPeriod <= 7 ? "this week" : "this period";
 
   // Bodyweight rate
   const rate = r.bodyweight.rate;
   if (rate) {
     const pct = rate.pctPerWeek;
-    const desc = `${pct < 0 ? "fell" : "rose"} ${fmt(Math.abs(pct), 2)}%/week (${fmt(Math.abs(rate.kgPerWeek), 2)} kg/week, weekly averages)`;
+    const desc = `${pct < 0 ? "fell" : "rose"} ${fmt(Math.abs(pct), 2)}%/week (${w(Math.abs(rate.kgPerWeek), 2)}/week, weekly averages)`;
     if (pct < -opts.guide) out.push({ tone: "warn", text: `Weight ${desc} — faster than the ~${fmt(opts.guide)}% guide. Fast loss is one of your deload triggers.` });
     else if (pct < 0) out.push({ tone: opts.phase === "gain" ? "warn" : "good", text: `Weight ${desc}${opts.phase === "cut" ? ` — within the ~${fmt(opts.guide)}% guide` : ""}.` });
     else if (pct > 0) out.push({ tone: opts.phase === "cut" ? "warn" : "info", text: `Weight ${desc}${opts.phase === "cut" ? " while on a cut" : ""}.` });
@@ -258,8 +263,8 @@ export function observe(r: Report, opts: { guide: number; targets: NutritionTarg
   const comparable = r.strength.changes.filter((c) => c.sessions >= 2);
   const up = comparable.filter((c) => c.change > 0);
   const down = comparable.filter((c) => c.change < 0);
-  for (const c of up) out.push({ tone: "good", text: `${c.name}: top-set e1RM up ${fmt(c.change)} kg${c.changePct !== null ? ` (+${fmt(c.changePct)}%)` : ""} across ${c.sessions} sessions.` });
-  for (const c of down) out.push({ tone: "warn", text: `${c.name}: top-set e1RM down ${fmt(Math.abs(c.change))} kg${c.changePct !== null ? ` (${fmt(c.changePct)}%)` : ""} across ${c.sessions} sessions.` });
+  for (const c of up) out.push({ tone: "good", text: `${c.name}: top-set e1RM up ${w(c.change)}${c.changePct !== null ? ` (+${fmt(c.changePct)}%)` : ""} across ${c.sessions} sessions.` });
+  for (const c of down) out.push({ tone: "warn", text: `${c.name}: top-set e1RM down ${w(Math.abs(c.change))}${c.changePct !== null ? ` (−${fmt(Math.abs(c.changePct))}%)` : ""} across ${c.sessions} sessions.` });
   if (rate && rate.pctPerWeek < -opts.guide && down.length >= 2) {
     out.push({ tone: "warn", text: `Fast weight loss together with falling e1RM on ${down.length} main lifts — check the deload rule.` });
   }

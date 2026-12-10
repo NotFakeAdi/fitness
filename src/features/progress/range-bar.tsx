@@ -79,7 +79,7 @@ export function RangeBar({ earliest }: { earliest?: DateKey | null }) {
         <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
           <Segmented size="sm" value={preset} onChange={setPreset} options={RANGE_PRESETS.map((p) => ({ value: p.value, label: p.label }))} />
         </div>
-        <label className="flex items-center gap-2 text-xs font-medium text-muted">
+        <label className="flex items-center gap-2 text-xs font-medium text-muted pointer-coarse:min-h-10">
           <GitCompareArrows className="h-4 w-4" />
           Compare with previous period
           <Switch checked={compare} onCheckedChange={setCompare} label="Compare with previous period" />

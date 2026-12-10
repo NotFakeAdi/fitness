@@ -67,6 +67,17 @@ export function RestTimerDock({ session }: { session: WorkoutSession }) {
     primeAudio();
     return repo.update("sessions", session.id, patch);
   };
+  // Quick repeated taps land before the database round-trip re-renders: chain from the last value
+  // written here, not from the (possibly stale) prop, so every tap counts.
+  const latest = React.useRef(t);
+  React.useEffect(() => {
+    latest.current = t;
+  }, [t]);
+  const bump = (deltaSec: number) => {
+    if (!latest.current) return;
+    latest.current = adjustRest(latest.current, deltaSec, Date.now());
+    void set({ restTimer: latest.current });
+  };
 
   return (
     <AnimatePresence>
@@ -94,14 +105,14 @@ export function RestTimerDock({ session }: { session: WorkoutSession }) {
             </div>
             <button
               className="tnum flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-xl border border-line px-2 text-sm font-semibold text-ink active:scale-95"
-              onClick={() => void set({ restTimer: adjustRest(t, -15, Date.now()) })}
+              onClick={() => bump(-15)}
               aria-label="15 seconds less rest"
             >
               <Minus className="h-3 w-3" />15
             </button>
             <button
               className="tnum flex h-11 min-w-11 items-center justify-center gap-0.5 rounded-xl border border-line px-2 text-sm font-semibold text-ink active:scale-95"
-              onClick={() => void set({ restTimer: adjustRest(t, 15, Date.now()) })}
+              onClick={() => bump(15)}
               aria-label="15 seconds more rest"
             >
               <Plus className="h-3 w-3" />15

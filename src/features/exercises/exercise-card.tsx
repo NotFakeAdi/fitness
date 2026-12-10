@@ -46,7 +46,7 @@ export function ExerciseCard({ exercise, inProgramme, onEdit, onDelete }: {
             trigger={
               <button
                 aria-label={`Options for ${ex.name}`}
-                className="grid h-8 w-8 place-items-center rounded-lg bg-bg/70 text-muted backdrop-blur transition-colors hover:bg-elevated hover:text-ink"
+                className="grid h-10 w-10 place-items-center rounded-lg bg-bg/70 text-muted backdrop-blur transition-colors hover:bg-elevated hover:text-ink"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>

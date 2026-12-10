@@ -70,7 +70,7 @@ function MuscleChips({ value, onChange, disabled, tone }: { value: Muscle[]; onC
                   aria-pressed={on}
                   onClick={() => onChange(on ? value.filter((x) => x !== m) : [...value, m])}
                   className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-30",
+                    "min-h-10 rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-30",
                     on
                       ? tone === "peach" ? "border-peach bg-peach text-bg" : "border-rose bg-rose text-ivory"
                       : "border-line text-muted hover:border-muted hover:text-ink",

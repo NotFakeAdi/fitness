@@ -11,6 +11,7 @@ import { compressPhoto } from "@/lib/progress/photo-compress";
 import { usePhotos } from "./data";
 import { createRec, softDelete } from "./write";
 import { capitalize } from "./format";
+import { useSaving } from "./sheets/shared";
 
 const POSES = ["front", "side", "back"];
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -123,7 +124,7 @@ function PhotoSaveForm({ file, onDone }: { file: File; onDone: () => void }) {
   const [custom, setCustom] = React.useState("");
   const [date, setDate] = React.useState<DateKey>(today);
   const [note, setNote] = React.useState("");
-  const [saving, setSaving] = React.useState(false);
+  const [saving, setSaving, saveLock] = useSaving();
   const [preview, setPreview] = React.useState<string | null>(null);
   React.useEffect(() => {
     const u = URL.createObjectURL(file);
@@ -134,6 +135,7 @@ function PhotoSaveForm({ file, onDone }: { file: File; onDone: () => void }) {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current) return;
     const label = pose === "other" ? custom.trim().toLowerCase() || "other" : pose;
     setSaving(true);
     try {

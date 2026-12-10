@@ -9,7 +9,7 @@ import type { DateKey, MeasurementEntry } from "@/lib/types";
 import { wallTime, zonedToIso } from "@/lib/progress/tz";
 import { capitalize, cmTo, fmtNum, lengthUnitOf, toCm } from "../format";
 import { createRec, softDelete, updateRec } from "../write";
-import { DateTimeFields, ErrorText, FormActions, round, useTz } from "./shared";
+import { DateTimeFields, ErrorText, FormActions, round, useTz, useSaving } from "./shared";
 
 export function MeasurementSheet({ open, onOpenChange, entry, defaultSite }: { open: boolean; onOpenChange: (v: boolean) => void; entry?: MeasurementEntry | null; defaultSite?: string }) {
   return (
@@ -44,12 +44,13 @@ function MeasurementForm({ focusSite, onDone }: { focusSite?: string; onDone: ()
   const [note, setNote] = React.useState("");
   const [newSite, setNewSite] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
+  const [saving, setSaving, saveLock] = useSaving();
 
   const filled = Object.entries(values).filter(([, v]) => v !== null && v > 0) as [string, number][];
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current) return;
     if (filled.length === 0) return setError("Enter at least one measurement.");
     const bad = filled.find(([, v]) => toCm(v, lu) > 300);
     if (bad) return setError(`${capitalize(bad[0])}: ${fmtNum(bad[1])} ${lu} looks too large.`);

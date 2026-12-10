@@ -245,7 +245,7 @@ function GoalCard({ gp, unit, goal }: { gp: ReturnType<typeof goalProgress> | nu
       <Card>
         <CardTitle>Goal</CardTitle>
         <p className="text-sm text-muted">No bodyweight goal set.</p>
-        <Link href="/profile/settings" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-peach hover:underline"><Target className="h-4 w-4" /> Set a goal</Link>
+        <Link href="/profile/settings" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-peach hover:underline pointer-coarse:min-h-10"><Target className="h-4 w-4" /> Set a goal</Link>
       </Card>
     );
   }

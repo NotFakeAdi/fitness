@@ -196,7 +196,7 @@ export function Features() {
 }
 
 const PRIVACY = [
-  { icon: Lock, title: "A private account", body: "Your log belongs to your account alone. There is no feed, no followers and nothing public." },
+  { icon: Lock, title: "A private account", body: "Your log belongs to your account alone. Nothing is public. Only people you add by username can see what you choose to share." },
   { icon: WifiOff, title: "Works offline", body: "Everything is saved on your device first and syncs when a connection comes back." },
   { icon: ShieldCheck, title: "Only you can see it", body: "Row-level security in the database means each row can be read only by the account that wrote it." },
   { icon: Download, title: "Export any time", body: "One click gives you all of it as JSON or CSV. No request, no wait." },

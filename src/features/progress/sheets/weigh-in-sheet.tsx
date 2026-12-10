@@ -9,7 +9,7 @@ import { wallTime, zonedToIso } from "@/lib/progress/tz";
 import { useBodyweights } from "../data";
 import { fmtNum, kgTo, toKg } from "../format";
 import { createRec, softDelete, updateRec } from "../write";
-import { DateTimeFields, ErrorText, FormActions, round, useTz } from "./shared";
+import { DateTimeFields, ErrorText, FormActions, round, useTz, useRefocus, useSaving } from "./shared";
 
 export function WeighInSheet({ open, onOpenChange, entry, defaultDate }: { open: boolean; onOpenChange: (v: boolean) => void; entry?: BodyweightEntry | null; defaultDate?: DateKey }) {
   return (
@@ -30,11 +30,13 @@ function WeighInForm({ entry, defaultDate, onDone }: { entry: BodyweightEntry | 
   const [time, setTime] = React.useState(() => (entry ? wallTime(entry.measuredAt, tz) : wallTime(Date.now(), tz)));
   const [note, setNote] = React.useState(entry?.note ?? "");
   const [error, setError] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
+  const [saving, setSaving, saveLock] = useSaving();
   const count = all ? weighInDaysThisWeek(all, today) : null;
+  const formRef = useRefocus<HTMLFormElement>("input[inputmode=decimal]");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current) return;
     if (weight === null) return setError("Enter your weight.");
     const kg = toKg(weight, unit);
     if (kg < 20 || kg > 400) return setError(`That looks off: ${fmtNum(weight, 1)} ${unit}. Check the number and unit.`);
@@ -53,7 +55,7 @@ function WeighInForm({ entry, defaultDate, onDone }: { entry: BodyweightEntry | 
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form ref={formRef} onSubmit={submit} className="space-y-4">
       <Field label={`Weight (${unit})`}>
         <NumberInput value={weight} onValue={(v) => { setWeight(v); setError(null); }} placeholder={unit === "kg" ? "e.g. 82.4" : "e.g. 181.6"} autoFocus className="h-14 text-2xl font-bold" aria-invalid={!!error} />
         <ErrorText>{error}</ErrorText>

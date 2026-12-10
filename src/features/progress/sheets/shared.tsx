@@ -14,6 +14,36 @@ export function useTz() {
   return s?.timezone ?? DEFAULT_TZ;
 }
 
+/**
+ * Saving flag plus a synchronous lock: `lock.current` is set the moment saving starts,
+ * so a fast double tap can't submit twice before React re-renders the disabled button.
+ */
+export function useSaving() {
+  const lock = React.useRef(false);
+  const [saving, setState] = React.useState(false);
+  const setSaving = React.useCallback((v: boolean) => { lock.current = v; setState(v); }, []);
+  return [saving, setSaving, lock] as const;
+}
+
+/**
+ * `autoFocus` alone loses to the dialog focus trap when a sheet opens on top of another
+ * (e.g. from the calendar day drawer): the trap then focuses the Close button. Attach the
+ * returned ref to the form; once the trap has settled, `selector` inside it gets focus.
+ */
+export function useRefocus<T extends HTMLElement>(selector: string, enabled = true) {
+  const ref = React.useRef<T>(null);
+  React.useEffect(() => {
+    if (!enabled) return;
+    const id = window.setTimeout(() => {
+      const root = ref.current;
+      const el = root?.querySelector<HTMLElement>(selector);
+      if (el && root && !root.contains(document.activeElement)) el.focus();
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [selector, enabled]);
+  return ref;
+}
+
 export function FormActions({ onCancel, onDelete, saving, disabled, saveLabel = "Save" }: { onCancel: () => void; onDelete?: () => void; saving?: boolean; disabled?: boolean; saveLabel?: string }) {
   return (
     <div className="sticky -bottom-5 -mx-5 -mb-5 mt-5 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">

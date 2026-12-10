@@ -179,7 +179,7 @@ export function ExerciseMedia({ exercise }: { exercise: Exercise }) {
                 <button
                   key={l}
                   onClick={() => { setUserPlaying(false); setFrame(i as 0 | 1); }}
-                  className={cn("rounded-md px-2 py-1 transition-colors", frame === i ? "bg-elevated text-ink" : "text-muted hover:text-ink")}
+                  className={cn("min-h-9 rounded-md px-3 transition-colors", frame === i ? "bg-elevated text-ink" : "text-muted hover:text-ink")}
                   aria-pressed={frame === i}
                 >
                   {l}
@@ -189,7 +189,7 @@ export function ExerciseMedia({ exercise }: { exercise: Exercise }) {
             <Tip content={playing ? "Pause" : "Play movement"}>
               <button
                 onClick={() => setUserPlaying(!playing)}
-                className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-bg/60 text-ink transition-colors hover:border-muted hover:bg-white/5"
+                className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-bg/60 text-ink transition-colors hover:border-muted hover:bg-white/5"
                 aria-label={playing ? "Pause movement" : "Play movement"}
               >
                 {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}

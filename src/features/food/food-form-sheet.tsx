@@ -24,6 +24,7 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
   const [d, setD] = useOpenReset<FoodDraft>(open, () => (food ? draftFromFood(food) : initialDraft ? { ...initialDraft, micros: initialDraft.micros.map((m) => ({ ...m })) } : { ...emptyDraft(), name: initialName ?? "" }));
   const [touched, setTouched] = useOpenReset(open, () => false);
   const [busy, setBusy] = React.useState(false);
+  const lock = React.useRef(false); // sync guard: a double tap must not create two
   const errors = validateDraft(d);
   const ok = Object.keys(errors).length === 0;
   const set = (p: Partial<FoodDraft>) => setD((x) => ({ ...x, ...p }));
@@ -31,7 +32,8 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
 
   const save = async () => {
     setTouched(true);
-    if (!ok || busy) return;
+    if (!ok || busy || lock.current) return;
+    lock.current = true;
     setBusy(true);
     try {
       const fields = foodFieldsFromDraft(d);
@@ -44,6 +46,7 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
     } catch (e) {
       toast.error("Couldn't save", { body: String((e as Error)?.message ?? e) });
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   };

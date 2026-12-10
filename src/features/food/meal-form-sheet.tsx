@@ -28,6 +28,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
   }));
   const [touched, setTouched] = useOpenReset(open, () => false);
   const [busy, setBusy] = React.useState(false);
+  const lock = React.useRef(false); // sync guard: a double tap must not create two
 
   const clean = { name: s.name, favorite: s.favorite, items: s.items.map((i) => ({ ...i, quantity: i.quantity ?? 0 })) };
   const error = foods ? validateMeal(clean, foods) : "Loading";
@@ -35,7 +36,8 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
 
   const save = async () => {
     setTouched(true);
-    if (error || busy) return;
+    if (error || busy || lock.current) return;
+    lock.current = true;
     setBusy(true);
     try {
       if (meal) await updateMeal(meal.id, clean);
@@ -45,6 +47,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
     } catch (e) {
       toast.error("Couldn't save", { body: String((e as Error)?.message ?? e) });
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   };

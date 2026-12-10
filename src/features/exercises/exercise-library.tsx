@@ -42,7 +42,7 @@ export function SearchField({ value, onChange, placeholder = "Search exercises",
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
+          className="absolute right-0.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
         >
           <X className="h-4 w-4" />
         </button>
@@ -62,7 +62,7 @@ export function GroupChips({ value, onChange, className }: { value: MuscleGroup 
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
+            "min-h-10 shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
             value === o.value ? "border-peach bg-peach text-bg" : "border-line bg-bg/40 text-muted hover:border-muted hover:text-ink",
           )}
         >

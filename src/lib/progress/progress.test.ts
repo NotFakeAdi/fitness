@@ -398,6 +398,16 @@ describe("report", () => {
     expect(text).not.toMatch(/sleep/i);
   });
 
+  it("observations use the user's weight unit", () => {
+    const kg = buildReport(input).observations.map((o) => o.text).join(" | ");
+    expect(kg).toMatch(/\(1\.2 kg\/week/);
+    expect(kg).toMatch(/e1RM up 5\.8 kg/);
+    const lb = buildReport({ ...input, weightUnit: "lb" }).observations.map((o) => o.text).join(" | ");
+    expect(lb).toMatch(/\(2\.65 lb\/week/);
+    expect(lb).toMatch(/e1RM up 12\.9 lb/);
+    expect(lb).not.toMatch(/ kg/);
+  });
+
   it("a period with no data says nothing invented", () => {
     const r = buildReport({ ...input, range: { start: "2025-01-06", end: "2025-01-12" } });
     expect(r.training.completed).toBe(0);

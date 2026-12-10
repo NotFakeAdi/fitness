@@ -32,7 +32,7 @@ const SIDEBAR_NAV = [
 
 /** Mobile tabs: People has no tab of its own, so it lights up Profile. */
 const tabActive = (href: string, p: string) =>
-  href === "/profile" ? p.startsWith("/profile") || p.startsWith("/people") : NAV.find((n) => n.href === href)!.match(p);
+  href === "/profile" ? p.startsWith("/profile") || p.startsWith("/people") : (NAV.find((n) => n.href === href)?.match(p) ?? false);
 
 /** Secondary links shown under each section in the desktop sidebar (People is a top-level item there). */
 const SUB: Record<string, { href: string; label: string }[]> = {

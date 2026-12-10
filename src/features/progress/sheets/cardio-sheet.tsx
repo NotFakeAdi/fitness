@@ -10,7 +10,7 @@ import { wallTime, zonedToIso } from "@/lib/progress/tz";
 import { useActiveProgram, useSessions } from "../data";
 import { distanceUnitOf, fmtNum, kmTo, toKm } from "../format";
 import { createRec, softDelete, updateRec } from "../write";
-import { DateTimeFields, ErrorText, FormActions, round, useTz } from "./shared";
+import { DateTimeFields, ErrorText, FormActions, round, useTz, useRefocus, useSaving } from "./shared";
 
 export const CARDIO_LABEL: Record<CardioEntry["type"], string> = {
   "incline walk": "Incline walk", elliptical: "Elliptical", "stair master": "Stair master", walk: "Walk", bike: "Bike", run: "Run", intervals: "Intervals", other: "Other",
@@ -43,7 +43,8 @@ function CardioForm({ entry, defaultDate, defaultSessionId, onDone }: { entry: C
   const [notes, setNotes] = React.useState(entry?.notes ?? "");
   const [sessionId, setSessionId] = React.useState<string | null>(entry ? entry.sessionId : defaultSessionId);
   const [error, setError] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
+  const [saving, setSaving, saveLock] = useSaving();
+  const formRef = useRefocus<HTMLFormElement>('input[placeholder="e.g. 30"]', !entry);
 
   const sameDay = (sessions ?? []).filter((x) => x.dateKey === date && x.status !== "scheduled");
   const next = program && sessions ? nextProgramDay(program, sessions) : null;
@@ -51,6 +52,7 @@ function CardioForm({ entry, defaultDate, defaultSessionId, onDone }: { entry: C
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current) return;
     if (!duration || duration <= 0) return setError("Enter how many minutes.");
     if (duration > 600) return setError("That is over 10 hours. Check the minutes.");
     if (hr !== null && (hr < 30 || hr > 230)) return setError("Average heart rate should be between 30 and 230 bpm.");
@@ -84,7 +86,7 @@ function CardioForm({ entry, defaultDate, defaultSessionId, onDone }: { entry: C
   const showResistance = type === "elliptical" || type === "bike" || type === "stair master" || type === "other";
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form ref={formRef} onSubmit={submit} className="space-y-4">
       <div>
         <span className="mb-1.5 block text-xs font-medium text-muted">Type</span>
         <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-4">

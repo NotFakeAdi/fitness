@@ -98,11 +98,11 @@ export function StrengthTab() {
             </NativeSelect>
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-medium text-muted">
+            <label className="flex items-center gap-2 text-xs font-medium text-muted pointer-coarse:min-h-10">
               <Switch checked={includeIncomplete} onCheckedChange={setIncludeIncomplete} label="Include incomplete sessions" />
               Include abandoned / interrupted sessions
             </label>
-            <Link href={`/training/exercises/${exerciseId}`} className="inline-flex items-center gap-1 text-xs font-semibold text-peach hover:underline">
+            <Link href={`/training/exercises/${exerciseId}`} className="inline-flex items-center gap-1 text-xs font-semibold text-peach hover:underline pointer-coarse:min-h-10">
               Exercise details <ExternalLink className="h-3 w-3" />
             </Link>
           </div>

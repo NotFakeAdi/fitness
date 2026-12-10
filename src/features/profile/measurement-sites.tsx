@@ -59,7 +59,7 @@ export function MeasurementSitesEditor({ sites }: { sites: string[] }) {
     });
 
   const iconBtn =
-    "grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink disabled:pointer-events-none disabled:opacity-25";
+    "grid h-10 w-10 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink disabled:pointer-events-none disabled:opacity-25";
 
   return (
     <div>

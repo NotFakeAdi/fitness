@@ -92,7 +92,7 @@ export function ExerciseDetail({ id }: { id: string }) {
 
 function BackLink() {
   return (
-    <Link href="/training/exercises" className="mb-3 inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm font-medium text-muted transition-colors hover:text-ink">
+    <Link href="/training/exercises" className="mb-1 inline-flex min-h-10 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-muted transition-colors hover:text-ink">
       <ChevronLeft className="h-4 w-4" /> Exercises
     </Link>
   );
@@ -223,7 +223,7 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
                 ))}
               </ul>
             )}
-            <Link href="/training/program" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-peach hover:underline">
+            <Link href="/training/program" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-peach hover:underline">
               View programme <ChevronRight className="h-4 w-4" />
             </Link>
           </Card>

@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { checkInFor } from "@/lib/progress/recovery";
 import { useCheckins } from "../data";
 import { createRec, softDelete, updateRec } from "../write";
-import { ErrorText, FormActions } from "./shared";
+import { ErrorText, FormActions, useSaving } from "./shared";
 
 type ScaleKey = "sleepQuality" | "energy" | "soreness" | "readiness";
 const SCALES: { key: ScaleKey; label: string; low: string; high: string }[] = [
@@ -65,7 +65,7 @@ function CheckInForm({ initialDate, onDone }: { initialDate?: DateKey; onDone: (
   const [date, setDate] = React.useState<DateKey>(initialDate ?? today);
   const [f, setF] = React.useState<CheckInFields>(emptyCheckIn);
   const [loadedFor, setLoadedFor] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
+  const [saving, setSaving, saveLock] = useSaving();
   const [error, setError] = React.useState<string | null>(null);
   const existing = checkins ? checkInFor(checkins, date) : null;
 
@@ -80,6 +80,7 @@ function CheckInForm({ initialDate, onDone }: { initialDate?: DateKey; onDone: (
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saveLock.current) return;
     if (f.sleepHours !== null && (f.sleepHours < 0 || f.sleepHours > 24)) return setError("Sleep must be between 0 and 24 hours.");
     if (empty) return setError("Fill in at least one field.");
     setSaving(true);
