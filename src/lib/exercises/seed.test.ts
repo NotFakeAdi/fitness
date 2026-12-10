@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildSeedExercises } from "../seed/exercises";
+import { buildSeedExercises, SEED_EXERCISE_IDS } from "../seed/exercises";
+import { SEED_EXERCISE_COUNT, SEED_EXERCISES_VERSION, seedExercisesVersion } from "../seed/exercises-version";
 import { buildSeedProgram } from "../seed/program";
 import { filterExercises, DEFAULT_FILTERS, mediaUrls, monogram, MUSCLES, searchScore } from "./catalog";
 import { buildExerciseHistory, programmeExerciseIds, programmeUsage } from "./history";
@@ -24,6 +25,13 @@ describe("seed exercise library", () => {
 
   it("has unique ids", () => {
     expect(ids.size).toBe(seed.length);
+  });
+
+  it("matches the version constants app start uses to skip loading the seed", () => {
+    // If this fails after editing the seed, copy the received values into lib/seed/exercises-version.ts.
+    expect(SEED_EXERCISE_IDS).toEqual(seed.map((e) => e.id));
+    expect({ count: SEED_EXERCISE_COUNT, version: SEED_EXERCISES_VERSION })
+      .toEqual({ count: seed.length, version: seedExercisesVersion(SEED_EXERCISE_IDS) });
   });
 
   it("gives every exercise non-empty instructions, setup and mistakes", () => {
