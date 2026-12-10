@@ -12,6 +12,9 @@ import { useMediaQuery } from "./hooks";
 import { DurationStepper, clampRest } from "./duration-stepper";
 import { TimezonePicker } from "./timezone-picker";
 import { SwitchRow } from "./settings-rows";
+import { workoutPrefs } from "@/lib/training/prefs";
+import { useWakeLockSupported } from "@/features/training/wake-lock";
+import { audioSupported, playChime, primeAudio, vibrateDone, vibrationSupported } from "@/features/training/timer-feedback";
 
 export function UnitsSection({ s }: { s: Settings }) {
   return (
@@ -57,13 +60,12 @@ export function TimezoneSection({ s }: { s: Settings }) {
   );
 }
 
-const canVibrate = () => typeof navigator !== "undefined" && "vibrate" in navigator;
-
 export function RestSection({ s }: { s: Settings }) {
   const step = (key: "mainSec" | "compoundSec" | "isolationSec") => (delta: number) =>
     saveSettings((cur) => ({ rest: { ...cur.rest, [key]: clampRest(cur.rest[key] + delta) } }));
   const set = (key: "mainSec" | "compoundSec" | "isolationSec") => (sec: number) => patchGroup("rest", { [key]: clampRest(sec) });
-  const vibrate = canVibrate();
+  const vibrate = vibrationSupported();
+  const audio = audioSupported();
 
   return (
     <div>
@@ -76,14 +78,35 @@ export function RestSection({ s }: { s: Settings }) {
 
       <div className="mt-4 divide-y divide-line/50 border-t border-line/60 pt-4">
         <SwitchRow id="rest-auto" title="Start automatically" description="Begin the rest timer when you complete a set." checked={s.rest.autoStart} onChange={(v) => patchGroup("rest", { autoStart: v })} />
-        <SwitchRow id="rest-sound" title="Sound" description="Play a sound when rest ends." checked={s.rest.sound} onChange={(v) => patchGroup("rest", { sound: v })} />
+        <SwitchRow
+          id="rest-sound"
+          title="Sound"
+          description={s.notifications.restTimer ? "A soft chime when rest ends." : "A soft chime when rest ends. Muted while the rest timer alert (Notifications) is off."}
+          checked={s.rest.sound}
+          onChange={(v) => {
+            if (v) primeAudio();
+            return patchGroup("rest", { sound: v });
+          }}
+          extra={
+            !audio ? (
+              <p className="mt-1 text-xs text-warn">This browser can&apos;t play sounds from the app.</p>
+            ) : (
+              <button type="button" onClick={() => { primeAudio(); playChime(); }} className="mt-1 text-xs font-semibold text-peach underline-offset-2 hover:underline">
+                Play the chime
+              </button>
+            )
+          }
+        />
         <SwitchRow
           id="rest-vibrate"
-          title="Vibrate"
-          description="Vibrate when rest ends."
+          title="Haptics"
+          description="Vibrate when rest ends and when you complete a set."
           checked={s.rest.vibrate}
-          onChange={(v) => patchGroup("rest", { vibrate: v })}
-          extra={!vibrate && <p className="mt-1 text-xs text-warn">This browser doesn&apos;t support vibration.</p>}
+          onChange={(v) => {
+            if (v) vibrateDone();
+            return patchGroup("rest", { vibrate: v });
+          }}
+          extra={!vibrate && <p className="mt-1 text-xs text-warn">This browser doesn&apos;t support vibration (iPhones never do).</p>}
         />
       </div>
     </div>
@@ -91,8 +114,17 @@ export function RestSection({ s }: { s: Settings }) {
 }
 
 export function TrainingSection({ s }: { s: Settings }) {
+  const wakeSupported = useWakeLockSupported();
   return (
     <div className="divide-y divide-line/50">
+      <SwitchRow
+        id="train-wake"
+        title="Keep screen on"
+        description="Stop the screen locking while a workout is in progress."
+        checked={workoutPrefs(s).wakeLock}
+        onChange={(v) => patchGroup("training", { wakeLock: v })}
+        extra={!wakeSupported && <p className="mt-1 text-xs text-warn">Not supported on this browser. The screen may still lock.</p>}
+      />
       <SwitchRow
         id="train-rir"
         title="Show RIR input"

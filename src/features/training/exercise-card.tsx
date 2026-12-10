@@ -12,8 +12,8 @@ import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
 import { repo } from "@/lib/repo";
 import { fmtNum, kgTo, round, toKg } from "@/lib/units";
-import type { Exercise, LoadType, Settings, WeightUnit, WorkoutExercise, WorkoutSession, WorkoutSet } from "@/lib/types";
-import { loadKindFor } from "@/lib/training/loads";
+import type { Equipment, Exercise, LoadType, Settings, WeightUnit, WorkoutExercise, WorkoutSession, WorkoutSet } from "@/lib/types";
+import { loadKindFor, plateModeFor } from "@/lib/training/loads";
 import {
   addSet, completeSet, exerciseHistory, exerciseLoadType, moveSessionExercise, removeSessionExercise, removeSet,
   restoreSessionExercise, uncompleteSet,
@@ -22,7 +22,9 @@ import { prescribe, type LoggedSet } from "@/lib/training/progression";
 import { ExerciseThumb } from "@/features/exercises/exercise-media";
 import { DraftNumber, DraftText } from "./draft-input";
 import { exName, fmtLoad, fmtRange, loadSuffix } from "./hooks";
-import { flush } from "./persist";
+import { flush, schedule } from "./persist";
+import { PlateCalculator } from "./plate-calculator";
+import { primeAudio } from "./timer-feedback";
 
 const KIND_LABEL: Record<WorkoutSet["kind"], string> = { warmup: "Warm-up", top: "Top", backoff: "Back-off", working: "Working" };
 
@@ -72,6 +74,8 @@ export function ExerciseCard({
   const name = exName(exMap, we.exerciseId);
   const loadType = exerciseLoadType(ex, we.exerciseId);
   const loadKind = loadKindFor(ex, we.exerciseId);
+  // While the library loads, infer from the id so a dumbbell row never flashes the plate calculator.
+  const equipment: Equipment = ex?.equipment ?? (loadKind === "barbell" ? "barbell" : loadKind === "smith" ? "smith" : "other");
   const noLoad = we.prescription?.progression === "none" || loadType === "bodyweight";
   const showRir = settings?.training.showRirInput ?? true;
   const showPrev = settings?.training.showPrevious ?? true;
@@ -100,6 +104,7 @@ export function ExerciseCard({
   };
 
   const onComplete = async (s: WorkoutSet, i: number) => {
+    primeAudio(); // still inside the tap: unlocks audio for the rest-over chime
     await Promise.all(["w", "r", "i"].map((f) => flush(`${s.id}:${f}`)));
     if (s.completedAt) {
       await uncompleteSet(s.id);
@@ -229,6 +234,7 @@ export function ExerciseCard({
               prev={showPrev ? prevFor(s, i) : null}
               unit={unit}
               loadType={loadType}
+              equipment={equipment}
               noLoad={noLoad}
               calibrating={calibrating}
               showRir={showRir}
@@ -265,13 +271,14 @@ export function ExerciseCard({
 }
 
 function SetRow({
-  set, label, prev, unit, loadType, noLoad, calibrating, showRir, gridCols, onComplete, onRemove, onFocus,
+  set, label, prev, unit, loadType, equipment, noLoad, calibrating, showRir, gridCols, onComplete, onRemove, onFocus,
 }: {
   set: WorkoutSet;
   label: string;
   prev: LoggedSet | null;
   unit: WeightUnit;
   loadType: LoadType;
+  equipment: Equipment;
   noLoad: boolean;
   calibrating: boolean;
   showRir: boolean;
@@ -286,6 +293,14 @@ function SetRow({
     set.kind === "warmup"
       ? "Warm-up"
       : `${set.targetWeight !== null ? fmtLoad(set.targetWeight, unit, loadType) : calibrating ? "Calibrate" : noLoad ? "BW" : "–"} × ${fmtRange(set.targetRepMin, set.targetRepMax)}${set.targetRir !== null ? ` @ ${fmtNum(set.targetRir)}` : ""}`;
+  // Barbell / Smith only. Writes through the same debounced key as the weight field, so a
+  // half-typed value can't overwrite the calculator's weight a moment later.
+  const plates = !noLoad && plateModeFor(loadType, equipment) !== null;
+  const useWeight = (kg: number) => {
+    onFocus();
+    schedule(`${set.id}:w`, () => repo.update("sets", set.id, { weight: kg }));
+    void flush(`${set.id}:w`);
+  };
   const prevText = prev ? `${prev.weight !== null ? fmtNum(kgTo(prev.weight, unit), 2) : "BW"}×${prev.reps ?? "–"}${prev.rir !== null ? ` @${prev.rir}` : ""}` : null;
 
   return (
@@ -323,6 +338,16 @@ function SetRow({
             </motion.span>
           )}
         </AnimatePresence>
+        {plates && (
+          <PlateCalculator
+            weightKg={set.weight ?? set.targetWeight ?? prev?.weight ?? null}
+            loadType={loadType}
+            equipment={equipment}
+            onUse={useWeight}
+            ariaLabel={`Plate calculator, set ${label}`}
+            className="-mx-1"
+          />
+        )}
         <button onClick={onRemove} className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted/70 hover:bg-white/5 hover:text-bad" aria-label={`Remove ${KIND_LABEL[set.kind]} set ${label}`}>
           <X className="h-4 w-4" />
         </button>

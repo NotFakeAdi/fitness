@@ -13,6 +13,8 @@ import { exerciseHistory, prettyExerciseName } from "@/lib/training/ops";
 import { rotationState, type RotationState } from "@/lib/training/rotation";
 import { flushAll } from "./persist";
 
+export { useWakeLock, useWakeLockSupported } from "./wake-lock";
+
 const db = () => getDb();
 
 /** The live (in progress / paused / interrupted) session. undefined = loading, null = none. */

@@ -8,8 +8,9 @@ import { useSettings } from "@/lib/settings";
 import type { WorkoutSession } from "@/lib/types";
 import { exerciseLoadType, finishWorkout, type FinishResult } from "@/lib/training/ops";
 import { volumeOf } from "@/lib/training/stats";
+import { workoutPrefs } from "@/lib/training/prefs";
 import { FinishSummary } from "./finish-summary";
-import { useExerciseMap, useLiveSession, useNow, useSessionLifecycle, useUnit } from "./hooks";
+import { useExerciseMap, useLiveSession, useNow, useSessionLifecycle, useUnit, useWakeLock } from "./hooks";
 import { flushAll } from "./persist";
 import { RestTimerDock } from "./rest-timer";
 import { WorkoutExerciseList } from "./workout-exercise-list";
@@ -70,6 +71,9 @@ function Logger({ session, onFinish, onSafetyStop }: { session: WorkoutSession; 
   );
   const m = useWorkoutModals();
   const [busy, setBusy] = React.useState(false);
+  // Keep the screen on while the workout is live. The Logger unmounts on finish / discard,
+  // which releases the lock; paused sessions keep it so the phone doesn't lock mid-break.
+  useWakeLock(workoutPrefs(settings).wakeLock && (session.status === "in_progress" || session.status === "paused"));
 
   // Bring the current exercise into view once, when the logger opens.
   const scrolled = React.useRef(false);

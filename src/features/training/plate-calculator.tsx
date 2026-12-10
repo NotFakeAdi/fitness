@@ -69,20 +69,25 @@ function Barbell({ b, mode }: { b: PlateBreakdown; mode: "barbell" | "plates" })
         ([-1, 1] as const).map((dir) => {
           const x = dir === -1 ? SLEEVE_IN - 2 - gap - at - w : VB_W - SLEEVE_IN + 2 + gap + at;
           return (
-            <motion.rect
+            // Geometry lives on the plain <rect>; the motion group only slides it in
+            // (motion's `x` on SVG is a transform, so it must stay a small offset).
+            <motion.g
               key={`${dir}-${i}-${p}`}
-              x={x}
-              y={MID_Y - h / 2}
-              width={w}
-              height={h}
-              rx={Math.min(2.5, w / 2)}
-              fill={fill}
-              stroke="rgba(0,0,0,0.35)"
-              strokeWidth={0.75}
-              initial={reduce ? false : { opacity: 0, x: x + dir * 10 }}
-              animate={{ opacity: 1, x }}
+              initial={reduce ? false : { opacity: 0, x: dir * 10 }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ type: "spring", stiffness: 520, damping: 36, delay: reduce ? 0 : i * 0.03 }}
-            />
+            >
+              <rect
+                x={x}
+                y={MID_Y - h / 2}
+                width={w}
+                height={h}
+                rx={Math.min(2.5, w / 2)}
+                fill={fill}
+                stroke="rgba(0,0,0,0.35)"
+                strokeWidth={0.75}
+              />
+            </motion.g>
           );
         }),
       )}

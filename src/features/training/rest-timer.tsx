@@ -8,33 +8,9 @@ import { formatDuration } from "@/lib/time";
 import type { WorkoutSession } from "@/lib/types";
 import { adjustRest, restRemaining } from "@/lib/training/clock";
 import { cn } from "@/lib/cn";
+import { restFeedbackPrefs } from "@/lib/training/prefs";
 import { useNow } from "./hooks";
-
-/** Short beep through WebAudio (no assets, works offline). */
-function beep() {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const play = (at: number, freq: number) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = freq;
-      o.type = "sine";
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
-      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.22);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + at);
-      o.stop(ctx.currentTime + at + 0.25);
-    };
-    play(0, 880);
-    play(0.3, 1175);
-    setTimeout(() => void ctx.close(), 1000);
-  } catch {
-    /* audio blocked: ignore */
-  }
-}
+import { primeAudio, restDoneFeedback } from "./timer-feedback";
 
 export function RestRing({ remaining, total, size = 56, stroke = 5, className }: { remaining: number; total: number; size?: number; stroke?: number; className?: string }) {
   const r = (size - stroke) / 2;
@@ -74,8 +50,7 @@ export function RestTimerDock({ session }: { session: WorkoutSession }) {
     // Only alert if the end happened just now (not when reopening long after).
     const endedAgo = Date.now() - (new Date(t.startedAt).getTime() + t.durationSec * 1000);
     if (endedAgo > 5000) return;
-    if (settings?.rest.vibrate && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([200, 100, 200]);
-    if (settings?.rest.sound && settings.notifications.restTimer) beep();
+    if (settings) restDoneFeedback(restFeedbackPrefs(settings));
   }, [remaining, key, t, settings]);
 
   // Clear a finished timer after a short "rest over" moment.
@@ -87,7 +62,11 @@ export function RestTimerDock({ session }: { session: WorkoutSession }) {
     return () => clearTimeout(id);
   }, [t, remaining, session.id]);
 
-  const set = (patch: Partial<WorkoutSession>) => repo.update("sessions", session.id, patch);
+  // Every tap on the dock is a user gesture: use it to unlock audio for the chime at 0:00.
+  const set = (patch: Partial<WorkoutSession>) => {
+    primeAudio();
+    return repo.update("sessions", session.id, patch);
+  };
 
   return (
     <AnimatePresence>

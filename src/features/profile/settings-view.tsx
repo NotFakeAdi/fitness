@@ -41,7 +41,7 @@ function summaryOf(id: SectionId, s: Settings): string {
       const on = Object.values(s.notifications).filter(Boolean).length;
       return `${on} of 3 on`;
     }
-    case "training": return [s.training.showRirInput && "RIR", s.training.showPrevious && "previous"].filter(Boolean).join(" · ") || "Minimal";
+    case "training": return [s.training.wakeLock !== false && "screen on", s.training.showRirInput && "RIR", s.training.showPrevious && "previous"].filter(Boolean).join(" · ") || "Minimal";
     case "appearance": return { system: "Motion: system", reduce: "Reduced motion", full: "Full motion" }[s.appearance.reducedMotion];
     case "measurements": return `${s.measurementSites.length} site${s.measurementSites.length === 1 ? "" : "s"}`;
     case "nutrition": {
