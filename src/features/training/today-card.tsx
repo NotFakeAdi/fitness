@@ -68,7 +68,7 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
   return (
     // Columns follow the card's own width (not the viewport): seven tiles only when each has room for "Active rest".
     <div className={cn("@container", className)}>
-      <div className="grid grid-cols-4 gap-1.5 @[34rem]:grid-cols-7" role="radiogroup" aria-label="Choose a session">
+      <div className="grid grid-cols-4 gap-1.5 @[40rem]:grid-cols-7" role="radiogroup" aria-label="Choose a session">
         {days.map((day) => {
           const sel = day.id === selectedId;
           const suggested = day.id === rotation.next?.id;
