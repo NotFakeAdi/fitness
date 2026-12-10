@@ -1,14 +1,17 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { BedDouble, Check, CheckCircle2, Dumbbell, Play } from "lucide-react";
-import { Badge, Card, CardTitle, EmptyState, Skeleton, buttonClass } from "@/components/ui";
+import { BedDouble, Check, CheckCircle2, Dumbbell, Play, Plus, Sparkles } from "lucide-react";
+import { Badge, Button, Card, CardTitle, Confirm, EmptyState, Skeleton, buttonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDateKey, formatDuration } from "@/lib/time";
 import type { Program, ProgramDay } from "@/lib/types";
 import { activeElapsed } from "@/lib/training/clock";
-import type { RotationState } from "@/lib/training/rotation";
+import { sortedDays, type RotationState } from "@/lib/training/rotation";
 import { exName, fmtRange, useExerciseMap, useLiveSession, useNow, useRotation } from "./hooks";
+import { logRestDay, useSelectedDay } from "./selection";
+
+export const ROTATION_NOTE = "Pick any session. Suggested follows the last session you did.";
 
 export function WeekBadges({ rotation, program }: { rotation: RotationState; program: Program }) {
   return (
@@ -49,12 +52,62 @@ export function DayPreview({ day, limit }: { day: ProgramDay; limit?: number }) 
   );
 }
 
-/** Today's session card (training page + Home). */
+/**
+ * Day chooser: every programme day is a button. The sequence pick is only a "Suggested" mark.
+ * `selectedId` is the day the user picked (or the suggestion).
+ */
+export function DayChooser({ program, rotation, selectedId, onSelect, className }: {
+  program: Program;
+  rotation: RotationState;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  className?: string;
+}) {
+  const days = sortedDays(program);
+  const lastDone = new Map(rotation.strip.filter((s) => s.dateKey).map((s) => [s.day.id, s.dateKey!]));
+  return (
+    <div className={cn("grid grid-cols-4 gap-1.5 min-[480px]:grid-cols-7", className)} role="radiogroup" aria-label="Choose a session">
+      {days.map((day) => {
+        const sel = day.id === selectedId;
+        const suggested = day.id === rotation.next?.id;
+        const done = lastDone.get(day.id);
+        return (
+          <button
+            key={day.id}
+            role="radio"
+            aria-checked={sel}
+            onClick={() => onSelect(day.id)}
+            className={cn(
+              "relative flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors active:scale-[0.97]",
+              sel ? "border-peach bg-peach/15 ring-1 ring-peach/40" : "border-line/60 bg-bg/30 hover:border-muted/60 hover:bg-white/5",
+            )}
+            aria-label={`${day.name}${suggested ? ", suggested" : ""}${done ? `, last done ${formatDateKey(done)}` : ""}`}
+          >
+            <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold", sel ? "bg-peach text-bg" : done ? "bg-good/20 text-good" : "bg-white/6 text-muted")}>
+              {day.kind === "rest" ? <BedDouble className="h-3.5 w-3.5" /> : done && !sel ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : day.order + 1}
+            </span>
+            <span className="w-full truncate text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
+            {suggested ? (
+              <span className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5" />Suggested</span>
+            ) : (
+              <span className="w-full truncate text-[9px] text-muted">{done ? formatDateKey(done, { day: "numeric", month: "short" }) : " "}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Today's session card (training page + Home): choose any day, start it, or log rest. */
 export function TodayCard({ className, compact }: { className?: string; compact?: boolean }) {
-  const { program, rotation } = useRotation();
+  const { program, rotation, today } = useRotation();
   const live = useLiveSession();
   const exMap = useExerciseMap();
   const now = useNow(1000, !!live);
+  const [picked, setPicked] = useSelectedDay();
+  const [restAsk, setRestAsk] = React.useState(false);
+
   if (program === undefined || (program && !rotation)) return <Skeleton className={cn("h-48", className)} />;
   if (!program || !rotation) {
     return (
@@ -64,92 +117,91 @@ export function TodayCard({ className, compact }: { className?: string; compact?
       </Card>
     );
   }
-  const { next, doneToday } = rotation;
+  const days = sortedDays(program);
+  const suggested = rotation.next;
+  const day = (picked && days.find((d) => d.id === picked)) || suggested;
+  const offSequence = !!day && !!suggested && day.id !== suggested.id;
+  const { doneToday, todaySession } = rotation;
+
+  if (live) {
+    return (
+      <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
+        <div className="bg-gradient-to-br from-rose/35 via-plum/25 to-transparent p-4 sm:p-5">
+          <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today</div>
+          <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{live.name}</h2>
+          <p className="mt-0.5 text-sm text-muted">{live.status === "interrupted" ? "Interrupted: resume or discard." : live.status === "paused" ? "Paused" : "In progress"}</p>
+        </div>
+        <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
+          <span className="tnum text-3xl font-bold">{formatDuration(activeElapsed(live, now))}</span>
+          <Link href="/training/workout" className={buttonClass("primary", "lg")}>
+            <Play className="h-5 w-5" /> Resume
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  const doRest = () => {
+    if (day) void logRestDay(program, day, today);
+  };
+
   return (
     <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
       <div className="bg-gradient-to-br from-rose/35 via-plum/25 to-transparent p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today</div>
-            {live ? (
-              <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{live.name}</h2>
-            ) : doneToday ? (
-              <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight"><CheckCircle2 className="h-6 w-6 text-good" /> Done</h2>
-            ) : (
-              <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{next?.name ?? "–"}</h2>
-            )}
-            <p className="mt-0.5 text-sm text-muted">
-              {live
-                ? live.status === "interrupted" ? "Interrupted: resume or discard." : live.status === "paused" ? "Paused" : "In progress"
-                : doneToday
-                  ? `Next: ${next?.name ?? "–"} tomorrow`
-                  : next?.kind === "rest" ? "Active rest day" : next?.focus}
-            </p>
+            <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{day?.name ?? "–"}</h2>
+            <p className="mt-0.5 text-sm text-muted">{day?.kind === "rest" ? "Active rest" : day?.focus}</p>
           </div>
           <WeekBadges rotation={rotation} program={program} />
         </div>
-      </div>
-      <div className="p-4 sm:p-5">
-        {live ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="tnum text-3xl font-bold">{formatDuration(activeElapsed(live, now))}</span>
-            <Link href="/training/workout" className={buttonClass("primary", "lg")}>
-              <Play className="h-5 w-5" /> Resume
-            </Link>
-          </div>
-        ) : (
-          <>
-            {next && !compact && <DayPreview day={next} limit={6} />}
-            {next && compact && next.kind === "lift" && (
-              <p className="truncate text-sm text-muted">
-                {next.exercises.length} exercises
-                {next.exercises.some((e) => e.role === "main") && ` · ${next.exercises.filter((e) => e.role === "main").map((e) => exName(exMap, e.exerciseId)).join(", ")}`}
-              </p>
-            )}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {!doneToday && next?.kind === "lift" && (
-                <Link href="/training/workout?start=program" className={buttonClass("primary", "lg", "flex-1")}>
-                  <Play className="h-5 w-5" /> Start {next.name}
-                </Link>
-              )}
-              {!doneToday && next?.kind === "rest" && (
-                <Link href="/training/workout" className={buttonClass("primary", "lg", "flex-1")}>
-                  <BedDouble className="h-5 w-5" /> Rest day
-                </Link>
-              )}
-              <Link href="/training/workout?start=empty" className={buttonClass("outline", "lg", doneToday ? "flex-1" : undefined)}>
-                Empty workout
-              </Link>
-            </div>
-          </>
+        {doneToday && todaySession && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-good">
+            <CheckCircle2 className="h-3.5 w-3.5" /> Already logged today: {days.find((d) => d.id === todaySession.programDayId)?.name ?? "a session"}
+          </p>
+        )}
+        {offSequence && suggested && (
+          <p className="mt-2 text-xs text-muted">
+            Up next in sequence: <span className="font-semibold text-ink">{suggested.name}</span>{" "}
+            <button onClick={() => setPicked(null)} className="font-semibold text-peach underline-offset-2 hover:underline">Back to suggested</button>
+          </p>
         )}
       </div>
-    </Card>
-  );
-}
-
-export function RotationStrip({ className }: { className?: string }) {
-  const { rotation } = useRotation();
-  if (!rotation) return <Skeleton className={cn("h-20", className)} />;
-  return (
-    <div className={cn("grid grid-cols-7 gap-1.5", className)} role="list" aria-label="Rotation">
-      {rotation.strip.map(({ day, state, dateKey }) => (
-        <div
-          key={day.id}
-          role="listitem"
-          aria-label={`${day.name}: ${state === "done" ? "done" : state === "next" ? (rotation.doneToday ? "next, tomorrow" : "next") : "upcoming"}`}
-          className={cn(
-            "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center",
-            state === "next" ? "border-peach/60 bg-peach/10" : state === "done" ? "border-good/25 bg-good/[0.06]" : "border-line/60 bg-bg/30",
+      <div className="space-y-4 p-4 sm:p-5">
+        <DayChooser program={program} rotation={rotation} selectedId={day?.id ?? null} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
+        {day && !compact && <DayPreview day={day} limit={6} />}
+        {day && compact && day.kind === "lift" && (
+          <p className="truncate text-sm text-muted">
+            {day.exercises.length} exercises
+            {day.exercises.some((e) => e.role === "main") && ` · ${day.exercises.filter((e) => e.role === "main").map((e) => exName(exMap, e.exerciseId)).join(", ")}`}
+          </p>
+        )}
+        <div className="grid gap-2 sm:flex">
+          {day?.kind === "lift" && (
+            <Link href={`/training/workout?start=program&day=${encodeURIComponent(day.id)}`} onClick={() => setPicked(null)} className={buttonClass("primary", "lg", "flex-1 whitespace-nowrap")}>
+              <Play className="h-5 w-5" /> Start {day.name}
+            </Link>
           )}
-        >
-          <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold", state === "done" ? "bg-good text-bg" : state === "next" ? "bg-peach text-bg" : "bg-white/6 text-muted")}>
-            {state === "done" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : day.kind === "rest" ? <BedDouble className="h-3.5 w-3.5" /> : day.order + 1}
-          </span>
-          <span className="w-full truncate text-[10px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
-          <span className="w-full truncate text-[9px] text-muted sm:text-[10px]">{dateKey ? formatDateKey(dateKey, { day: "numeric", month: "short" }) : state === "next" ? (rotation.doneToday ? "tmrw" : "next") : " "}</span>
+          {day?.kind === "rest" && (
+            <Button size="lg" className="flex-1" onClick={() => (doneToday ? setRestAsk(true) : doRest())}>
+              <BedDouble className="h-5 w-5" /> Log rest day
+            </Button>
+          )}
+          <Link href="/training/workout?start=empty" className={buttonClass("outline", "lg", "whitespace-nowrap")}>
+            <Plus className="h-5 w-5" /> Empty workout
+          </Link>
         </div>
-      ))}
-    </div>
+        <p className="text-xs text-muted">{ROTATION_NOTE}</p>
+      </div>
+      <Confirm
+        open={restAsk}
+        onOpenChange={setRestAsk}
+        title="You already logged a session today"
+        body="Log the rest day anyway? It counts as a session in the sequence."
+        confirmLabel="Log rest day"
+        onConfirm={doRest}
+      />
+    </Card>
   );
 }

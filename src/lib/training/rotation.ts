@@ -2,15 +2,16 @@ import { programWeek } from "@/lib/time";
 import type { DateKey, Program, ProgramDay, WorkoutSession } from "@/lib/types";
 
 /**
- * Sequence-based rotation (pure).
+ * Sequence-based SUGGESTION (pure). The user always decides which day to do; this only says
+ * which one is suggested.
  *
- *  - The next session is the day after the last completed/abandoned programme session in rotation
- *    order, regardless of the calendar weekday. Missing a calendar day never skips a session.
- *  - Never two programme sessions on one day: if a programme session (lift OR the rest day) was
- *    completed or abandoned today, today is "done" and the next day is shown for tomorrow.
- *  - The rest day is a normal step in the rotation. "Complete rest day" records a lightweight
- *    completed session (no exercises, programDayId = the rest day). It fills that calendar day.
- *  - Custom / empty workouts (programId null) are extras: they do not advance or block the rotation.
+ *  - The suggestion is the day after the last completed/abandoned programme session in rotation
+ *    order (whatever the user actually did last), regardless of the calendar weekday.
+ *  - `doneToday` reports a programme session (lift OR rest day) already finished today. The UI uses
+ *    it only for a gentle "You already trained today, start anyway?" confirm, never a block.
+ *  - The rest day is a normal step in the rotation. "Log rest day" (any time) records a lightweight
+ *    completed session (no exercises, programDayId = the rest day), so the suggestion moves on.
+ *  - Custom / empty workouts (programId null) are extras: they do not change the suggestion.
  *  - Programme week (1..weeks) is calendar-based from the programme start date, because the
  *    calibration week and deload week are defined on the calendar.
  */

@@ -17,19 +17,21 @@ import { formatDuration, formatTime } from "@/lib/time";
 import type { WorkoutSession } from "@/lib/types";
 import { activeElapsed, pause, resume } from "@/lib/training/clock";
 import {
-  abandonWorkout, addExerciseToSession, completeRestDay, deleteWorkout, exerciseLoadType, finishWorkout, restoreWorkout,
+  abandonWorkout, addExerciseToSession, deleteWorkout, exerciseLoadType, finishWorkout, restoreWorkout,
   startEmptyWorkout, startProgramWorkout, type FinishResult,
 } from "@/lib/training/ops";
 import { volumeOf } from "@/lib/training/stats";
 import { ExercisePicker } from "@/features/exercises/exercise-picker";
-import { DraftText } from "./draft-input";
+import { DraftLine, DraftText } from "./draft-input";
 import { ExerciseCard } from "./exercise-card";
 import { FinishSummary } from "./finish-summary";
 import { fmtVolume, useExerciseMap, useLiveSession, useNow, useRotation, useSessionLifecycle, useTz, useUnit } from "./hooks";
 import { flushAll } from "./persist";
 import { RestTimerDock } from "./rest-timer";
 import { SafetyCareNote, SafetySheet, StopForSafetySheet } from "./safety";
-import { DayPreview, WeekBadges } from "./today-card";
+import { DayChooser, DayPreview, ROTATION_NOTE, WeekBadges } from "./today-card";
+import { logRestDay, useSelectedDay } from "./selection";
+import { sortedDays } from "@/lib/training/rotation";
 
 /**
  * /training/workout. Shows, in order of priority:
@@ -37,8 +39,7 @@ import { DayPreview, WeekBadges } from "./today-card";
  *  2. the safety-stop screen (right after Stop for safety),
  *  3. the recovery screen for an interrupted session,
  *  4. the live logger,
- *  5. the start panel (today's programme day, rest day, or an empty workout).
- * ?start=program | ?start=empty opens the safety check straight away.
+ *  5. the start panel (any programme day, the rest day, or an empty workout).
  */
 export function WorkoutScreen() {
   const live = useLiveSession();
@@ -79,36 +80,77 @@ function LoggerSkeleton() {
 
 // ------------------------------------------------------------------ start panel
 
+type StartAction = { kind: "program"; dayId: string } | { kind: "empty" };
+
+/**
+ * Start panel: the user decides. Any programme day can be started (the sequence pick is only marked
+ * "Suggested"), the rest day can be logged any time, and an empty custom workout is always available.
+ * Training twice in one day only asks for confirmation.
+ * URL: ?start=program&day=<dayId> | ?start=empty opens the flow straight away.
+ */
 function StartPanel() {
   const router = useRouter();
   const params = useSearchParams();
   const { program, rotation, today } = useRotation();
-  const [safety, setSafety] = React.useState<null | "program" | "empty">(null);
+  const [picked, setPicked] = useSelectedDay();
+  const [pending, setPending] = React.useState<StartAction | null>(null);
+  const [alreadyAsk, setAlreadyAsk] = React.useState(false);
+  const [safety, setSafety] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const [restConfirm, setRestConfirm] = React.useState(false);
-  // ?start=program|empty (from the Today card): open the safety check once the rotation is known.
+
+  const request = (a: StartAction) => {
+    setPending(a);
+    if (rotation?.doneToday) setAlreadyAsk(true);
+    else setSafety(true);
+  };
+
+  // Handle ?start= once the rotation is known (state set during render, not in an effect).
   const startParam = params.get("start");
-  const [handledStart, setHandledStart] = React.useState(false);
-  if (!handledStart && rotation && (startParam === "program" || startParam === "empty")) {
-    setHandledStart(true);
-    if (startParam === "empty" || (!rotation.doneToday && rotation.next?.kind === "lift")) setSafety(startParam);
+  const dayParam = params.get("day");
+  const [handledStart, setHandledStart] = React.useState<null | { pick: string | null }>(null);
+  if (!handledStart && program !== undefined && (rotation || program === null) && (startParam === "program" || startParam === "empty")) {
+    let pick: string | null = null;
+    if (startParam === "empty") request({ kind: "empty" });
+    else if (program && rotation) {
+      const d = program.days.find((x) => x.id === dayParam) ?? rotation.next;
+      if (d) {
+        pick = d.id === rotation.next?.id ? null : d.id;
+        if (d.kind === "lift") request({ kind: "program", dayId: d.id });
+      }
+    }
+    setHandledStart({ pick });
   }
   React.useEffect(() => {
-    if (handledStart) router.replace("/training/workout");
-  }, [handledStart, router]);
+    if (!handledStart) return;
+    setPicked(handledStart.pick); // external store: synced after render
+    router.replace("/training/workout");
+  }, [handledStart, router, setPicked]);
 
   if (program === undefined || (program && !rotation)) return <LoggerSkeleton />;
 
-  const next = rotation?.next ?? null;
+  const days = program ? sortedDays(program) : [];
+  const suggested = rotation?.next ?? null;
+  const day = (picked && days.find((d) => d.id === picked)) || suggested;
+
   const start = async () => {
+    if (!pending) return;
     setBusy(true);
     try {
-      if (safety === "program" && program && next) await startProgramWorkout(program, next, today);
+      const d = pending.kind === "program" ? days.find((x) => x.id === pending.dayId) : null;
+      if (program && d) await startProgramWorkout(program, d, today);
       else await startEmptyWorkout(today);
-      setSafety(null);
+      setPicked(null);
+      setSafety(false);
+      setPending(null);
     } finally {
       setBusy(false);
     }
+  };
+
+  const logRest = async () => {
+    if (!program || !day) return;
+    await logRestDay(program, day, today);
+    router.push("/training");
   };
 
   return (
@@ -120,61 +162,58 @@ function StartPanel() {
         <h1 className="text-xl font-bold tracking-tight">Start a workout</h1>
       </div>
 
-      {program && rotation && next ? (
+      {program && rotation && day ? (
         <Card className="overflow-hidden p-0 sm:p-0">
           <div className="bg-gradient-to-br from-rose/35 via-plum/30 to-transparent p-4 sm:p-5">
             <WeekBadges rotation={rotation} program={program} />
-            {rotation.doneToday ? (
-              <>
-                <div className="mt-3 flex items-center gap-2 text-good">
-                  <CheckCircle2 className="h-5 w-5" />
-                  <span className="font-semibold">Today&apos;s session is done{rotation.todaySession ? ` (${rotation.todaySession.status === "abandoned" ? "ended early" : "logged"})` : ""}.</span>
-                </div>
-                <p className="mt-1 text-sm text-muted">One programme session per day. Next up tomorrow: <span className="font-semibold text-ink">{next.name}</span>.</p>
-              </>
-            ) : (
-              <>
-                <h2 className="mt-3 text-2xl font-bold tracking-tight">{next.name}</h2>
-                <p className="text-sm text-muted">{next.focus}{next.kind === "lift" ? ` · ${next.exercises.length} exercises` : ""}</p>
-              </>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight">{day.name}</h2>
+            <p className="text-sm text-muted">{day.kind === "rest" ? "Active rest" : `${day.focus} · ${day.exercises.length} exercises`}</p>
+            {rotation.doneToday && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-good">
+                <CheckCircle2 className="h-3.5 w-3.5" /> You already logged a session today.
+              </p>
+            )}
+            {suggested && day.id !== suggested.id && (
+              <p className="mt-2 text-xs text-muted">
+                Up next in sequence: <span className="font-semibold text-ink">{suggested.name}</span>{" "}
+                <button onClick={() => setPicked(null)} className="font-semibold text-peach underline-offset-2 hover:underline">Back to suggested</button>
+              </p>
             )}
           </div>
-          <div className="p-4 sm:p-5">
-            <DayPreview day={next} />
-            {!rotation.doneToday && (
-              next.kind === "rest" ? (
-                <Button size="xl" className="mt-4 w-full" onClick={() => setRestConfirm(true)}>
-                  <BedDouble className="h-5 w-5" /> Complete rest day
-                </Button>
-              ) : (
-                <Button size="xl" className="mt-4 w-full" onClick={() => setSafety("program")}>
-                  <Play className="h-5 w-5" /> Start {next.name}
-                </Button>
-              )
+          <div className="space-y-4 p-4 sm:p-5">
+            <DayChooser program={program} rotation={rotation} selectedId={day.id} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
+            <DayPreview day={day} />
+            {day.kind === "rest" ? (
+              <Button size="xl" className="w-full" onClick={() => { setPending(null); if (rotation.doneToday) setAlreadyAsk(true); else void logRest(); }}>
+                <BedDouble className="h-5 w-5" /> Log rest day
+              </Button>
+            ) : (
+              <Button size="xl" className="w-full" onClick={() => request({ kind: "program", dayId: day.id })}>
+                <Play className="h-5 w-5" /> Start {day.name}
+              </Button>
             )}
+            <p className="text-xs text-muted">{ROTATION_NOTE}</p>
           </div>
         </Card>
       ) : (
         <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="No programme" body="There is no active programme. You can still log a custom workout." />
       )}
 
-      <Button variant="outline" size="lg" className="w-full" onClick={() => setSafety("empty")}>
+      <Button variant="outline" size="lg" className="w-full" onClick={() => request({ kind: "empty" })}>
         <Plus className="h-5 w-5" /> Empty workout
       </Button>
-      <p className="text-center text-xs text-muted">An empty workout is logged as an extra. It does not move the programme rotation.</p>
+      <p className="text-center text-xs text-muted">A blank custom session: name it and add any exercises. It does not change the suggested sequence.</p>
 
-      <SafetySheet open={safety !== null} onOpenChange={(v) => !v && setSafety(null)} onAcknowledge={start} busy={busy} />
+      <SafetySheet open={safety} onOpenChange={(v) => { setSafety(v); if (!v && !busy) setPending(null); }} onAcknowledge={start} busy={busy} />
       <Confirm
-        open={restConfirm}
-        onOpenChange={setRestConfirm}
-        title="Complete the rest day?"
-        body={next?.notes || "Logs today as your active rest day and moves the rotation on."}
-        confirmLabel="Complete rest day"
-        onConfirm={async () => {
-          if (!program || !next) return;
-          await completeRestDay(program, next, today);
-          toast.success("Rest day logged", { body: "Recovery counts. See you next session." });
-          router.push("/training");
+        open={alreadyAsk}
+        onOpenChange={setAlreadyAsk}
+        title="You already trained today"
+        body={pending ? "Start another session anyway?" : "Log the rest day anyway?"}
+        confirmLabel={pending ? "Start anyway" : "Log rest day"}
+        onConfirm={() => {
+          if (pending) setSafety(true);
+          else void logRest();
         }}
       />
     </div>
@@ -316,7 +355,18 @@ function Logger({ session, onFinish, onSafetyStop }: { session: WorkoutSession; 
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-bold text-ink">{session.name}</div>
+            {session.programId === null ? (
+              <DraftLine
+                value={session.name}
+                saveKey={`session-name:${session.id}`}
+                onCommit={(v) => repo.update("sessions", session.id, { name: v.trim() || "Custom workout" })}
+                className="-ml-1 h-7 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-sm font-bold text-ink outline-none hover:border-line focus:border-peach/70"
+                aria-label="Workout name"
+                placeholder="Custom workout"
+              />
+            ) : (
+              <div className="truncate text-sm font-bold text-ink">{session.name}</div>
+            )}
             <div className="flex items-center gap-1.5 text-[11px] text-muted">
               {session.programWeek ? <span>Week {session.programWeek}</span> : <span>Custom</span>}
               {session.isCalibration && <Badge tone="info">Calibration</Badge>}

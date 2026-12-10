@@ -13,7 +13,7 @@ import { StrengthHighlightsCard, TrainingWarningsCard, WeeklyConsistencyCard } f
 import { useFatigueReport, usePendingRecommendations, useRotation } from "./hooks";
 import { RecommendationCard } from "./recommendation-card";
 import { StatusBadge } from "./status-badge";
-import { RotationStrip, TodayCard } from "./today-card";
+import { TodayCard } from "./today-card";
 
 export function TrainingOverview() {
   const { program } = useRotation();
@@ -42,13 +42,6 @@ export function TrainingOverview() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <TodayCard />
-          {program && (
-            <Card>
-              <CardTitle>Rotation</CardTitle>
-              <RotationStrip />
-              <p className="mt-3 text-xs text-muted">Sequence-based: a missed day is never skipped, the next session is always the next in order. One session per day.</p>
-            </Card>
-          )}
           <Card>
             <CardTitle action={recs && recs.length > 0 ? <Link href="/training/program#recommendations" className="text-xs font-semibold text-peach hover:underline">Programme</Link> : undefined}>
               Recommendations

@@ -37,6 +37,12 @@ describe("sequence-based rotation", () => {
     expect(r.next?.name).toBe("Legs A");
   });
 
+  it("a day picked out of order: the suggestion follows what was actually done last", () => {
+    // Suggested was Pull 1, but the user chose Legs B.
+    const r = rotationState(program, [sess(0, "2026-12-02"), sess(5, "2026-12-03")], "2026-12-04");
+    expect(r.next?.name).toBe("Active rest");
+  });
+
   it("abandoned sessions advance the rotation too", () => {
     const r = rotationState(program, [sess(0, "2026-12-02", "abandoned")], "2026-12-03");
     expect(r.next?.name).toBe("Pull 1");
