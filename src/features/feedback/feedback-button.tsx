@@ -6,7 +6,7 @@ import { Button, Segmented, Sheet, Textarea, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { FEEDBACK_MAX_CHARS } from "@/lib/admin/types";
 import type { SignedIn } from "./use-signed-in-user";
-import { KEYS, isStandalone, readLocal, writeLocal } from "./storage";
+import { KEYS, feedbackCooldownLeft, isStandalone, readLocal, writeLocal } from "./storage";
 
 type Kind = "bug" | "idea";
 
@@ -64,6 +64,11 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
 
   const send = async () => {
     if (!canSend) return;
+    const wait = feedbackCooldownLeft();
+    if (wait > 0) {
+      toast.info("Just a moment", { body: `You can send again in ${Math.ceil(wait / 1000)} s. Your draft is kept.` });
+      return;
+    }
     setSending(true);
     try {
       const message = kind === "bug" ? `[bug] ${trimmed}` : `[idea] ${trimmed}`;
@@ -72,7 +77,11 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
         route: pathname,
         device_info: deviceInfo(),
       });
-      if (error) throw new Error(error.message);
+      if (error) {
+        if (/rate_limited|too many/i.test(error.message)) throw new Error("Daily feedback limit reached. Please try again tomorrow.");
+        throw new Error(error.message);
+      }
+      writeLocal(KEYS.feedbackSentAt, String(Date.now()));
       edit("");
       setOpen(false);
       toast.success("Thanks, it's sent");

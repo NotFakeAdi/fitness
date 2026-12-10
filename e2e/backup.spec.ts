@@ -32,9 +32,9 @@ test("export a backup (and a CSV) that the app's own validator accepts", async (
   expect(backup.version).toBe(1);
   expect(parsed.ignoredTables).toEqual([]);
 
-  // The seed and the records logged above are in it.
+  // The seed and the records logged above are in it. A fresh device has no programme (blank start).
   expect(backup.tables.exercises?.length ?? 0).toBeGreaterThan(0);
-  expect(backup.tables.programs?.length ?? 0).toBeGreaterThan(0);
+  expect(backup.tables.programs?.length ?? 0).toBe(0);
   const saved = backup.tables.foods?.find((f) => f.name === food.name);
   expect(saved, "custom food in backup").toBeTruthy();
   const entry = backup.tables.foodEntries?.find((e) => e.foodId === saved!.id);

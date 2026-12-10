@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { Button, Field, Input, Sheet, toast } from "@/components/ui";
 import { getDb } from "@/lib/db";
+import { clearOfflineCaches } from "@/lib/pwa/clear-caches";
 import { deleteMyAccount } from "@/lib/supabase/account-actions";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -69,6 +70,7 @@ function DeleteAccountButton({ email }: { email: string | null }) {
       // The server user is gone: drop the session locally only.
       await getBrowserSupabase()?.auth.signOut({ scope: "local" }).catch(() => {});
       await getDb().delete().catch(() => {});
+      await clearOfflineCaches();
       try {
         localStorage.clear();
         sessionStorage.clear();

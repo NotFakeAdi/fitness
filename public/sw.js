@@ -7,13 +7,17 @@
  * - /_next/static, icons, images (incl. /_next/image and the free-exercise-db
  *   images on raw.githubusercontent.com): stale-while-revalidate.
  * - Everything else (Supabase API, RSC payloads, POSTs) goes straight to the network.
+ * - Never cached (privacy on shared devices): /admin, /auth/*, /login,
+ *   /reset-password, /api/* and any response marked Cache-Control: no-store.
+ *   Signing out also deletes every dusk-* cache (src/lib/pwa/clear-caches.ts).
  *
  * Bump VERSION to drop old caches. A new worker waits until the page asks it to
  * take over ("Update available — Reload"), then claims open clients.
  * Registered with ?dev=1 in development (opt-in): /_next is never touched then,
  * so HMR keeps working.
  */
-const VERSION = "v3";
+// v4: stop caching per-user pages (/admin, auth pages); drops v3 caches that may hold them.
+const VERSION = "v4";
 const APP_HOME = "/dashboard";
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const SHELL = `dusk-shell-${VERSION}`;
@@ -26,6 +30,9 @@ const MAX_IMAGES = 400;
 const MAX_PAGES = 60;
 const NAV_TIMEOUT_MS = 4000;
 const EXERCISE_IMAGES = /^https:\/\/raw\.githubusercontent\.com\/yuhonas\/free-exercise-db\//;
+/** Same-origin paths whose pages hold per-user data or auth state: network only, never stored. */
+const NO_CACHE_PATHS = /^\/(?:admin|auth|api|login|reset-password)(?:\/|$)/;
+const isNoStore = (res) => /no-store/i.test(res.headers.get("Cache-Control") || "");
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -76,7 +83,7 @@ async function handleNavigation(event) {
   const network = (async () => {
     const preload = await event.preloadResponse;
     const res = preload || (await fetch(req));
-    if (res && res.ok && res.type === "basic" && !res.redirected) {
+    if (res && res.ok && res.type === "basic" && !res.redirected && !isNoStore(res)) {
       const copy = res.clone();
       event.waitUntil(
         (async () => {
@@ -143,6 +150,11 @@ self.addEventListener("fetch", (event) => {
     if (DEV && p.startsWith("/_next/")) return;
     if (req.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) return;
 
+    if (NO_CACHE_PATHS.test(p)) {
+      // Straight to the network, never cached (use the preload so it is not wasted).
+      if (req.mode === "navigate") event.respondWith((async () => (await event.preloadResponse) || fetch(req))());
+      return;
+    }
     if (req.mode === "navigate") {
       event.respondWith(handleNavigation(event));
       return;

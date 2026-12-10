@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowDown, ArrowUp, ChevronDown, ListChecks, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BedDouble, ChevronDown, LayoutGrid, ListChecks, MoreVertical, Plus, Trash2 } from "lucide-react";
 import {
   Badge, Button, Card, CardTitle, EmptyState, Field, Menu, NativeSelect, PageHeader, Segmented, Skeleton, Switch, inputClass, toast,
 } from "@/components/ui";
@@ -17,7 +17,8 @@ import { ExercisePicker } from "@/features/exercises/exercise-picker";
 import { DraftLine, DraftNumber, DraftText } from "./draft-input";
 import { exName, fmtLoad, fmtRange, loadSuffix, useActiveProgram, useExerciseMap, usePendingRecommendations, useTz, useUnit } from "./hooks";
 import { RecommendationCard } from "./recommendation-card";
-import { hasStarterProgramme, setStarterProgrammeActive } from "@/features/onboarding/programme-choice";
+import { blankDay } from "@/lib/programs/templates";
+import { NoProgrammeState, SplitPickerSheet } from "./split-picker";
 
 /** Patch one programme exercise (read-modify-write from the database, serialized). */
 function updatePe(programId: string, peId: string, patch: Partial<ProgramExercise>) {
@@ -41,46 +42,70 @@ function updateDay(programId: string, dayId: string, patch: Partial<ProgramDay>)
   });
 }
 
-/** No active programme: offer to switch the starter programme back on when it is on this device. */
-function NoProgramme() {
-  const starter = useLiveQuery(() => hasStarterProgramme(), []);
-  const [busy, setBusy] = React.useState(false);
-  return (
-    <EmptyState
-      title="No programme"
-      body={starter ? "You started from a blank slate. Log custom workouts, or switch the starter programme back on." : "There is no programme on this device."}
-      action={starter ? (
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await setStarterProgrammeActive(true);
-              toast.success("Starter programme is on");
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Use the starter programme
-        </Button>
-      ) : undefined}
-    />
-  );
+/** Renumber `order` after the day list changed (the rotation follows `order`). */
+function renumber(days: ProgramDay[]): ProgramDay[] {
+  return days.map((d, i) => ({ ...d, order: i }));
+}
+
+function addDay(programId: string, kind: "lift" | "rest") {
+  return mutateProgram(programId, (p) => {
+    const sorted = [...p.days].sort((a, b) => a.order - b.order);
+    return { days: [...sorted, blankDay(kind, sorted.length, uuid)] };
+  });
+}
+
+function moveDay(programId: string, dayId: string, dir: -1 | 1) {
+  return mutateProgram(programId, (p) => {
+    const sorted = [...p.days].sort((a, b) => a.order - b.order);
+    const i = sorted.findIndex((d) => d.id === dayId);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= sorted.length) return;
+    [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+    return { days: renumber(sorted) };
+  });
+}
+
+async function removeDay(programId: string, day: ProgramDay) {
+  await mutateProgram(programId, (p) => ({ days: renumber([...p.days].sort((a, b) => a.order - b.order).filter((d) => d.id !== day.id)) }));
+  toast.info(`${day.name} removed`, {
+    action: {
+      label: "Undo",
+      onClick: () =>
+        void mutateProgram(programId, (p) => {
+          if (p.days.some((d) => d.id === day.id)) return;
+          const sorted = [...p.days].sort((a, b) => a.order - b.order);
+          sorted.splice(Math.min(day.order, sorted.length), 0, day);
+          return { days: renumber(sorted) };
+        }),
+    },
+  });
 }
 
 export function ProgramEditor() {
   const program = useActiveProgram();
   const recs = usePendingRecommendations();
   const unit = useUnit();
+  const [picker, setPicker] = React.useState(false);
 
   if (program === undefined) return <Skeleton className="h-96" />;
-  if (program === null) return <NoProgramme />;
+  if (program === null) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Programme" />
+        <NoProgrammeState />
+      </div>
+    );
+  }
   const days = [...program.days].sort((a, b) => a.order - b.order);
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Programme" subtitle={`${program.source}. Changes save as you type.`} />
+      <PageHeader
+        title="Programme"
+        subtitle={`${program.source}. Changes save as you type.`}
+        actions={<Button variant="secondary" onClick={() => setPicker(true)}><LayoutGrid className="h-4 w-4" /> Change split</Button>}
+      />
+      <SplitPickerSheet open={picker} onOpenChange={setPicker} />
 
       <Card>
         <CardTitle>Block</CardTitle>
@@ -136,7 +161,14 @@ export function ProgramEditor() {
       </Card>
 
       <div className="space-y-4">
-        {days.map((d) => <DayEditor key={d.id} program={program} day={d} unit={unit} />)}
+        {days.length === 0 && <EmptyState title="No days yet" body="Add a training day, then add exercises to it." />}
+        {days.map((d, i) => (
+          <DayEditor key={d.id} program={program} day={d} unit={unit} first={i === 0} last={i === days.length - 1} defaultOpen={d.kind === "lift" && d.exercises.length === 0} />
+        ))}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="outline" onClick={() => void addDay(program.id, "lift")}><Plus className="h-4 w-4" /> Add training day</Button>
+          <Button variant="ghost" onClick={() => void addDay(program.id, "rest")}><BedDouble className="h-4 w-4" /> Add rest day</Button>
+        </div>
       </div>
 
       <Card>
@@ -186,8 +218,10 @@ function Changelog({ program }: { program: Program }) {
   );
 }
 
-function DayEditor({ program, day, unit }: { program: Program; day: ProgramDay; unit: WeightUnit }) {
-  const [open, setOpen] = React.useState(false);
+function DayEditor({ program, day, unit, first, last, defaultOpen }: {
+  program: Program; day: ProgramDay; unit: WeightUnit; first: boolean; last: boolean; defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = React.useState(!!defaultOpen);
   const [picker, setPicker] = React.useState(false);
 
   const addExercise = async (exerciseId: string) => {
@@ -241,17 +275,28 @@ function DayEditor({ program, day, unit }: { program: Program; day: ProgramDay; 
 
   return (
     <Card>
-      <button className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <span className="tnum grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-sm font-bold text-peach">{day.order + 1}</span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-lg font-bold">{day.name}</span>
-            {day.kind === "rest" && <Badge tone="info">Rest</Badge>}
+      <div className="flex items-center gap-1">
+        <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <span className="tnum grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-sm font-bold text-peach">{day.order + 1}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-lg font-bold">{day.name}</span>
+              {day.kind === "rest" && <Badge tone="info">Rest</Badge>}
+            </div>
+            <div className="text-sm text-muted">{[day.focus, day.kind === "lift" ? `${day.exercises.length} exercises` : ""].filter(Boolean).join(" · ")}</div>
           </div>
-          <div className="text-sm text-muted">{day.focus}{day.kind === "lift" ? ` · ${day.exercises.length} exercises` : ""}</div>
-        </div>
-        <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")} />
-      </button>
+          <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")} />
+        </button>
+        <Menu
+          trigger={<button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label={`${day.name} day options`}><MoreVertical className="h-4 w-4" /></button>}
+          items={[
+            { label: "Move day up", icon: <ArrowUp className="h-4 w-4" />, disabled: first, onSelect: () => void moveDay(program.id, day.id, -1) },
+            { label: "Move day down", icon: <ArrowDown className="h-4 w-4" />, disabled: last, onSelect: () => void moveDay(program.id, day.id, 1) },
+            "separator",
+            { label: "Remove day", icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void removeDay(program.id, day) },
+          ]}
+        />
+      </div>
 
       {open && (
         <div className="mt-4 space-y-4">

@@ -6,6 +6,7 @@ import { Button, Card, Input, Label, Segmented, buttonClass } from "@/components
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { sendPasswordReset, signInWithPassword, signUpWithPassword } from "@/lib/supabase/auth-actions";
+import { safeNextPath } from "@/lib/supabase/safe-next";
 import { PasswordInput } from "./password-input";
 
 export type LoginError = "revoked" | "signups_paused" | "auth_failed";
@@ -29,11 +30,8 @@ type Mode = "signin" | "signup" | "reset";
 
 const MIN_PASSWORD = 8;
 
-/** Only same-origin relative paths are passed on. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/dashboard";
-  return raw;
-}
+/** Only same-origin relative paths are passed on (see safe-next.ts). */
+const safeNext = safeNextPath;
 
 function GoogleMark() {
   return (

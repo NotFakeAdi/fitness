@@ -28,7 +28,9 @@ The sync indicator (sidebar / top bar) always shows which case you are in.
 Either:
 
 - **SQL editor (easiest):** Dashboard → SQL Editor → New query → paste the whole
-  of `supabase/migrations/0001_init.sql` → Run.
+  of `supabase/migrations/0001_init.sql` → Run. Then do the same, in order, for
+  `0002_auth_admin.sql`, `0003_service_role_grants.sql` and `0004_security.sql`
+  (abuse limits on the log tables; see [SECURITY.md](../SECURITY.md)).
 - **CLI:** install the Supabase CLI, then from the repo root:
 
   ```sh

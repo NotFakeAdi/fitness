@@ -1,18 +1,19 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { BedDouble, Check, CheckCircle2, Dumbbell, Play, Plus, Sparkles } from "lucide-react";
+import { BedDouble, Check, CheckCircle2, Play, Plus, Sparkles } from "lucide-react";
 import { MuscleMap } from "@/features/exercises/muscle-map";
 import { ExerciseThumb } from "@/features/exercises/exercise-media";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/lib/db";
-import { Badge, Button, Card, CardTitle, Confirm, EmptyState, Skeleton, buttonClass } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, Confirm, Skeleton, buttonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDateKey, formatDuration } from "@/lib/time";
 import type { Program, ProgramDay } from "@/lib/types";
 import { activeElapsed } from "@/lib/training/clock";
 import { sortedDays, type RotationState } from "@/lib/training/rotation";
 import { exName, fmtRange, useExerciseMap, useLiveSession, useNow, useRotation } from "./hooks";
+import { NoProgrammeState } from "./split-picker";
 import { logRestDay, useSelectedDay } from "./selection";
 
 export const ROTATION_NOTE = "Pick any session. Suggested follows the last session you did.";
@@ -37,6 +38,13 @@ export function WeekBadges({ rotation, program }: { rotation: RotationState; pro
 export function DayPreview({ day, limit }: { day: ProgramDay; limit?: number }) {
   const exMap = useExerciseMap();
   if (day.kind === "rest") return <p className="text-sm text-muted">{day.notes || "No lifting today."}</p>;
+  if (day.exercises.length === 0) {
+    return (
+      <p className="text-sm text-muted">
+        No exercises on this day yet. <Link href="/training/program" className="font-semibold text-peach hover:underline">Add them on the Programme page</Link>.
+      </p>
+    );
+  }
   const list = limit ? day.exercises.slice(0, limit) : day.exercises;
   return (
     <ul className="space-y-2">
@@ -141,7 +149,10 @@ export function TodayCard({ className, compact }: { className?: string; compact?
     return (
       <Card className={className}>
         <CardTitle>Today</CardTitle>
-        <EmptyState icon={<Dumbbell className="h-7 w-7" />} title="No programme" body="Log a custom workout any time." action={<Link href="/training/workout?start=empty" className={buttonClass("primary")}>Empty workout</Link>} />
+        <NoProgrammeState compact={compact} />
+        <Link href="/training/workout?start=empty" className={buttonClass("ghost", "md", "mt-3 w-full")}>
+          <Plus className="h-4 w-4" /> Empty workout
+        </Link>
       </Card>
     );
   }

@@ -2,14 +2,16 @@
 import { getDb } from "./db";
 import { create, nowIso } from "./repo";
 import { defaultSettings } from "./settings";
-import { buildSeedProgram, PROGRAM_ID } from "./seed/program";
 import { SEED_EXERCISE_COUNT, SEED_EXERCISES_META_KEY, SEED_EXERCISES_VERSION } from "./seed/exercises-version";
 
 /**
  * First-run setup. Idempotent: safe to call on every app start.
- * Seeds only reference data (settings defaults, the exercise library, the
- * user's real programme). It never seeds workouts, food, bodyweight or any
- * other personal records.
+ * Seeds only reference data (settings defaults and the exercise library).
+ * New installs start with no programme: the user picks a ready-made split or
+ * builds their own (lib/programs). A device that already holds a programme
+ * (including the original owner's seeded one, PROGRAM_ID in seed/program.ts)
+ * keeps it untouched. It never seeds workouts, food, bodyweight or any other
+ * personal records.
  */
 let inflight: Promise<void> | null = null;
 
@@ -19,7 +21,8 @@ export function bootstrap(): Promise<void> {
   return inflight;
 }
 
-async function run() {
+/** One bootstrap pass without the single-flight cache (exported for tests). */
+export async function run() {
   const db = getDb();
   const done = await db.meta.get("bootstrap:v1");
   if (!done) {
@@ -27,10 +30,6 @@ async function run() {
     if (!(await db.settings.get("settings"))) {
       const s = defaultSettings(t);
       await create("settings", { ...s });
-    }
-    if (!(await db.programs.get(PROGRAM_ID))) {
-      const p = buildSeedProgram(t);
-      await create("programs", p);
     }
     await db.meta.put({ key: "bootstrap:v1", value: t });
   }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CloudOff, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { Badge, Button, Card, CardTitle, Sheet, buttonClass, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { clearOfflineCaches } from "@/lib/pwa/clear-caches";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT_TZ, formatDateTime } from "@/lib/time";
 import {
@@ -139,6 +140,8 @@ function SignOutButton({ s }: { s: SyncStatus }) {
     setBusy(true);
     try {
       await signOut({ removeLocalData: remove, includePhotos: remove && includePhotos });
+      // Offline page copies from this session must not be shown to the next person.
+      await clearOfflineCaches();
       setOpen(false);
       if (isSyncConfigured()) {
         // Accounts are required when Supabase is set up: back to sign-in. A full

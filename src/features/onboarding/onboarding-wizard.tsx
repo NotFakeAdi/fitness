@@ -2,14 +2,17 @@
 import * as React from "react";
 import { Dialog } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, Dumbbell, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Button, Field, NumberInput, Segmented, Switch, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getSettings, updateSettings, useSettings } from "@/lib/settings";
 import { usesInhaler } from "@/lib/settings-health";
+import { todayKey } from "@/lib/time";
 import type { NutritionTargets, Settings, WeightUnit } from "@/lib/types";
 import { useSignedInUser, type SignedIn } from "@/features/feedback/use-signed-in-user";
-import { applyProgrammeChoice, type ProgrammeChoice } from "./programme-choice";
+import { SplitChooser } from "@/features/training/split-picker";
+import { templatesForDays } from "@/lib/programs/templates";
+import { DECIDE_LATER, applyProgrammeChoice, type ProgrammeChoice } from "./programme-choice";
 
 type Targets = Pick<NutritionTargets, "calories" | "protein" | "carbs" | "fat">;
 
@@ -17,6 +20,9 @@ interface Answers {
   weightUnit: WeightUnit;
   usesInhaler: boolean;
   targets: Targets;
+  /** Days a week picked in the programme step (only filters the list of splits). */
+  days: number | null;
+  /** Default "later": skipping or finishing without a pick leaves the account with no programme. */
   programme: ProgrammeChoice;
 }
 
@@ -80,7 +86,8 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
       carbs: settings.nutritionTargets.carbs,
       fat: settings.nutritionTargets.fat,
     },
-    programme: "starter",
+    days: null,
+    programme: DECIDE_LATER,
   }));
 
   const go = (to: number) => {
@@ -112,10 +119,9 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
         profile: { ...current.profile, usesInhaler: a.usesInhaler },
         nutritionTargets: { ...current.nutritionTargets, ...a.targets },
       });
-      const programmeOk = await applyProgrammeChoice(a.programme);
-      if (!programmeOk && a.programme === "starter") toast.info("The starter programme isn't on this device yet");
+      const created = await applyProgrammeChoice(a.programme, todayKey(current.timezone));
       await finishOnServer();
-      toast.success("You're set up");
+      toast.success("You're set up", created ? { body: `${created} is your programme.` } : undefined);
     } catch (e) {
       toast.error("Could not save", { body: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -266,54 +272,25 @@ function TargetsStep({ a, setA }: StepProps) {
   );
 }
 
-const PROGRAMMES: { value: ProgrammeChoice; title: string; body: string; icon: typeof Dumbbell }[] = [
-  {
-    value: "starter",
-    title: "PPL Powerbuilding starter",
-    body: "A ready-made push, pull, legs week for strength and size. Edit any day or exercise later.",
-    icon: Dumbbell,
-  },
-  {
-    value: "blank",
-    title: "Blank slate",
-    body: "No programme. Log custom workouts your way. You can switch the starter on later from the Programme page.",
-    icon: Sparkles,
-  },
-];
-
 function ProgrammeStep({ a, setA }: StepProps) {
+  const selected = a.programme.kind === "template" ? a.programme.templateId : null;
   return (
     <>
-      <StepTitle title="Where do you want to start?" body="Pick a starting point for your training. Nothing is deleted either way." />
-      <div role="radiogroup" aria-label="Starting programme" className="space-y-3">
-        {PROGRAMMES.map((p) => {
-          const on = a.programme === p.value;
-          return (
-            <button
-              key={p.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setA((x) => ({ ...x, programme: p.value }))}
-              className={cn(
-                "flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-colors",
-                on ? "border-peach/70 bg-peach/10" : "border-line/70 bg-surface/70 hover:border-muted",
-              )}
-            >
-              <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", on ? "bg-peach text-bg" : "bg-elevated text-muted")}>
-                <p.icon className="h-5 w-5" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">{p.title}</span>
-                <span className="mt-0.5 block text-sm leading-relaxed text-muted">{p.body}</span>
-              </span>
-              <span aria-hidden className={cn("mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border", on ? "border-peach bg-peach text-bg" : "border-line")}>
-                {on && <Check className="h-3.5 w-3.5" />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <StepTitle title="Pick a training split" body="Choose how many days a week you want to train, then a split. Or start blank and build your own later." />
+      <SplitChooser
+        laterOption
+        days={a.days}
+        onDays={(d) =>
+          setA((x) => ({
+            ...x,
+            days: d,
+            // Keep the pick only if it also fits the new number of days.
+            programme: x.programme.kind === "template" && templatesForDays(d).some((t) => t.id === (x.programme as { templateId: string }).templateId) ? x.programme : DECIDE_LATER,
+          }))
+        }
+        selected={selected}
+        onSelect={(id) => setA((x) => ({ ...x, programme: id ? { kind: "template", templateId: id } : DECIDE_LATER }))}
+      />
     </>
   );
 }

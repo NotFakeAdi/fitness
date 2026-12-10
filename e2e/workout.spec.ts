@@ -5,16 +5,29 @@ test.beforeEach(async ({ page }) => {
   await blockExternal(page);
 });
 
-test("start a workout, log sets with the plate calculator, finish, see it in history", async ({ page }) => {
-  // Pull 1 opens with Barbell Row (a barbell main lift: top set + 2 back-offs).
-  await openApp(page, "/training/workout?start=program&day=day-pull-1");
+test("a fresh device has no programme; choose a split, then run a workout", async ({ page }) => {
+  // New installs start blank: no programme until the user picks one.
+  await openApp(page, "/training");
+  await expect(page.getByText("No programme yet").first()).toBeVisible();
+  await page.getByRole("button", { name: "Choose a split" }).first().click();
+
+  const picker = dialog(page, "Choose a split");
+  await expect(picker).toBeVisible();
+  await picker.getByRole("radio", { name: "6 days a week" }).click();
+  await picker.getByRole("radio", { name: "Push / Pull / Legs ×2" }).click();
+  await picker.getByRole("button", { name: "Use this split" }).click();
+  await expect(picker).toBeHidden();
+
+  // Pull A opens with Barbell Row (a barbell main lift: top set + back-offs).
+  await page.getByRole("radio", { name: "Pull A", exact: true }).click();
+  await page.getByRole("link", { name: "Start Pull A" }).click();
 
   const safety = dialog(page, "Before you start");
   await expect(safety).toBeVisible();
   await safety.getByRole("button", { name: "All set, start" }).click();
   await expect(safety).toBeHidden();
 
-  await expect(page.getByText("Pull 1", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Pull A", { exact: true }).first()).toBeVisible();
   const row = page.getByRole("region", { name: "Barbell Row", exact: true });
   await expect(row).toBeVisible();
 
@@ -27,14 +40,17 @@ test("start a workout, log sets with the plate calculator, finish, see it in his
   await expect(calc).toBeHidden();
   await expect(row.getByLabel("Weight in kg, set Top")).toHaveValue("70");
 
-  // Reps for the top set; back-offs take their targets.
+  // A new programme starts in calibration week: no start weights, one back-off set.
   await row.getByLabel("Reps, set Top").fill("7");
   await row.getByLabel("Reps, set Top").blur();
-  for (const label of ["Top", "B1", "B2"]) {
+  await row.getByLabel("Weight in kg, set B1").fill("62.5");
+  await row.getByLabel("Reps, set B1").fill("8");
+  await row.getByLabel("Reps, set B1").blur();
+  for (const label of ["Top", "B1"]) {
     await row.getByRole("button", { name: `Complete set ${label}` }).click();
     await expect(row.getByRole("button", { name: `Mark set ${label} not done` })).toBeVisible();
   }
-  await expect(row.getByLabel("3 of 3 sets done")).toBeVisible();
+  await expect(row.getByLabel("2 of 2 sets done")).toBeVisible();
 
   // Finish: the other exercises are not done, so the app asks first.
   await page.getByRole("button", { name: "Finish", exact: true }).click();
@@ -44,9 +60,9 @@ test("start a workout, log sets with the plate calculator, finish, see it in his
   await expect(page.getByRole("heading", { name: "Workout complete" })).toBeVisible();
 
   await page.goto("/training/history");
-  const entry = page.getByRole("link", { name: /Pull 1/ });
+  const entry = page.getByRole("link", { name: /Pull A/ });
   await expect(entry).toBeVisible();
   await entry.click();
-  await expect(page.getByRole("heading", { name: "Pull 1", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pull A", level: 1 })).toBeVisible();
   await expect(page.getByText("Barbell Row").first()).toBeVisible();
 });

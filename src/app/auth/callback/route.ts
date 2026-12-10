@@ -1,13 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath as safeNext } from "@/lib/supabase/safe-next";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { rejectIfSignupsPaused } from "@/lib/supabase/signup-gate";
-
-/** Same-origin relative path only (no //host, no backslashes, no schemes). */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/dashboard";
-  if (raw === "/login" || raw.startsWith("/login?") || raw.startsWith("/auth/")) return "/dashboard";
-  return raw;
-}
 
 /**
  * Google OAuth, email-confirmation and password-reset links land here with

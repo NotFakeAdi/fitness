@@ -1,29 +1,19 @@
 "use client";
-import { getDb } from "@/lib/db";
-import { PROGRAM_ID } from "@/lib/seed/program";
-import { mutateProgram } from "@/lib/training/ops";
-
-export type ProgrammeChoice = "starter" | "blank";
+import { createProgramFromTemplate } from "@/lib/programs/create";
+import { getTemplate } from "@/lib/programs/templates";
+import type { DateKey } from "@/lib/types";
 
 /**
- * Keep or switch off the seeded "PPL Powerbuilding" programme. Never deletes it:
- * a blank-slate user can switch it back on from the Programme page.
- * Returns false when the seeded programme is not on this device.
+ * Onboarding's programme answer. The default is "later": nothing is created, so skipping the
+ * step leaves the account with no programme at all (a totally blank start).
  */
-export async function setStarterProgrammeActive(active: boolean): Promise<boolean> {
-  const p = await getDb().programs.get(PROGRAM_ID);
-  if (!p || p.deletedAt) return false;
-  if (p.active === active) return true;
-  await mutateProgram(PROGRAM_ID, () => ({ active }));
-  return true;
-}
+export type ProgrammeChoice = { kind: "later" } | { kind: "template"; templateId: string };
 
-export function applyProgrammeChoice(choice: ProgrammeChoice): Promise<boolean> {
-  return setStarterProgrammeActive(choice === "starter");
-}
+export const DECIDE_LATER: ProgrammeChoice = { kind: "later" };
 
-/** Whether the seeded programme exists (inactive or not), for the "switch it back on" action. */
-export async function hasStarterProgramme(): Promise<boolean> {
-  const p = await getDb().programs.get(PROGRAM_ID);
-  return !!p && !p.deletedAt;
+/** Applies the choice. Returns the created programme's name, or null when nothing was created. */
+export async function applyProgrammeChoice(choice: ProgrammeChoice, startDate: DateKey): Promise<string | null> {
+  if (choice.kind !== "template" || !getTemplate(choice.templateId)) return null;
+  const p = await createProgramFromTemplate(choice.templateId, { startDate });
+  return p.name;
 }

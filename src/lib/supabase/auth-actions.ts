@@ -2,6 +2,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import type { AuthError, SupabaseClient } from "@supabase/supabase-js";
+import { safeNextPath } from "./safe-next";
 import { createServerSupabase } from "./server";
 import { rejectIfSignupsPaused } from "./signup-gate";
 
@@ -24,12 +25,8 @@ const anyPassword = z.string().min(1, "Enter your password.").max(200);
 const nextPath = z.string().max(2000).nullish();
 const origin = z.string().max(300);
 
-/** Same-origin relative path only (no //host, no backslashes, no schemes). */
-function safeNext(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/dashboard";
-  if (raw === "/login" || raw.startsWith("/login?") || raw.startsWith("/auth/")) return "/dashboard";
-  return raw;
-}
+/** Same-origin relative path only (see safe-next.ts). */
+const safeNext = safeNextPath;
 
 /**
  * The site origin for email links. Prefer the request's Origin header (Next

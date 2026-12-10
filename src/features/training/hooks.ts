@@ -29,8 +29,8 @@ export function useLiveSession(): WorkoutSession | null | undefined {
 /** The active programme. undefined = loading, null = none. */
 export function useActiveProgram(): Program | null | undefined {
   return useLiveQuery(async () => {
-    // Only an active programme counts: "Blank slate" onboarding deactivates the starter programme,
-    // and the profile and progress views already read it the same way.
+    // Only an active programme counts (new installs start with none; choosing a split switches the
+    // others off). The profile and progress views read it the same way.
     const all = (await db().programs.toArray()).filter((p) => !p.deletedAt);
     return all.find((p) => p.active) ?? null;
   }, []);
@@ -94,8 +94,9 @@ export function useFatigueReport(): FatigueReport | undefined {
   const today = useTodayKey();
   const exMap = useExerciseMap();
   return useLiveQuery(async () => {
-    if (!program) return undefined;
-    const mains = program.days.flatMap((d) => d.exercises.filter((e) => e.role === "main"));
+    // No programme (blank start): still check check-ins and weigh-ins, just without main lifts.
+    if (program === undefined) return undefined;
+    const mains = (program?.days ?? []).flatMap((d) => d.exercises.filter((e) => e.role === "main"));
     const ids = [...new Set(mains.map((m) => m.exerciseId))];
     const mainLifts = await Promise.all(ids.map(async (id) => ({ exerciseId: id, name: exName(exMap, id), history: await exerciseHistory(id) })));
     const checkins = (await db().checkins.toArray()).filter(repo.alive).map((c) => ({ dateKey: c.dateKey, energy: c.energy, sleepQuality: c.sleepQuality }));

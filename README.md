@@ -51,7 +51,8 @@ src/
   lib/          Pure logic and data access: db.ts (Dexie), repo.ts (all writes),
                 training/, food/, progress/, exercises/, backup/, sync/, seed/
 supabase/
-  migrations/   0001_init.sql: tables + Row Level Security for sync
+  migrations/   0001_init.sql: tables + Row Level Security for sync;
+                0002 accounts/admin, 0003 service_role grants, 0004 abuse limits
 docs/           SYNC.md (sync, backup, offline), UPGRADE-PLAN.md
 public/         sw.js (service worker), icons/
 scripts/        generate-icons.mjs
