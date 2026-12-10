@@ -1,0 +1,376 @@
+"use client";
+import * as React from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { ArrowDown, ArrowUp, ChevronDown, ListChecks, Plus, Trash2 } from "lucide-react";
+import {
+  Badge, Button, Card, CardTitle, EmptyState, Field, Menu, NativeSelect, PageHeader, Segmented, Skeleton, Switch, inputClass, toast,
+} from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { getDb } from "@/lib/db";
+import { uuid } from "@/lib/repo";
+import { formatDateTime } from "@/lib/time";
+import { kgTo, round, toKg } from "@/lib/units";
+import type { Program, ProgramDay, ProgramExercise, ProgressionKind, WeightUnit } from "@/lib/types";
+import { exerciseLoadType, getExercise, mutateProgram } from "@/lib/training/ops";
+import { ExerciseThumb } from "@/features/exercises/exercise-media";
+import { ExercisePicker } from "@/features/exercises/exercise-picker";
+import { DraftLine, DraftNumber, DraftText } from "./draft-input";
+import { exName, fmtLoad, fmtRange, loadSuffix, useActiveProgram, useExerciseMap, usePendingRecommendations, useTz, useUnit } from "./hooks";
+import { RecommendationCard } from "./recommendation-card";
+
+/** Patch one programme exercise (read-modify-write from the database, serialized). */
+function updatePe(programId: string, peId: string, patch: Partial<ProgramExercise>) {
+  return mutateProgram(programId, (p) => {
+    for (const d of p.days) {
+      const i = d.exercises.findIndex((e) => e.id === peId);
+      if (i >= 0) {
+        d.exercises[i] = { ...d.exercises[i], ...patch };
+        return { days: p.days };
+      }
+    }
+  });
+}
+
+function updateDay(programId: string, dayId: string, patch: Partial<ProgramDay>) {
+  return mutateProgram(programId, (p) => {
+    const d = p.days.find((x) => x.id === dayId);
+    if (!d) return;
+    Object.assign(d, patch);
+    return { days: p.days };
+  });
+}
+
+export function ProgramEditor() {
+  const program = useActiveProgram();
+  const recs = usePendingRecommendations();
+  const unit = useUnit();
+
+  if (program === undefined) return <Skeleton className="h-96" />;
+  if (program === null) return <EmptyState title="No programme" body="There is no programme on this device." />;
+  const days = [...program.days].sort((a, b) => a.order - b.order);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Programme" subtitle={`${program.source}. Changes save as you type.`} />
+
+      <Card>
+        <CardTitle>Block</CardTitle>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Name">
+            <DraftLine value={program.name} saveKey={`prog:${program.id}:name`} onCommit={(v) => mutateProgram(program.id, () => ({ name: v }))} className={inputClass} />
+          </Field>
+          <Field label="Start date">
+            <input
+              type="date"
+              value={program.startDate}
+              onChange={(e) => e.target.value && void mutateProgram(program.id, () => ({ startDate: e.target.value }))}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Weeks">
+            <DraftNumber value={program.weeks} decimals={false} saveKey={`prog:${program.id}:weeks`} onCommit={(v) => mutateProgram(program.id, () => (v && v > 0 ? { weeks: v } : undefined))} />
+          </Field>
+          <Field label="Deload week">
+            <DraftNumber value={program.deloadWeek} decimals={false} saveKey={`prog:${program.id}:deload`} onCommit={(v) => mutateProgram(program.id, () => (v && v > 0 ? { deloadWeek: v } : undefined))} />
+          </Field>
+        </div>
+        <div className="mt-3">
+          <span className="mb-1.5 block text-xs font-medium text-muted">Calibration weeks (~3 RIR, one back-off)</span>
+          <div className="flex flex-wrap gap-1.5">
+            {Array.from({ length: program.weeks }, (_, i) => i + 1).map((w) => {
+              const on = program.calibrationWeeks.includes(w);
+              return (
+                <button
+                  key={w}
+                  onClick={() => void mutateProgram(program.id, (p) => ({ calibrationWeeks: on ? p.calibrationWeeks.filter((x) => x !== w) : [...p.calibrationWeeks, w].sort((a, b) => a - b) }))}
+                  className={cn("h-9 min-w-9 rounded-lg border px-2 text-sm font-semibold", on ? "border-info/50 bg-info/15 text-info" : "border-line text-muted hover:text-ink")}
+                  aria-pressed={on}
+                  aria-label={`Week ${w} calibration`}
+                >
+                  {w}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Card>
+
+      <Card id="recommendations" className="scroll-mt-20">
+        <CardTitle>Pending recommendations</CardTitle>
+        {recs === undefined ? (
+          <Skeleton className="h-20" />
+        ) : recs.length === 0 ? (
+          <p className="text-sm text-muted">None. The engine suggests changes after programme workouts; nothing changes until you accept.</p>
+        ) : (
+          <div className="space-y-2.5">{recs.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
+        )}
+      </Card>
+
+      <div className="space-y-4">
+        {days.map((d) => <DayEditor key={d.id} program={program} day={d} unit={unit} />)}
+      </div>
+
+      <Card>
+        <CardTitle>Rules</CardTitle>
+        <ol className="space-y-2">
+          {program.rules.map((r, i) => (
+            <li key={i} className="flex gap-3 text-sm">
+              <span className="tnum mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/6 text-[11px] font-bold text-muted">{i + 1}</span>
+              <span className="text-ink">{r}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <Changelog program={program} />
+    </div>
+  );
+}
+
+function Changelog({ program }: { program: Program }) {
+  const exMap = useExerciseMap();
+  const unit = useUnit();
+  const tz = useTz();
+  const list = [...(program.changelog ?? [])].reverse();
+  return (
+    <Card>
+      <CardTitle>Changes from recommendations</CardTitle>
+      {list.length === 0 ? (
+        <p className="text-sm text-muted">No accepted changes yet.</p>
+      ) : (
+        <ul className="divide-y divide-line/50">
+          {list.slice(0, 30).map((c, i) => {
+            const lt = exerciseLoadType(exMap.get(c.exerciseId), c.exerciseId);
+            return (
+              <li key={i} className="py-2 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-semibold text-ink">{exName(exMap, c.exerciseId)}</span>
+                  <span className="text-xs text-muted">{formatDateTime(c.at, tz)}</span>
+                </div>
+                <div className="tnum text-muted">{fmtLoad(c.from, unit, lt)} → <span className="text-ink">{fmtLoad(c.to, unit, lt)}</span></div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function DayEditor({ program, day, unit }: { program: Program; day: ProgramDay; unit: WeightUnit }) {
+  const [open, setOpen] = React.useState(false);
+  const [picker, setPicker] = React.useState(false);
+
+  const addExercise = async (exerciseId: string) => {
+    const ex = await getExercise(exerciseId);
+    const progression: ProgressionKind = ex?.loadType === "assisted" ? "assisted" : ex?.loadType === "bodyweight" ? "none" : "double";
+    const pe: ProgramExercise = {
+      id: uuid(), exerciseId, role: "accessory", progression, sets: 3, repMin: 8, repMax: 12,
+      backoffSets: null, backoffRepMin: null, backoffRepMax: null, targetRir: 2, startWeight: null, backoffStartWeight: null,
+      increment: null, restSec: null, perSide: false, notes: "",
+    };
+    await mutateProgram(program.id, (p) => {
+      const d = p.days.find((x) => x.id === day.id);
+      if (!d) return;
+      d.exercises.push(pe);
+      return { days: p.days };
+    });
+    setOpen(true);
+    toast.success("Exercise added", { body: "Start weight is empty: the first session calibrates it." });
+  };
+
+  const move = (i: number, dir: -1 | 1) =>
+    mutateProgram(program.id, (p) => {
+      const d = p.days.find((x) => x.id === day.id);
+      if (!d) return;
+      const j = i + dir;
+      if (j < 0 || j >= d.exercises.length) return;
+      [d.exercises[i], d.exercises[j]] = [d.exercises[j], d.exercises[i]];
+      return { days: p.days };
+    });
+
+  const remove = async (pe: ProgramExercise, i: number) => {
+    await mutateProgram(program.id, (p) => {
+      const d = p.days.find((x) => x.id === day.id);
+      if (!d) return;
+      d.exercises = d.exercises.filter((e) => e.id !== pe.id);
+      return { days: p.days };
+    });
+    toast.info("Exercise removed", {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          void mutateProgram(program.id, (p) => {
+            const d = p.days.find((x) => x.id === day.id);
+            if (!d || d.exercises.some((e) => e.id === pe.id)) return;
+            d.exercises.splice(Math.min(i, d.exercises.length), 0, pe);
+            return { days: p.days };
+          }),
+      },
+    });
+  };
+
+  return (
+    <Card>
+      <button className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span className="tnum grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-sm font-bold text-peach">{day.order + 1}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-lg font-bold">{day.name}</span>
+            {day.kind === "rest" && <Badge tone="info">Rest</Badge>}
+          </div>
+          <div className="truncate text-sm text-muted">{day.focus}{day.kind === "lift" ? ` · ${day.exercises.length} exercises` : ""}</div>
+        </div>
+        <ChevronDown className={cn("h-5 w-5 text-muted transition-transform", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div className="mt-4 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Day name">
+              <DraftLine value={day.name} saveKey={`day:${day.id}:name`} onCommit={(v) => updateDay(program.id, day.id, { name: v })} className={inputClass} />
+            </Field>
+            <Field label="Focus">
+              <DraftLine value={day.focus} saveKey={`day:${day.id}:focus`} onCommit={(v) => updateDay(program.id, day.id, { focus: v })} className={inputClass} />
+            </Field>
+          </div>
+          <Field label="Day notes">
+            <DraftText value={day.notes} saveKey={`day:${day.id}:notes`} onCommit={(v) => updateDay(program.id, day.id, { notes: v })} className="min-h-14 text-sm" />
+          </Field>
+
+          {day.kind === "lift" && (
+            <>
+              <ul className="space-y-2.5">
+                {day.exercises.map((pe, i) => (
+                  <PeEditor
+                    key={pe.id}
+                    programId={program.id}
+                    pe={pe}
+                    unit={unit}
+                    first={i === 0}
+                    last={i === day.exercises.length - 1}
+                    onMove={(dir) => void move(i, dir)}
+                    onRemove={() => void remove(pe, i)}
+                  />
+                ))}
+              </ul>
+              <Button variant="outline" className="w-full" onClick={() => setPicker(true)}>
+                <Plus className="h-4 w-4" /> Add exercise to {day.name}
+              </Button>
+              <ExercisePicker open={picker} onOpenChange={setPicker} title={`Add to ${day.name}`} onPick={(id) => { setPicker(false); void addExercise(id); }} />
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function PeEditor({ programId, pe, unit, first, last, onMove, onRemove }: {
+  programId: string; pe: ProgramExercise; unit: WeightUnit; first: boolean; last: boolean; onMove: (dir: -1 | 1) => void; onRemove: () => void;
+}) {
+  const exMap = useExerciseMap();
+  const [open, setOpen] = React.useState(false);
+  const lt = exerciseLoadType(exMap.get(pe.exerciseId), pe.exerciseId);
+  const sfx = loadSuffix(lt);
+  const u = `${unit}${sfx ? ` ${sfx}` : ""}`;
+  const pending = useLiveQuery(async () => (await getDb().recommendations.where("programExerciseId").equals(pe.id).toArray()).filter((r) => !r.deletedAt && r.status === "pending").length, [pe.id]);
+  const set = (patch: Partial<ProgramExercise>) => updatePe(programId, pe.id, patch);
+  const kgField = (field: "startWeight" | "backoffStartWeight" | "increment", label: string, hint?: string) => (
+    <Field label={label} hint={hint}>
+      <DraftNumber
+        value={pe[field] === null ? null : round(kgTo(pe[field]!, unit), 2)}
+        saveKey={`pe:${pe.id}:${field}`}
+        onCommit={(v) => set({ [field]: v === null ? null : round(toKg(v, unit), 3) })}
+        placeholder={field === "startWeight" ? "calibrate" : field === "increment" ? "next load" : "auto"}
+      />
+    </Field>
+  );
+  const intField = (field: "sets" | "repMin" | "repMax" | "backoffSets" | "backoffRepMin" | "backoffRepMax" | "restSec", label: string, hint?: string) => (
+    <Field label={label} hint={hint}>
+      <DraftNumber
+        value={pe[field]}
+        decimals={false}
+        saveKey={`pe:${pe.id}:${field}`}
+        onCommit={(v) => set(field === "sets" ? (v && v > 0 ? { sets: v } : {}) : { [field]: v })}
+        placeholder={field === "restSec" ? "default" : "–"}
+      />
+    </Field>
+  );
+
+  const summary = pe.role === "main"
+    ? `Top ${fmtRange(pe.repMin, pe.repMax)} + ${pe.backoffSets ?? 0} × ${fmtRange(pe.backoffRepMin, pe.backoffRepMax)} @ ${pe.targetRir ?? "–"} RIR`
+    : `${pe.sets} × ${fmtRange(pe.repMin, pe.repMax)} @ ${pe.targetRir ?? "–"} RIR`;
+
+  return (
+    <li className="rounded-xl border border-line/70 bg-bg/40">
+      <div className="flex items-center gap-3 p-2.5">
+        <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <ExerciseThumb exerciseId={pe.exerciseId} size={44} className="shrink-0 rounded-lg" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate font-semibold text-ink">{exName(exMap, pe.exerciseId)}</span>
+              {pe.role === "main" && <Badge tone="accent">Main</Badge>}
+              {!!pending && <Badge tone="good">{pending} rec</Badge>}
+            </div>
+            <div className="tnum truncate text-xs text-muted">
+              {summary} · {pe.startWeight === null ? (pe.progression === "none" ? "no load" : "calibrate") : fmtLoad(pe.startWeight, unit, lt)}
+            </div>
+          </div>
+        </button>
+        <Menu
+          trigger={<button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label={`${exName(exMap, pe.exerciseId)} options`}><ListChecks className="h-4 w-4" /></button>}
+          items={[
+            { label: "Move up", icon: <ArrowUp className="h-4 w-4" />, disabled: first, onSelect: () => onMove(-1) },
+            { label: "Move down", icon: <ArrowDown className="h-4 w-4" />, disabled: last, onSelect: () => onMove(1) },
+            "separator",
+            { label: "Remove", icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: onRemove },
+          ]}
+        />
+      </div>
+      {open && (
+        <div className="space-y-3 border-t border-line/60 p-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              size="sm"
+              value={pe.role}
+              onChange={(v) => void set(v === "main" ? { role: "main", progression: "topset", sets: 1, backoffSets: pe.backoffSets ?? 2, backoffRepMin: pe.backoffRepMin ?? pe.repMin, backoffRepMax: pe.backoffRepMax ?? pe.repMax } : { role: "accessory", progression: pe.progression === "topset" ? "double" : pe.progression, sets: Math.max(pe.sets, 2) })}
+              options={[{ value: "main", label: "Main lift" }, { value: "accessory", label: "Accessory" }]}
+            />
+            <div className="w-44">
+              <NativeSelect value={pe.progression} onChange={(e) => void set({ progression: e.target.value as ProgressionKind })} aria-label="Progression">
+                <option value="topset">Top set + back-offs</option>
+                <option value="double">Double progression</option>
+                <option value="assisted">Assisted (less = harder)</option>
+                <option value="none">No load progression</option>
+              </NativeSelect>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {pe.role === "accessory" && intField("sets", "Sets")}
+            {intField("repMin", pe.role === "main" ? "Top min reps" : "Min reps")}
+            {intField("repMax", pe.role === "main" ? "Top max reps" : "Max reps")}
+            <Field label="Target RIR">
+              <DraftNumber value={pe.targetRir} saveKey={`pe:${pe.id}:rir`} onCommit={(v) => set({ targetRir: v })} placeholder="–" />
+            </Field>
+            {pe.role === "main" && intField("backoffSets", "Back-off sets")}
+            {pe.role === "main" && intField("backoffRepMin", "Back-off min")}
+            {pe.role === "main" && intField("backoffRepMax", "Back-off max")}
+            {kgField("startWeight", pe.role === "main" ? `Top set (${u})` : `Weight (${u})`)}
+            {pe.role === "main" && kgField("backoffStartWeight", `Back-off (${u})`)}
+            {kgField("increment", `Increment (${unit})`)}
+            {intField("restSec", "Rest (s)")}
+          </div>
+          <label className="flex items-center gap-3 text-sm text-ink">
+            <Switch checked={pe.perSide} onCheckedChange={(v) => void set({ perSide: v })} label="Per side" />
+            Per side / per leg
+          </label>
+          <Field label="Notes">
+            <DraftText value={pe.notes} saveKey={`pe:${pe.id}:notes`} onCommit={(v) => set({ notes: v })} className="min-h-14 text-sm" />
+          </Field>
+          <p className="text-xs text-muted">Empty start weight = calibrate in the first session. Empty increment = next available load (next dumbbell / next pin).</p>
+        </div>
+      )}
+    </li>
+  );
+}

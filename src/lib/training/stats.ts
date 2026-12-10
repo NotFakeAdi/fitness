@@ -1,4 +1,4 @@
-﻿import { e1rm, round } from "@/lib/units";
+import { e1rm, round } from "@/lib/units";
 import type { LoadType, WorkoutSet } from "@/lib/types";
 
 type SetLike = Pick<WorkoutSet, "kind" | "weight" | "reps" | "completedAt">;
@@ -7,7 +7,7 @@ export const isDone = (s: Pick<WorkoutSet, "completedAt">) => !!s.completedAt;
 export const countsForWork = (s: SetLike) => isDone(s) && s.kind !== "warmup";
 
 /**
- * Volume load (kg Ã— reps) of completed working sets. Warm-ups are excluded.
+ * Volume load (kg × reps) of completed working sets. Warm-ups are excluded.
  * Assisted exercises are excluded (assistance is not lifted load).
  * Smith "plates" volume uses the logged plate weight (the bar weight is unknown).
  */

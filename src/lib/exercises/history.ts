@@ -46,10 +46,7 @@ export function compareSets(a: Pick<HistorySet, "weight" | "reps">, b: Pick<Hist
     if (aa !== ba) return ba - aa;
     return a.reps - b.reps;
   }
-  if (loadType === "bodyweight") {
-    if (aw !== bw) return aw - bw;
-    return a.reps - b.reps;
-  }
+  // Weight, plates and bodyweight (added load): heavier wins, then more reps.
   if (aw !== bw) return aw - bw;
   return a.reps - b.reps;
 }

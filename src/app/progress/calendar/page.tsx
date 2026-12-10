@@ -1,6 +1,8 @@
-"use client";
-import { PageHeader } from "@/components/ui";
+import type { Metadata } from "next";
+import { CalendarView } from "@/features/progress/calendar-view";
+
+export const metadata: Metadata = { title: "Calendar" };
 
 export default function Page() {
-  return <PageHeader title="progress calendar" subtitle="Placeholder: built by its module." />;
+  return <CalendarView />;
 }

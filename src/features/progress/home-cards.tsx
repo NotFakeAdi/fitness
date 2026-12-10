@@ -1,0 +1,171 @@
+"use client";
+/**
+ * Progress cards for the Home screen. Each reads its own data and has a
+ * proper empty state. Log sheets are shared with the progress pages.
+ */
+import * as React from "react";
+import Link from "next/link";
+import { Line, LineChart, YAxis } from "recharts";
+import { BedDouble, HeartPulse, ListTree, Plus, Ruler, Scale } from "lucide-react";
+import { AnimatedNumber, Badge, Button, Card, CardTitle, EmptyState, Skeleton } from "@/components/ui";
+import { useSettings, useToday } from "@/lib/settings";
+import { DEFAULT_TZ, formatDateKey, formatTime, weekStart } from "@/lib/time";
+import { cn } from "@/lib/cn";
+import { dailyWeights, isFastLoss, rateOfChange, rollingAverage, weeklyAverages, weighInDaysThisWeek } from "@/lib/progress/bodyweight";
+import { weeklyCardio } from "@/lib/progress/cardio";
+import { checkInFor } from "@/lib/progress/recovery";
+import { useBodyweights, useCardio, useChartAnimation, useCheckins } from "./data";
+import { C, ChartBox } from "./chart-kit";
+import { CARDIO_LABEL, CardioSheet, CheckInSheet, MeasurementSheet, WeighInSheet, useLogSheets } from "./sheets";
+import { distanceUnitOf, fmtKg, fmtMinutes, kgTo, signed } from "./format";
+import { cardioDetail } from "./cardio-tab";
+import { useTimeline } from "./timeline-view";
+import { TimelineRow } from "./timeline-item";
+
+export { WeighInSheet, CardioSheet, CheckInSheet, MeasurementSheet, useLogSheets };
+
+export function BodyweightCard({ className }: { className?: string }) {
+  const s = useSettings();
+  const unit = s?.weightUnit ?? "kg";
+  const tz = s?.timezone ?? DEFAULT_TZ;
+  const today = useToday();
+  const entries = useBodyweights();
+  const animate = useChartAnimation();
+  const [open, setOpen] = React.useState(false);
+
+  const d = React.useMemo(() => {
+    if (!entries || entries.length === 0) return null;
+    const daily = dailyWeights(entries);
+    const rolling = rollingAverage(daily, 7);
+    const rate = rateOfChange(weeklyAverages(entries), 1, 4);
+    const spark = rolling.slice(-30).map((r) => ({ v: kgTo(r.avgKg, unit) }));
+    return { latest: entries[entries.length - 1], avg: rolling[rolling.length - 1], rate, spark };
+  }, [entries, unit]);
+
+  return (
+    <Card className={className}>
+      <CardTitle action={<Link href="/progress?tab=bodyweight" className="text-xs text-muted hover:text-ink">Details</Link>}>Bodyweight</CardTitle>
+      {!entries ? <Skeleton className="h-24" /> : !d ? (
+        <EmptyState className="py-6" icon={<Scale className="h-6 w-6" />} title="No weigh-ins yet" body="Morning weigh-ins, 3–4 a week." action={<Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Log weigh-in</Button>} />
+      ) : (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-3xl font-bold tracking-tight text-ink"><AnimatedNumber value={kgTo(d.avg.avgKg, unit)} decimals={1} /></span>
+                <span className="text-sm text-muted">{unit} · 7-day avg</span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">
+                Latest {fmtKg(d.latest.weightKg, unit, 2)} · {formatDateKey(d.latest.dateKey, { day: "numeric", month: "short" })} {formatTime(d.latest.measuredAt, tz)}
+              </p>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => setOpen(true)} aria-label="Log weigh-in"><Plus className="h-4 w-4" /></Button>
+          </div>
+          {d.spark.length >= 2 && (
+            <ChartBox height={56} className="mt-3" label="Bodyweight 7-day average, last 30 weigh-in days">
+              <LineChart data={d.spark} margin={{ top: 4, right: 2, bottom: 4, left: 2 }}>
+                <YAxis hide domain={["dataMin - 0.3", "dataMax + 0.3"]} />
+                <Line type="monotone" dataKey="v" stroke={C.c1} strokeWidth={2} dot={false} isAnimationActive={animate} />
+              </LineChart>
+            </ChartBox>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {d.rate ? (
+              <Badge tone={isFastLoss(d.rate) ? "warn" : "neutral"}>{signed(kgTo(d.rate.kgPerWeek, unit), 2)} {unit}/wk · {signed(d.rate.pctPerWeek, 2, "%")}</Badge>
+            ) : <span className="text-muted">Weekly rate needs two weeks of weigh-ins</span>}
+            <span className="text-muted">{weighInDaysThisWeek(entries, today)} of 3–4 this week</span>
+          </div>
+        </>
+      )}
+      <WeighInSheet open={open} onOpenChange={setOpen} />
+    </Card>
+  );
+}
+
+export function RecentCardioCard({ className }: { className?: string }) {
+  const s = useSettings();
+  const du = distanceUnitOf(s);
+  const today = useToday();
+  const entries = useCardio();
+  const [open, setOpen] = React.useState(false);
+  const week = entries ? weeklyCardio(entries).find((w) => w.weekStart === weekStart(today)) : undefined;
+  const recent = entries ? [...entries].reverse().slice(0, 3) : [];
+  const minutes = week?.minutes ?? 0;
+
+  return (
+    <Card className={className}>
+      <CardTitle action={<Link href="/progress?tab=cardio" className="text-xs text-muted hover:text-ink">Details</Link>}>Cardio</CardTitle>
+      {!entries ? <Skeleton className="h-24" /> : (
+        <>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-3xl font-bold tracking-tight text-ink"><AnimatedNumber value={minutes} /></span>
+                <span className="text-sm text-muted">min this week</span>
+              </div>
+              <p className="text-xs text-muted">{fmtMinutes(minutes)} of the usual 3–5 h</p>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => setOpen(true)} aria-label="Log cardio"><Plus className="h-4 w-4" /></Button>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-bg/70"><div className="h-full rounded-full bg-[var(--chart-2)] transition-[width] duration-500" style={{ width: `${Math.min(100, (minutes / 300) * 100)}%` }} /></div>
+          {recent.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">No cardio logged yet.</p>
+          ) : (
+            <ul className="mt-3 space-y-1.5">
+              {recent.map((e) => (
+                <li key={e.id}>
+                  <Link href={`/progress?tab=cardio&edit=${e.id}`} className="flex items-center justify-between gap-2 rounded-lg text-sm hover:text-peach">
+                    <span className="min-w-0 truncate text-ink">{CARDIO_LABEL[e.type]} <span className="text-muted">· {formatDateKey(e.dateKey, { weekday: "short", day: "numeric" })}{cardioDetail(e, du) ? ` · ${cardioDetail(e, du)}` : ""}</span></span>
+                    <span className="tnum shrink-0 text-muted">{e.durationMin} min</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      <CardioSheet open={open} onOpenChange={setOpen} />
+    </Card>
+  );
+}
+
+export function RecentActivityCard({ className, limit = 6 }: { className?: string; limit?: number }) {
+  const items = useTimeline();
+  return (
+    <Card className={className}>
+      <CardTitle action={<Link href="/progress/timeline" className="text-xs text-muted hover:text-ink">All activity</Link>}>Recent activity</CardTitle>
+      {!items ? <Skeleton className="h-40" /> : items.length === 0 ? (
+        <EmptyState className="py-6" icon={<ListTree className="h-6 w-6" />} title="Nothing logged yet" body="Workouts, food, weigh-ins and check-ins appear here." />
+      ) : (
+        <div className="-mx-2">
+          {items.slice(0, limit).map((it) => (
+            <div key={it.key} className="flex items-center">
+              <span className="w-12 shrink-0 pl-2 text-[11px] text-muted">{formatDateKey(it.dateKey, { day: "numeric", month: "short" })}</span>
+              <div className="min-w-0 flex-1"><TimelineRow item={it} compact /></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Buttons that open the weigh-in, cardio, check-in and measurement sheets. */
+export function QuickLogActions({ className, showMeasurements = false }: { className?: string; showMeasurements?: boolean }) {
+  const today = useToday();
+  const checkins = useCheckins();
+  const { open, sheets } = useLogSheets();
+  const checked = checkins ? !!checkInFor(checkins, today) : false;
+  const btn = "flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-line/70 bg-surface/80 px-2 py-3 text-xs font-semibold text-ink transition-colors hover:border-muted/60 hover:bg-elevated active:scale-[0.98]";
+  return (
+    <div className={cn("grid gap-2", showMeasurements ? "grid-cols-4" : "grid-cols-3", className)}>
+      <button type="button" className={btn} onClick={() => open("weighin")}><Scale className="h-5 w-5 text-info" /> Weigh-in</button>
+      <button type="button" className={btn} onClick={() => open("cardio")}><HeartPulse className="h-5 w-5 text-[var(--chart-2)]" /> Cardio</button>
+      <button type="button" className={btn} onClick={() => open("checkin", today)}>
+        <BedDouble className="h-5 w-5 text-warn" /> {checked ? "Edit check-in" : "Check-in"}
+      </button>
+      {showMeasurements && <button type="button" className={btn} onClick={() => open("measurement")}><Ruler className="h-5 w-5 text-peach" /> Measure</button>}
+      {sheets}
+    </div>
+  );
+}

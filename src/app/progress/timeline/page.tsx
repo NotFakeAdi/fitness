@@ -1,6 +1,8 @@
-"use client";
-import { PageHeader } from "@/components/ui";
+import type { Metadata } from "next";
+import { TimelineView } from "@/features/progress/timeline-view";
+
+export const metadata: Metadata = { title: "Timeline" };
 
 export default function Page() {
-  return <PageHeader title="progress timeline" subtitle="Placeholder: built by its module." />;
+  return <TimelineView />;
 }

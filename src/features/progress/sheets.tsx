@@ -88,7 +88,7 @@ function WeighInForm({ entry, defaultDate, onDone }: { entry: BodyweightEntry | 
   const all = useBodyweights();
   const [weight, setWeight] = React.useState<number | null>(entry ? round(kgTo(entry.weightKg, unit), 2) : null);
   const [date, setDate] = React.useState<DateKey>(entry?.dateKey ?? defaultDate ?? today);
-  const [time, setTime] = React.useState(entry ? wallTime(entry.measuredAt, tz) : wallTime(Date.now(), tz));
+  const [time, setTime] = React.useState(() => (entry ? wallTime(entry.measuredAt, tz) : wallTime(Date.now(), tz)));
   const [note, setNote] = React.useState(entry?.note ?? "");
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -406,7 +406,7 @@ function MeasurementForm({ focusSite, onDone }: { focusSite?: string; onDone: ()
   const sites = s?.measurementSites ?? [];
   const [values, setValues] = React.useState<Record<string, number | null>>({});
   const [date, setDate] = React.useState<DateKey>(today);
-  const [time, setTime] = React.useState(wallTime(Date.now(), tz));
+  const [time, setTime] = React.useState(() => wallTime(Date.now(), tz));
   const [note, setNote] = React.useState("");
   const [newSite, setNewSite] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);

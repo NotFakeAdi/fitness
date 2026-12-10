@@ -1,6 +1,6 @@
 "use client";
-import { PageHeader } from "@/components/ui";
+import { TrainingOverview } from "@/features/training/training-overview";
 
 export default function Page() {
-  return <PageHeader title="training" subtitle="Placeholder: built by its module." />;
+  return <TrainingOverview />;
 }

@@ -28,14 +28,16 @@ async function run() {
       const s = defaultSettings(t);
       await create("settings", { ...s });
     }
-    const exercises = buildSeedExercises(t);
-    for (const ex of exercises) {
-      if (!(await db.exercises.get(ex.id))) await create("exercises", ex);
-    }
     if (!(await db.programs.get(PROGRAM_ID))) {
       const p = buildSeedProgram(t);
       await create("programs", p);
     }
     await db.meta.put({ key: "bootstrap:v1", value: t });
+  }
+  // Always top up the exercise library: new seed exercises (or a device that
+  // bootstrapped before the library existed) get any missing ids.
+  const existing = new Set((await db.exercises.toCollection().primaryKeys()) as string[]);
+  for (const ex of buildSeedExercises(nowIso())) {
+    if (!existing.has(ex.id)) await create("exercises", ex);
   }
 }

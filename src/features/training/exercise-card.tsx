@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,6 @@ import { getDb } from "@/lib/db";
 import { repo } from "@/lib/repo";
 import { fmtNum, kgTo, round, toKg } from "@/lib/units";
 import type { Exercise, LoadType, Settings, WeightUnit, WorkoutExercise, WorkoutSession, WorkoutSet } from "@/lib/types";
-import { resume as resumeClock } from "@/lib/training/clock";
 import { loadKindFor } from "@/lib/training/loads";
 import {
   addSet, completeSet, exerciseHistory, exerciseLoadType, moveSessionExercise, removeSessionExercise, removeSet,
@@ -52,8 +51,8 @@ function summary(sets: WorkoutSet[]) {
   const parts: string[] = [];
   if (top.length) parts.push(`Top ${fmtRange(top[0].targetRepMin, top[0].targetRepMax)}${rir(top[0])}`);
   if (bo.length) parts.push(`${bo.length} back-off${bo.length > 1 ? "s" : ""} ${fmtRange(bo[0].targetRepMin, bo[0].targetRepMax)}${rir(bo[0])}`);
-  if (wk.length) parts.push(`${wk.length} Ã— ${fmtRange(wk[0].targetRepMin, wk[0].targetRepMax)}${rir(wk[0])}`);
-  return parts.join(" Â· ");
+  if (wk.length) parts.push(`${wk.length} × ${fmtRange(wk[0].targetRepMin, wk[0].targetRepMax)}${rir(wk[0])}`);
+  return parts.join(" · ");
 }
 
 export function ExerciseCard({
@@ -83,10 +82,7 @@ export function ExerciseCard({
   const history = useLiveQuery(() => exerciseHistory(we.exerciseId, { excludeSessionId: session.id }), [we.exerciseId, session.id]);
   const prev = history?.[0] ?? null;
 
-  const rxNote = React.useMemo(() => {
-    if (!we.prescription) return null;
-    return prescribe(we.prescription, { loadKind, isCalibration: session.isCalibration, isDeload: session.isDeload }).note;
-  }, [we.prescription, loadKind, session.isCalibration, session.isDeload]);
+  const rxNote = we.prescription ? prescribe(we.prescription, { loadKind, isCalibration: session.isCalibration, isDeload: session.isDeload }).note : null;
   const calibrating = !!we.prescription && we.prescription.startWeight === null && !noLoad;
 
   const labels = setLabels(sets);
@@ -123,12 +119,11 @@ export function ExerciseCard({
       toast.error(calibrating ? "Enter the weight you used" : "Enter the weight first", { body: calibrating ? "Calibration sets need the load you worked up to." : undefined });
       return;
     }
-    if (session.status === "paused") await repo.update("sessions", session.id, resumeClock(session, Date.now()));
     const res = await completeSet(s.id, { weight, reps, rir });
     haptic(settings);
     if (res?.prs.length) {
       haptic(settings, [20, 60, 30]);
-      toast.success(`New PR Â· ${name}`, { body: res.prs.map((h) => `${h.label}${h.kind === "reps" ? `: ${h.value} reps` : h.kind === "e1rm" ? `: ${fmtLoad(h.value, unit)}` : `: ${fmtLoad(h.value, unit, loadType)}`}`).join(" Â· ") });
+      toast.success(`New PR · ${name}`, { body: res.prs.map((h) => `${h.label}${h.kind === "reps" ? `: ${h.value} reps` : h.kind === "e1rm" ? `: ${fmtLoad(h.value, unit)}` : `: ${fmtLoad(h.value, unit, loadType)}`}`).join(" · ") });
     }
   };
 
@@ -165,7 +160,7 @@ export function ExerciseCard({
               {we.role === "main" && <Badge tone="accent">Main</Badge>}
             </div>
             <div className="mt-0.5 truncate text-xs text-muted">
-              {summary(sets) || "No sets yet"} Â· rest {Math.round(we.restSec / 60 * 10) / 10} min
+              {summary(sets) || "No sets yet"} · rest {Math.round(we.restSec / 60 * 10) / 10} min
             </div>
           </div>
         </button>
@@ -209,7 +204,7 @@ export function ExerciseCard({
           value={we.notes}
           saveKey={`we-notes:${we.id}`}
           onCommit={(v) => repo.update("sessionExercises", we.id, { notes: v })}
-          placeholder="Notes for this exercise (seat height, pin, how it felt)â€¦"
+          placeholder="Notes for this exercise (seat height, pin, how it felt)…"
           className="mt-2.5 min-h-16 text-sm"
           aria-label={`${name} notes`}
         />
@@ -290,8 +285,8 @@ function SetRow({
   const target =
     set.kind === "warmup"
       ? "Warm-up"
-      : `${set.targetWeight !== null ? fmtLoad(set.targetWeight, unit, loadType) : calibrating ? "Calibrate" : noLoad ? "BW" : "â€“"} Ã— ${fmtRange(set.targetRepMin, set.targetRepMax)}${set.targetRir !== null ? ` @ ${fmtNum(set.targetRir)}` : ""}`;
-  const prevText = prev ? `${prev.weight !== null ? fmtNum(kgTo(prev.weight, unit), 2) : "BW"}Ã—${prev.reps ?? "â€“"}${prev.rir !== null ? ` @${prev.rir}` : ""}` : null;
+      : `${set.targetWeight !== null ? fmtLoad(set.targetWeight, unit, loadType) : calibrating ? "Calibrate" : noLoad ? "BW" : "–"} × ${fmtRange(set.targetRepMin, set.targetRepMax)}${set.targetRir !== null ? ` @ ${fmtNum(set.targetRir)}` : ""}`;
+  const prevText = prev ? `${prev.weight !== null ? fmtNum(kgTo(prev.weight, unit), 2) : "BW"}×${prev.reps ?? "–"}${prev.rir !== null ? ` @${prev.rir}` : ""}` : null;
 
   return (
     <motion.li

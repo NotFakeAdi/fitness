@@ -1,6 +1,6 @@
 "use client";
-import { PageHeader } from "@/components/ui";
+import { ExerciseLibrary } from "@/features/exercises/exercise-library";
 
 export default function Page() {
-  return <PageHeader title="training exercises" subtitle="Placeholder: built by its module." />;
+  return <ExerciseLibrary />;
 }

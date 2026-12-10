@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import * as React from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/lib/db";
@@ -53,8 +53,8 @@ export function useTz() {
 /** Today's date key in the user's timezone; re-checks every minute (midnight rollover). */
 export function useTodayKey() {
   const tz = useTz();
-  const now = useNow(60_000);
-  return React.useMemo(() => todayKey(tz), [tz, Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useNow(60_000); // re-render every minute so midnight rolls over
+  return todayKey(tz);
 }
 
 export function useUnit(): WeightUnit {
@@ -153,15 +153,15 @@ export function loadSuffix(loadType: LoadType | undefined) {
 }
 
 export function fmtLoad(kg: number | null | undefined, unit: WeightUnit, loadType?: LoadType) {
-  if (kg === null || kg === undefined) return "â€“";
+  if (kg === null || kg === undefined) return "–";
   const sfx = loadSuffix(loadType);
   return `${fmtNum(kgTo(kg, unit), 2)} ${unit}${sfx ? ` ${sfx}` : ""}`;
 }
 
 export function fmtRange(min: number | null, max: number | null) {
-  if (min === null && max === null) return "â€“";
+  if (min === null && max === null) return "–";
   if (min === null || max === null || min === max) return String(min ?? max);
-  return `${min}â€“${max}`;
+  return `${min}–${max}`;
 }
 
 export function fmtVolume(kg: number, unit: WeightUnit) {

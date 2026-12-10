@@ -1,6 +1,8 @@
-"use client";
-import { PageHeader } from "@/components/ui";
+import type { Metadata } from "next";
+import { ReportsView } from "@/features/progress/reports-view";
+
+export const metadata: Metadata = { title: "Reports" };
 
 export default function Page() {
-  return <PageHeader title="progress reports" subtitle="Placeholder: built by its module." />;
+  return <ReportsView />;
 }

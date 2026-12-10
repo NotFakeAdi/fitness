@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -54,7 +54,7 @@ export function FinishSummary({ sessionId, result }: { sessionId: string; result
           <CheckCircle2 className="h-9 w-9" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight">{session.status === "completed" ? "Workout complete" : "Workout ended"}</h1>
-        <p className="mt-1 text-sm text-muted">{session.name}{session.programWeek ? ` Â· week ${session.programWeek}` : ""}</p>
+        <p className="mt-1 text-sm text-muted">{session.name}{session.programWeek ? ` · week ${session.programWeek}` : ""}</p>
       </motion.div>
 
       <Card>
@@ -66,7 +66,7 @@ export function FinishSummary({ sessionId, result }: { sessionId: string; result
         </div>
         {(session.pausedMs > 0 || session.interruptedMs > 0) && (
           <p className="mt-3 text-xs text-muted">
-            Paused {formatDuration(session.pausedMs)} Â· away {formatDuration(session.interruptedMs)} (not counted as active)
+            Paused {formatDuration(session.pausedMs)} · away {formatDuration(session.interruptedMs)} (not counted as active)
           </p>
         )}
       </Card>
@@ -79,7 +79,7 @@ export function FinishSummary({ sessionId, result }: { sessionId: string; result
               <li key={s.id} className="flex items-center gap-3">
                 <Trophy className="h-4 w-4 text-peach" aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{exName(exMap, s.exerciseId)}</span>
-                <span className="tnum text-sm text-ink">{fmtLoad(s.weight, unit, exerciseLoadType(exMap.get(s.exerciseId), s.exerciseId))} Ã— {s.reps}</span>
+                <span className="tnum text-sm text-ink">{fmtLoad(s.weight, unit, exerciseLoadType(exMap.get(s.exerciseId), s.exerciseId))} × {s.reps}</span>
               </li>
             ))}
           </ul>
@@ -158,7 +158,7 @@ function CardioCard({ sessionId, dateKey, legDayNext, nextName, saved }: { sessi
             <li key={c.id} className="flex items-center gap-2 text-sm">
               <Footprints className="h-4 w-4 text-good" aria-hidden />
               <span className="capitalize text-ink">{c.type}</span>
-              <span className="tnum text-muted">{c.durationMin} min{c.inclinePct !== null ? ` Â· ${fmtNum(c.inclinePct)}%` : ""}{c.speedKmh !== null ? ` Â· ${fmtNum(c.speedKmh)} km/h` : ""}</span>
+              <span className="tnum text-muted">{c.durationMin} min{c.inclinePct !== null ? ` · ${fmtNum(c.inclinePct)}%` : ""}{c.speedKmh !== null ? ` · ${fmtNum(c.speedKmh)} km/h` : ""}</span>
             </li>
           ))}
         </ul>

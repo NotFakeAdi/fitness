@@ -5,7 +5,7 @@ import type {
   DateKey, Exercise, ID, LoadType, Program, ProgramChange, ProgramDay, ProgramExercise, Recommendation, Settings,
   SetKind, WorkoutExercise, WorkoutSession, WorkoutSet,
 } from "@/lib/types";
-import { endClock, startClock, startRest } from "./clock";
+import { endClock, resume, startClock, startRest } from "./clock";
 import { backoffLoad, isLowerBody, loadKindFor } from "./loads";
 import { evaluate, lastTopLoad, prescribe, toRecommendation, type Decision, type ExercisePerformance } from "./progression";
 import { weekFlags } from "./rotation";
@@ -304,7 +304,8 @@ export async function completeSet(setId: ID, fill: { weight: number | null; reps
 
   const restSec = we?.restSec ?? defaultRestSec(null, ex, settings);
   if (session && (session.status === "in_progress" || session.status === "paused")) {
-    const patch: Partial<WorkoutSession> = {};
+    // Logging a set while paused means training resumed.
+    const patch: Partial<WorkoutSession> = session.status === "paused" ? resume(session, Date.now()) : {};
     if (settings.rest.autoStart && set.kind !== "warmup") patch.restTimer = startRest(setId, restSec, Date.now());
     // Advance the "current exercise" when this exercise has no open sets left.
     const siblings = (await db().sets.where("workoutExerciseId").equals(set.workoutExerciseId).toArray()).filter((s) => !s.deletedAt && s.id !== setId);

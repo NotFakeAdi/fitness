@@ -1,6 +1,6 @@
 "use client";
-import { PageHeader } from "@/components/ui";
+import { HistoryList } from "@/features/training/history";
 
 export default function Page() {
-  return <PageHeader title="training history" subtitle="Placeholder: built by its module." />;
+  return <HistoryList />;
 }
