@@ -157,7 +157,7 @@ export function emptyDraft(): FoodDraft {
   };
 }
 
-export function draftFromFood(f: Food): FoodDraft {
+export function draftFromFood(f: Pick<Food, "name" | "brand" | "servingQty" | "servingUnit" | "servingGrams" | "nutrients" | "source" | "sourceNote" | "favorite">): FoodDraft {
   return {
     name: f.name, brand: f.brand ?? "", servingQty: f.servingQty, servingUnit: f.servingUnit, servingGrams: f.servingGrams,
     calories: f.nutrients.calories, protein: f.nutrients.protein, carbs: f.nutrients.carbs, fat: f.nutrients.fat, fiber: f.nutrients.fiber,

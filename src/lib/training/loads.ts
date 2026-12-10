@@ -1,6 +1,6 @@
 import { GYM } from "@/lib/seed/program";
-import { round } from "@/lib/units";
-import type { Exercise } from "@/lib/types";
+import { kgTo, round } from "@/lib/units";
+import type { Exercise, LoadType, WeightUnit } from "@/lib/types";
 
 /**
  * Which loads physically exist for an exercise.
@@ -130,4 +130,124 @@ export function reduceLoad(kind: LoadKind, kg: number): number | null {
   const down = roundLoad(kind, kg * 0.95, "down");
   if (down < kg - 1e-9) return down;
   return prevLoad(kind, kg);
+}
+
+// ------------------------------------------------------------------ plate calculator
+
+/** Standard plates per unit, heaviest first. kg mirrors the gym inventory (GYM.platesKg). */
+export const STANDARD_PLATES: Record<WeightUnit, readonly number[]> = {
+  kg: [...GYM.platesKg].sort((a, b) => b - a),
+  lb: [45, 35, 25, 10, 5, 2.5],
+};
+
+export type BarPreset = "standard" | "womens" | "ez" | "custom";
+
+/** Bar presets in both units. EZ bars vary by maker: the value is a typical one, editable via "custom". */
+export const BAR_PRESETS: Record<Exclude<BarPreset, "custom">, { label: string; kg: number; lb: number; note?: string }> = {
+  standard: { label: "Standard", kg: 20, lb: 45 },
+  womens: { label: "Light bar", kg: 15, lb: 35 },
+  ez: { label: "EZ bar", kg: 10, lb: 25, note: "Typical EZ bar weight. Yours may differ: use Custom if so." },
+};
+
+/**
+ * Bar weight in the display unit. `customKg` (stored in kg like every weight) is used for
+ * the "custom" preset; when it is missing the standard bar is assumed.
+ */
+export function barWeightFor(preset: BarPreset, unit: WeightUnit, customKg?: number | null): number {
+  if (preset === "custom") {
+    if (customKg !== null && customKg !== undefined && Number.isFinite(customKg) && customKg >= 0) return round(kgTo(customKg, unit), 2);
+    return BAR_PRESETS.standard[unit];
+  }
+  return BAR_PRESETS[preset][unit];
+}
+
+export interface PlateOptions {
+  unit: WeightUnit;
+  /** Bar weight in `unit`. 0 = plates-only (Smith machine logging). */
+  bar: number;
+  /** Available plate sizes in `unit` (any order). Defaults to STANDARD_PLATES[unit]. */
+  plates?: readonly number[];
+}
+
+export interface PlateBreakdown {
+  unit: WeightUnit;
+  /** Requested total in `unit` (negative / non-finite input is treated as 0). */
+  target: number;
+  bar: number;
+  /** Plates on ONE side, heaviest first, one entry per plate (e.g. [20, 10, 2.5]). */
+  perSide: number[];
+  /** Same plates grouped: [{ plate: 20, count: 1 }, ...], heaviest first. */
+  perSideGrouped: { plate: number; count: number }[];
+  /** Weight of the plates on one side. */
+  perSideWeight: number;
+  /** What the bar actually weighs when loaded like this (bar + 2 × perSideWeight). */
+  total: number;
+  /**
+   * target − total, rounded to 0.01. 0 when exact. Positive = this much could not be loaded
+   * (smaller than the smallest plate pair). Negative only when the target is below the bar.
+   */
+  remainder: number;
+  exact: boolean;
+  /** Target is lighter than the empty bar: total is just the bar. */
+  belowBar: boolean;
+}
+
+const r2 = (v: number) => round(v, 2);
+
+/**
+ * Greedy per-side plate breakdown. Works in whatever unit the options are in
+ * (the calculator works in the display unit; convert with kgTo / toKg at the edges).
+ */
+export function platesPerSide(target: number, opts: PlateOptions): PlateBreakdown {
+  const unit = opts.unit;
+  const bar = r2(Math.max(0, Number.isFinite(opts.bar) ? opts.bar : 0));
+  const want = r2(Number.isFinite(target) && target > 0 ? target : 0);
+  const sizes = [...(opts.plates ?? STANDARD_PLATES[unit])].filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => b - a);
+
+  if (want < bar) {
+    return { unit, target: want, bar, perSide: [], perSideGrouped: [], perSideWeight: 0, total: bar, remainder: r2(want - bar), exact: false, belowBar: true };
+  }
+
+  let left = r2((want - bar) / 2);
+  const perSide: number[] = [];
+  for (const p of sizes) {
+    while (left + 1e-9 >= p) {
+      perSide.push(p);
+      left = r2(left - p);
+    }
+  }
+  const side = r2(perSide.reduce((a, b) => a + b, 0));
+  const total = r2(bar + side * 2);
+  const remainder = r2(want - total);
+  const perSideGrouped: { plate: number; count: number }[] = [];
+  for (const p of perSide) {
+    const last = perSideGrouped[perSideGrouped.length - 1];
+    if (last && last.plate === p) last.count++;
+    else perSideGrouped.push({ plate: p, count: 1 });
+  }
+  return { unit, target: want, bar, perSide, perSideGrouped, perSideWeight: side, total, remainder, exact: remainder === 0, belowBar: false };
+}
+
+/** Smallest total jump that is loadable: one pair of the smallest plate (2.5 kg / 5 lb). */
+export function plateStep(unit: WeightUnit, plates: readonly number[] = STANDARD_PLATES[unit]): number {
+  const min = Math.min(...plates.filter((p) => p > 0));
+  return Number.isFinite(min) ? r2(min * 2) : unit === "kg" ? 2.5 : 5;
+}
+
+/** Snap a total (in `unit`) to the nearest loadable one: bar + k × plateStep, never below the bar. */
+export function snapToLoadable(total: number, opts: PlateOptions, mode: "nearest" | "down" | "up" = "nearest"): number {
+  const bar = Math.max(0, opts.bar);
+  const step = plateStep(opts.unit, opts.plates);
+  const k = (Math.max(total, bar) - bar) / step;
+  const n = mode === "down" ? Math.floor(k + 1e-9) : mode === "up" ? Math.ceil(k - 1e-9) : Math.round(k);
+  return r2(bar + Math.max(0, n) * step);
+}
+
+/** Whether the plate calculator applies: barbells (bar + plates) and Smith (plates only). */
+export function plateModeFor(loadType: LoadType, equipment?: Exercise["equipment"]): "barbell" | "plates" | null {
+  if (loadType === "plates") return "plates";
+  if (loadType !== "weight") return null;
+  if (equipment === undefined || equipment === "barbell") return "barbell";
+  if (equipment === "smith") return "plates";
+  return null;
 }

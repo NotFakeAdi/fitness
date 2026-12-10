@@ -8,6 +8,7 @@ import { nutrientsFor } from "@/lib/food/totals";
 import { agoText, findRecentSame } from "@/lib/food/foods";
 import { fmtQty, servingText, unitLabel } from "@/lib/food/units";
 import { deleteEntries, deleteEntry, logFood, restoreEntries, updateEntry } from "@/lib/food/actions";
+import { offCodeOf } from "@/lib/food/open-food-facts";
 import { MacroGrid, SourceTag } from "./parts";
 import { QuantityPicker } from "./quantity-picker";
 import { GroupInput } from "./group-input";
@@ -108,6 +109,7 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
           {info.brand && <span>{info.brand} ·</span>}
           <span>{servingText(info)}</span>
           <SourceTag source={info.source} />
+          {target.kind === "food" && offCodeOf(target.food) && <span className="text-info/90">Open Food Facts</span>}
           {target.kind === "entry" && target.entry.foodId && <span className="text-muted/70">· values as logged</span>}
         </span>
       }

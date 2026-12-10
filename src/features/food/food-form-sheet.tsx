@@ -15,10 +15,13 @@ const MICRO_UNIT_LABEL: Record<MicroUnit, string> = { mg: "mg", g: "g", mcg: "µ
  * Create or edit a saved food. Editing never touches entries already logged
  * (each entry keeps its own snapshot).
  */
-export function FoodFormSheet({ open, onOpenChange, food, initialName, onSaved }: {
-  open: boolean; onOpenChange: (v: boolean) => void; food?: Food | null; initialName?: string; onSaved?: (f: Food) => void;
+export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDraft, onSaved }: {
+  open: boolean; onOpenChange: (v: boolean) => void; food?: Food | null; initialName?: string;
+  /** Prefill a new food (e.g. an Open Food Facts product to review before saving). */
+  initialDraft?: FoodDraft | null;
+  onSaved?: (f: Food) => void;
 }) {
-  const [d, setD] = useOpenReset<FoodDraft>(open, () => (food ? draftFromFood(food) : { ...emptyDraft(), name: initialName ?? "" }));
+  const [d, setD] = useOpenReset<FoodDraft>(open, () => (food ? draftFromFood(food) : initialDraft ? { ...initialDraft, micros: initialDraft.micros.map((m) => ({ ...m })) } : { ...emptyDraft(), name: initialName ?? "" }));
   const [touched, setTouched] = useOpenReset(open, () => false);
   const [busy, setBusy] = React.useState(false);
   const errors = validateDraft(d);
@@ -52,8 +55,8 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, onSaved }
       open={open}
       onOpenChange={onOpenChange}
       wide
-      title={food ? "Edit food" : "New food"}
-      description="Nutrients are per serving. Blank means unknown, not zero."
+      title={food ? "Edit food" : initialDraft ? "Review food" : "New food"}
+      description={initialDraft && !food ? "From Open Food Facts. Check it against the pack; blank means unknown, not zero." : "Nutrients are per serving. Blank means unknown, not zero."}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>

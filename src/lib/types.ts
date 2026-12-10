@@ -60,7 +60,18 @@ export interface Settings extends SyncedRecord {
   notifications: { restTimer: boolean; weighInReminder: boolean; inhalerReminder: boolean };
   appearance: { reducedMotion: "system" | "reduce" | "full" };
   measurementSites: string[];
-  training: { showRirInput: boolean; showPrevious: boolean };
+  training: {
+    showRirInput: boolean;
+    showPrevious: boolean;
+    // Optional (added later; older settings rows lack them). Read through lib/training/prefs.ts.
+    // Kept inside `training` so they sync and back up with the existing column, no migration.
+    /** Keep the screen awake during an active workout. Default true. */
+    wakeLock?: boolean;
+    /** Plate calculator bar. Default "standard" (20 kg / 45 lb). */
+    barPreset?: "standard" | "womens" | "ez" | "custom";
+    /** Custom bar weight in kg (used when barPreset is "custom"). */
+    customBarKg?: number | null;
+  };
 }
 
 // ---------------------------------------------------------------- exercises
@@ -380,6 +391,13 @@ export interface OutboxOp {
   queuedAt: ISODate;
   attempts: number;
   lastError: string | null;
+  /**
+   * Account that owns this pending change: a Supabase user id, or "local" for
+   * changes made while signed out. Absent = the device's current owner
+   * (meta "sync:owner"); the sync runtime stamps it whenever the owner
+   * changes. See lib/sync/account.ts and docs/SYNC.md.
+   */
+  owner?: string;
 }
 
 export interface MetaRow {
