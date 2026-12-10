@@ -19,6 +19,7 @@ import { LogMealSheet } from "./log-meal-sheet";
 import { MealFormSheet } from "./meal-form-sheet";
 import { FoodHistorySheet } from "./food-history-sheet";
 import { TargetsSheet } from "./targets-sheet";
+import { Staples } from "./staples";
 import { FoodNav } from "./food-nav";
 import { useDayNutrition, useFoodMap } from "./hooks";
 
@@ -95,6 +96,8 @@ export function DiaryView() {
           ) : (
             <NutritionSummary sum={day} entries={day.entries} targets={settings?.nutritionTargets} onSetTargets={() => setTargetsOpen(true)} />
           )}
+
+          <Staples date={date} />
 
           {/* Mobile: logging entry points (desktop has the side panel) */}
           <div className="grid grid-cols-[1fr_auto] gap-2 xl:hidden">

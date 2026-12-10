@@ -2,6 +2,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { BedDouble, Check, CheckCircle2, Dumbbell, Play, Plus, Sparkles } from "lucide-react";
+import { MuscleMap } from "@/features/exercises/muscle-map";
+import { ExerciseThumb } from "@/features/exercises/exercise-media";
+import { useLiveQuery } from "dexie-react-hooks";
+import { getDb } from "@/lib/db";
 import { Badge, Button, Card, CardTitle, Confirm, EmptyState, Skeleton, buttonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDateKey, formatDuration } from "@/lib/time";
@@ -35,10 +39,11 @@ export function DayPreview({ day, limit }: { day: ProgramDay; limit?: number }) 
   if (day.kind === "rest") return <p className="text-sm text-muted">{day.notes || "No lifting today."}</p>;
   const list = limit ? day.exercises.slice(0, limit) : day.exercises;
   return (
-    <ul className="divide-y divide-line/50">
+    <ul className="space-y-2">
       {list.map((e) => (
-        <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-          <span className="min-w-0 text-ink">
+        <li key={e.id} className="flex items-center gap-3 rounded-xl bg-elevated px-3 py-3 text-sm">
+          <ExerciseThumb exerciseId={e.exerciseId} exercise={exMap.get(e.exerciseId)} size={44} />
+          <span className="min-w-0 flex-1 font-semibold text-ink">
             {exName(exMap, e.exerciseId)}
             {e.role === "main" && <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-peach">main</span>}
           </span>
@@ -81,7 +86,7 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
               onClick={() => onSelect(day.id)}
               className={cn(
                 "relative flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors active:scale-[0.97]",
-                sel ? "border-peach bg-peach/15 ring-1 ring-peach/40" : "border-line/60 bg-bg/30 hover:border-muted/60 hover:bg-white/5",
+                sel ? "border-peach bg-peach text-bg [&_span]:text-bg" : "border-line/60 bg-bg/30 hover:border-muted/60 hover:bg-white/5",
               )}
               aria-label={`${day.name}${suggested ? ", suggested" : ""}${done ? `, last done ${formatDateKey(done)}` : ""}`}
             >
@@ -111,6 +116,26 @@ export function TodayCard({ className, compact }: { className?: string; compact?
   const [picked, setPicked] = useSelectedDay();
   const [restAsk, setRestAsk] = React.useState(false);
 
+  const finished = useLiveQuery(async () => {
+    if (!compact || live) return null;
+    const db = getDb();
+    const rows = await db.sessions.where("dateKey").equals(today).toArray();
+    const session = rows.filter(s => !s.deletedAt && s.status === "completed").sort((a,b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? ""))[0];
+    if (!session) return null;
+    const sets = await db.sets.where("sessionId").equals(session.id).toArray();
+    return { session, count: sets.filter(s => !s.deletedAt && s.completedAt && s.kind !== "warmup").length };
+  }, [compact, live?.id, today]);
+  const current = useLiveQuery(async () => {
+    if (!live?.currentExerciseId) return null;
+    const db = getDb();
+    const exercise = await db.sessionExercises.get(live.currentExerciseId);
+    if (!exercise) return null;
+    const sets = (await db.sets.where("sessionId").equals(live.id).toArray())
+      .filter(s => !s.deletedAt && s.workoutExerciseId === exercise.id && s.kind !== "warmup").sort((a,b) => a.order-b.order);
+    const next = sets.findIndex(s => !s.completedAt);
+    return { exerciseId: exercise.exerciseId, label: next < 0 ? "Sets complete" : "Set " + (next + 1) + " of " + sets.length };
+  }, [live?.id, live?.currentExerciseId]);
+
   if (program === undefined || (program && !rotation)) return <Skeleton className={cn("h-48", className)} />;
   if (!program || !rotation) {
     return (
@@ -131,7 +156,8 @@ export function TodayCard({ className, compact }: { className?: string; compact?
       <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
         <div className="workout-heading bg-elevated p-5 sm:p-6">
           <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Current workout</div>
-          <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{live.name}</h2>
+          <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{current ? exName(exMap, current.exerciseId) : live.name}</h2>
+          {current && <p className="mt-2 text-good">{live.name} ? {current.label}</p>}
           <p className="mt-0.5 text-sm text-muted">{live.status === "interrupted" ? "Interrupted: resume or discard." : live.status === "paused" ? "Paused" : "In progress"}</p>
         </div>
         <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
@@ -144,6 +170,15 @@ export function TodayCard({ className, compact }: { className?: string; compact?
     );
   }
 
+  if (finished && !live) {
+    return <Card className={className}>
+      <CardTitle>Completed today</CardTitle>
+      <h2 className="text-3xl font-bold">{finished.session.name}</h2>
+      <p className="my-4 text-good">{formatDuration(finished.session.activeMs)} active ? {finished.count} sets</p>
+      <Link href={`/training/history/${finished.session.id}`} className={buttonClass("primary", "lg")}>View summary</Link>
+      <Link href="/training" className="ml-3 text-sm text-muted">More training</Link>
+    </Card>;
+  }
   const chooser = (
     <DayChooser program={program} rotation={rotation} selectedId={day?.id ?? null} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
   );
@@ -184,7 +219,10 @@ export function TodayCard({ className, compact }: { className?: string; compact?
         ) : (
           chooser
         )}
-        {day && !compact && <DayPreview day={day} limit={6} />}
+        {day && !compact && <>
+          {day.kind === "lift" && <MuscleMap legend={false} primary={day.exercises.flatMap(e => exMap.get(e.exerciseId)?.primaryMuscles ?? [])} secondary={day.exercises.flatMap(e => exMap.get(e.exerciseId)?.secondaryMuscles ?? [])} className="rounded-xl bg-bg/40 py-4 [--peach:var(--good)] [&_svg]:max-h-60" />}
+          <DayPreview day={day} />
+        </>}
         {day && compact && day.kind === "lift" && (
           <p className="truncate text-sm text-muted">
             {day.exercises.length} exercises

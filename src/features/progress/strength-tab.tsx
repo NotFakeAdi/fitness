@@ -15,6 +15,7 @@ import { fmtKg, kgTo, prettySlug } from "./format";
 import { Delta } from "./bits";
 import { StrengthCharts, type StrengthPoint } from "./strength-charts";
 import { PrTable } from "./strength-pr-table";
+import { BlockComparison } from "./block-comparison";
 import { VolumeTrend } from "./strength-volume-trend";
 
 function timeDomain(keys: string[]): [number, number] {
@@ -111,6 +112,7 @@ export function StrengthTab() {
         {loadType === "bodyweight" && <p className="mt-3 text-xs text-muted">Bodyweight exercise: tracked by reps.</p>}
       </Card>
 
+      <BlockComparison history={history} sessions={sessions} unit={unit} />
       {history.length === 0 ? (
         <EmptyState
           icon={<Dumbbell className="h-8 w-8" />}

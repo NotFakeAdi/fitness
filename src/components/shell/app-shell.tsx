@@ -88,11 +88,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={n.href}
                     className={cn(
                       "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
-                      active ? "text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
+                      active ? "text-bg" : "text-muted hover:bg-white/5 hover:text-ink",
                     )}
                   >
-                    {active && <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-elevated" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-                    <Icon className={cn("relative h-[18px] w-[18px]", active && "text-peach")} />
+                    {active && <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-peach" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                    <Icon className={cn("relative h-[18px] w-[18px]", active && "text-bg")} />
                     <span className="relative">{n.label}</span>
                   </Link>
                   {active && SUB[n.href] && (

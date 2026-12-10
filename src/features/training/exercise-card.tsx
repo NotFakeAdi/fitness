@@ -143,6 +143,7 @@ export function ExerciseCard({
     toast.info(`${name} removed`, { action: { label: "Undo", onClick: () => void restoreSessionExercise(we.id, setIds) } });
   };
 
+  const nextIndex = sets.findIndex(set => !set.completedAt);
   const sfx = loadSuffix(loadType);
   const gridCols = showRir ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3.75rem_3.5rem]" : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3.5rem]";
 
@@ -161,7 +162,7 @@ export function ExerciseCard({
           <ExerciseThumb exerciseId={we.exerciseId} size={48} className="shrink-0 rounded-xl" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-base font-bold text-ink">{name}</h2>
+              <h2 className={cn("font-bold text-ink", isCurrent ? "text-2xl tracking-tight" : "text-base")}>{name}</h2>
               {we.role === "main" && <Badge tone="accent">Main</Badge>}
             </div>
             <div className="mt-0.5 truncate text-xs text-muted">
@@ -215,6 +216,7 @@ export function ExerciseCard({
         />
       </Collapse>
 
+      {isCurrent && nextIndex >= 0 && <p className="mt-4 text-sm font-bold text-good">{labels[nextIndex].short} ? Current set</p>}
       {sets.length > 0 && (
         <div className={cn("mt-3 grid items-end gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted", gridCols)} aria-hidden>
           <span>{unit}{sfx ? ` ${sfx}` : ""}</span>
@@ -247,6 +249,7 @@ export function ExerciseCard({
         </AnimatePresence>
       </ol>
 
+      {isCurrent && nextIndex >= 0 && <button className="mt-3 h-12 w-full rounded-xl bg-peach font-bold text-bg" onClick={() => void onComplete(sets[nextIndex],nextIndex)}>Complete set</button>}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           onClick={() => void addSet(we.id)}
@@ -328,7 +331,7 @@ function SetRow({
         </span>
         {prevText && (
           <span className="tnum shrink-0 text-[11px] text-muted/80" title="Previous session">
-            <span className="sr-only">Previous </span>prev {prevText}
+            Last time {prevText}
           </span>
         )}
         <AnimatePresence>
