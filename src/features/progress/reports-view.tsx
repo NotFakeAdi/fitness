@@ -62,7 +62,7 @@ export function ReportsView() {
       <PageHeader
         title="Reports"
         subtitle={`${title} · ${fmtRange(range)}`}
-        actions={<Button variant="secondary" size="sm" onClick={() => window.print()} className="print:hidden"><Printer className="h-4 w-4" /> Print</Button>}
+        actions={<Button variant="secondary" onClick={() => window.print()} className="print:hidden"><Printer className="h-4 w-4" /> Print</Button>}
       />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Segmented value={kind} onChange={(k) => { setKind(k); setAnchor(null); }} options={[{ value: "week", label: "Weekly" }, { value: "month", label: "Monthly" }]} />
@@ -74,7 +74,7 @@ export function ReportsView() {
       </div>
 
       {!report ? (
-        <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}</div>
+        <div className="grid gap-5 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}</div>
       ) : range.start > today ? (
         <NoData>This period hasn&apos;t started yet.</NoData>
       ) : (

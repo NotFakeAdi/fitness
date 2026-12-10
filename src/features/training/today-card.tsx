@@ -90,7 +90,7 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
               </span>
               <span className="w-full text-balance break-words text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
               {suggested ? (
-                <span className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5" />Suggested</span>
+                <span className="flex max-w-full items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5 shrink-0 @max-[22rem]:hidden" />Suggested</span>
               ) : (
                 <span className="w-full truncate text-[9px] text-muted">{done ? formatDateKey(done, { day: "numeric", month: "short" }) : " "}</span>
               )}

@@ -64,10 +64,10 @@ export function ExerciseDetail({ id }: { id: string }) {
   const exercise = useExercise(id);
   if (exercise === undefined) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <Skeleton className="h-6 w-28" />
         <Skeleton className="h-10 w-2/3" />
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Skeleton className="aspect-[4/3]" />
           <Skeleton className="h-80" />
         </div>
@@ -152,8 +152,8 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
         </header>
       </FadeIn>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-5">
-        <div className="min-w-0 space-y-4 lg:space-y-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">
           <Card><ExerciseMedia exercise={ex} /></Card>
 
           <Card>
@@ -175,7 +175,7 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
           </Card>
         </div>
 
-        <div className="min-w-0 space-y-4 lg:space-y-5">
+        <div className="min-w-0 space-y-5">
           <Card>
             <CardTitle>Muscles</CardTitle>
             <MuscleMap primary={ex.primaryMuscles} secondary={ex.secondaryMuscles} />

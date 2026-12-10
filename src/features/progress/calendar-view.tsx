@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { ChevronLeft, ChevronRight, HeartPulse, BedDouble, Scale } from "lucide-react";
-import { Button, Card, PageHeader, Sheet, Skeleton } from "@/components/ui";
+import { Button, Card, CardTitle, PageHeader, Sheet, Skeleton } from "@/components/ui";
 import { useToday } from "@/lib/settings";
 import { formatDateKey, monthStart } from "@/lib/time";
 import type { BodyweightEntry, CardioEntry, WorkoutStatus } from "@/lib/types";
@@ -111,9 +111,9 @@ export function CalendarView() {
             </div>
           )}
         </Card>
-        <div className="space-y-4">
+        <div className="space-y-5">
           <Card>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Legend</p>
+            <CardTitle>Legend</CardTitle>
             <ul className="space-y-1.5 text-sm">
               <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-good" /> Workout completed</li>
               <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-warn" /> Workout interrupted</li>
@@ -123,7 +123,7 @@ export function CalendarView() {
             </ul>
           </Card>
           <Card>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">This month</p>
+            <CardTitle>This month</CardTitle>
             <ul className="space-y-1 text-sm">
               <li className="flex justify-between"><span className="text-muted">Lifting days</span><span className="tnum text-ink">{completedDays}</span></li>
               <li className="flex justify-between"><span className="text-muted">Days with food logged</span><span className="tnum text-ink">{active.filter((d) => d.foodEntries).length}</span></li>

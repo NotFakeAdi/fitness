@@ -24,10 +24,10 @@ export function ProfileView() {
 
   if (!s) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <Skeleton className="h-9 w-40" />
         <Skeleton className="h-40" />
-        <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-48" /><Skeleton className="h-48" /></div>
+        <div className="grid gap-5 md:grid-cols-2"><Skeleton className="h-48" /><Skeleton className="h-48" /></div>
       </div>
     );
   }
@@ -45,7 +45,7 @@ export function ProfileView() {
         }
       />
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <FadeIn className="min-w-0 lg:col-span-2">
           <PersonCard s={s} onEdit={() => setSheet("profile")} />
         </FadeIn>

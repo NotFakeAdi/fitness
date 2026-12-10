@@ -45,16 +45,16 @@ export default function HomePage() {
         <QuickLogActions className="mb-5" />
       </FadeIn>
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:gap-5">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <FadeIn delay={0.03}><TodayWorkoutCard /></FadeIn>
-          <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
+          <div className="grid gap-5 md:grid-cols-2">
             <FadeIn delay={0.06}><NutritionTodayCard className="h-full" /></FadeIn>
             <FadeIn delay={0.08}><BodyweightCard className="h-full" /></FadeIn>
           </div>
           <FadeIn delay={0.1}><StrengthHighlightsCard /></FadeIn>
         </div>
-        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <FadeIn delay={0.05}><TrainingWarningsCard /></FadeIn>
           <FadeIn delay={0.07}><WeeklyConsistencyCard /></FadeIn>
           <FadeIn delay={0.09}><RecentCardioCard /></FadeIn>

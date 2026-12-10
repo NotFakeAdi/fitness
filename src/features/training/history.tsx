@@ -167,7 +167,7 @@ export function SessionDetail({ id }: { id: string }) {
   const live = ["in_progress", "paused", "interrupted"].includes(session.status);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex items-center gap-2">
         <Link href="/training/history" className="-ml-2 grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-white/5 hover:text-ink" aria-label="Back to history">
           <ArrowLeft className="h-5 w-5" />

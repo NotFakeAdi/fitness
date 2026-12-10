@@ -106,7 +106,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
         <Collapse open={s.picking}>
           <div className="rounded-xl border border-line/70 p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">Add a food</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Add a food</span>
               {s.items.length > 0 && <Button size="sm" variant="ghost" onClick={() => set((p) => ({ ...p, picking: false }))}><X className="h-4 w-4" /> Done</Button>}
             </div>
             <FoodSearch
@@ -118,7 +118,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
 
         {s.items.length > 0 && (
           <div>
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Meal total</div>
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Meal total</div>
             <MacroGrid n={preview?.totals ?? null} />
           </div>
         )}

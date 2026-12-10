@@ -164,7 +164,7 @@ export function StrengthHighlightsCard({ className }: { className?: string }) {
           )}
           {prs.length > 0 && (
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Recent PRs</div>
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Recent PRs</div>
               <ul className="space-y-1.5">
                 {prs.map((s) => (
                   <li key={s.id} className="flex items-center gap-2 text-sm">
