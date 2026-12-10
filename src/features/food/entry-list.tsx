@@ -40,7 +40,7 @@ function EntryRow({ e, tz, showGroup, actions }: { e: FoodEntry; tz: string; sho
           <div className="flex min-w-0 items-center gap-1.5">
             {quick && <Zap className="h-3.5 w-3.5 shrink-0 text-peach" aria-label="Quick add" />}
             <span className="truncate text-sm font-semibold text-ink">{e.snapshot.name}</span>
-            {e.mealId && <Layers className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="From a saved meal" />}
+            {e.mealId && <Layers className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="From a preset" />}
           </div>
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted">
             {!quick && <span className="tnum">{fmtQty(e.quantity)} {unitLabel(e.unit, e.quantity)}</span>}
@@ -100,7 +100,7 @@ export function EntryList({ entries, tz, grouped, actions }: { entries: FoodEntr
               <Menu
                 trigger={<Button size="icon" variant="ghost" className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10" aria-label={`Actions for ${g.label ?? "unlabelled entries"}`}><MoreHorizontal className="h-4 w-4" /></Button>}
                 items={[
-                  ...(actions.onSaveAsMeal ? [{ label: "Save as meal", icon: <Layers className="h-4 w-4" />, disabled: !g.entries.some((e) => e.foodId), onSelect: () => actions.onSaveAsMeal!(g.entries, g.label) }] : []),
+                  ...(actions.onSaveAsMeal ? [{ label: "Save as preset", icon: <Layers className="h-4 w-4" />, disabled: !g.entries.some((e) => e.foodId), onSelect: () => actions.onSaveAsMeal!(g.entries, g.label) }] : []),
                   { label: `Delete ${ids.length === 1 ? "entry" : `all ${ids.length}`}`, icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void removeGroup() },
                 ]}
               />

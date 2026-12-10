@@ -37,6 +37,22 @@ export interface NutritionTargets {
   fiber: number | null;
 }
 
+/** Saved inputs of the targets calculator (lib/nutrition/calculator.ts). */
+export interface NutritionPlan {
+  activity: "sedentary" | "light" | "moderate" | "very" | "athlete";
+  /** g per kg bodyweight. */
+  proteinPerKg: number;
+  /** % of calories from fat. */
+  fatPct: number;
+  bodyFatPct: number | null;
+  /** Bodyweight (kg) the current targets were calculated from. */
+  basisWeightKg: number | null;
+  /** Targets typed by hand; a recalculation keeps them. */
+  manual: Partial<NutritionTargets>;
+  /** Weight (kg) at which the "weight changed" prompt was dismissed. */
+  dismissedWeightKg?: number | null;
+}
+
 export interface Settings extends SyncedRecord {
   /** Always "settings" — a singleton row. */
   id: "settings";
@@ -61,6 +77,13 @@ export interface Settings extends SyncedRecord {
     /** Target weekly rate of change in % bodyweight, negative for a cut. */
     weeklyRatePct: number | null;
     phase: "cut" | "maintain" | "gain" | null;
+    /**
+     * Calculator inputs behind nutritionTargets. Optional (added later; older rows lack it).
+     * Kept inside `goals` so it syncs with the existing jsonb column, no migration.
+     */
+    plan?: NutritionPlan;
+    /** The one-time "Set your targets" prompt was dismissed. Optional, same column. */
+    targetsPromptDismissed?: boolean;
   };
   nutritionTargets: NutritionTargets;
   rest: { mainSec: number; compoundSec: number; isolationSec: number; autoStart: boolean; sound: boolean; vibrate: boolean };
@@ -439,6 +462,21 @@ export interface CardioEntry extends SyncedRecord {
   /** Extra data from imports (source app, max HR, calories, effort). */
   metrics?: SessionMetrics | null;
   notes: string;
+}
+
+/** Daily Apple Health summary pushed by the iOS Shortcut bridge. One row per day (id = "hd-" + dateKey). */
+export interface HealthDaily extends SyncedRecord {
+  dateKey: DateKey;
+  steps: number | null;
+  activeKcal: number | null;
+  walkingKm: number | null;
+  flights: number | null;
+  restingHr: number | null;
+  hrvMs: number | null;
+  vo2max: number | null;
+  bodyFatPct: number | null;
+  sleepMin: number | null;
+  source: string;
 }
 
 export interface CheckIn extends SyncedRecord {

@@ -3,30 +3,35 @@ import * as React from "react";
 import { Dialog } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { Button, Field, NumberInput, Segmented, Switch, toast } from "@/components/ui";
+import { Button, Segmented, Switch, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getSettings, updateSettings, useSettings } from "@/lib/settings";
 import { usesInhaler } from "@/lib/settings-health";
 import { todayKey } from "@/lib/time";
-import type { NutritionTargets, Settings, WeightUnit } from "@/lib/types";
+import type { Settings, WeightUnit } from "@/lib/types";
 import { useSignedInUser, type SignedIn } from "@/features/feedback/use-signed-in-user";
 import { SplitChooser } from "@/features/training/split-picker";
 import { templatesForDays } from "@/lib/programs/templates";
+import { activityFromTrainingDays } from "@/lib/nutrition/calculator";
+import { useLatestBodyweight } from "@/features/profile/hooks";
+import { AdjustSection, BodyFields, GoalFields, ResultPanel } from "@/features/nutrition/calculator-form";
+import { formFromSettings, formResult, logWeightIfNew, savePlan, type PlanForm } from "@/features/nutrition/plan";
 import { DECIDE_LATER, applyProgrammeChoice, type ProgrammeChoice } from "./programme-choice";
-
-type Targets = Pick<NutritionTargets, "calories" | "protein" | "carbs" | "fat">;
 
 interface Answers {
   weightUnit: WeightUnit;
   usesInhaler: boolean;
-  targets: Targets;
+  /** Targets calculator inputs (body stats, activity, goal). */
+  plan: PlanForm;
+  /** Activity picked by hand; otherwise it follows the training days. */
+  activityTouched: boolean;
   /** Days a week picked in the programme step (only filters the list of splits). */
   days: number | null;
   /** Default "later": skipping or finishing without a pick leaves the account with no programme. */
   programme: ProgrammeChoice;
 }
 
-const STEPS = ["Units", "Targets", "Programme"] as const;
+const STEPS = ["Units", "Programme", "Targets"] as const;
 
 /** Reads the signed-in user's profiles.onboarded. null = unknown / not applicable. */
 function useNeedsOnboarding(user: SignedIn | null): [boolean, () => void] {
@@ -80,19 +85,30 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
     // New installs store false; only an older settings row (the original owner) reads true.
     usesInhaler: usesInhaler(settings),
     // Only what the user already set: never invented numbers.
-    targets: {
-      calories: settings.nutritionTargets.calories,
-      protein: settings.nutritionTargets.protein,
-      carbs: settings.nutritionTargets.carbs,
-      fat: settings.nutritionTargets.fat,
-    },
+    plan: formFromSettings(settings, null),
+    activityTouched: !!settings.goals.plan,
     days: null,
     programme: DECIDE_LATER,
   }));
 
+  // Prefill the weight from the latest weigh-in once it has loaded.
+  const latest = useLatestBodyweight();
+  const [weightSeeded, setWeightSeeded] = React.useState(false);
+  if (!weightSeeded && latest !== undefined) {
+    setWeightSeeded(true);
+    if (latest && a.plan.weightKg === null) setA((p) => ({ ...p, plan: { ...p.plan, weightKg: latest.weightKg } }));
+  }
+
+  const today = todayKey(settings.timezone);
+  const calc = formResult(a.plan, today);
+
   const go = (to: number) => {
     setDir(to > step ? 1 : -1);
     setStep(to);
+    // Activity follows the days picked for the programme until set by hand.
+    if (STEPS[to] === "Targets" && !a.activityTouched && a.days !== null) {
+      setA((p) => ({ ...p, plan: { ...p.plan, activity: activityFromTrainingDays(p.days) } }));
+    }
   };
 
   const finishOnServer = async () => {
@@ -117,8 +133,11 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
       await updateSettings({
         weightUnit: a.weightUnit,
         profile: { ...current.profile, usesInhaler: a.usesInhaler },
-        nutritionTargets: { ...current.nutritionTargets, ...a.targets },
       });
+      if (calc.result) {
+        await savePlan(a.plan, calc.result);
+        if (a.plan.weightKg !== null) await logWeightIfNew(a.plan.weightKg, todayKey(current.timezone));
+      }
       const created = await applyProgrammeChoice(a.programme, todayKey(current.timezone));
       await finishOnServer();
       toast.success("You're set up", created ? { body: created } : undefined);
@@ -183,8 +202,8 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
                   transition={{ duration: reduce ? 0 : 0.2, ease: "easeOut" }}
                 >
                   {step === 0 && <UnitsStep a={a} setA={setA} />}
-                  {step === 1 && <TargetsStep a={a} setA={setA} />}
-                  {step === 2 && <ProgrammeStep a={a} setA={setA} />}
+                  {step === 1 && <ProgrammeStep a={a} setA={setA} />}
+                  {step === 2 && <TargetsStep a={a} setA={setA} today={today} calc={calc} />}
                 </motion.section>
               </AnimatePresence>
             </div>
@@ -197,7 +216,7 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
               ) : <span />}
               {last ? (
                 <Button size="lg" disabled={busy} onClick={() => void finish()} className="min-w-36">
-                  <Check className="h-5 w-5" /> Finish
+                  <Check className="h-5 w-5" /> {calc.result ? "Looks good" : "Finish"}
                 </Button>
               ) : (
                 <Button size="lg" disabled={busy} onClick={() => go(step + 1)} className="min-w-36">
@@ -249,30 +268,27 @@ function UnitsStep({ a, setA }: StepProps) {
   );
 }
 
-const TARGET_FIELDS: { key: keyof Targets; label: string; unit: string }[] = [
-  { key: "calories", label: "Calories", unit: "kcal" },
-  { key: "protein", label: "Protein", unit: "g" },
-  { key: "carbs", label: "Carbs", unit: "g" },
-  { key: "fat", label: "Fat", unit: "g" },
-];
-
-function TargetsStep({ a, setA }: StepProps) {
+function TargetsStep({ a, setA, today, calc }: StepProps & { today: string; calc: ReturnType<typeof formResult> }) {
+  const [adjust, setAdjust] = React.useState(false);
+  const set: React.Dispatch<React.SetStateAction<PlanForm>> = (u) =>
+    setA((p) => {
+      const plan = typeof u === "function" ? u(p.plan) : u;
+      return { ...p, plan, activityTouched: p.activityTouched || plan.activity !== p.plan.activity };
+    });
   return (
     <>
-      <StepTitle title="Daily targets" body="Optional." />
-      <div className="grid grid-cols-2 gap-3">
-        {TARGET_FIELDS.map((f) => (
-          <Field key={f.key} label={f.label} hint={f.unit}>
-            <NumberInput
-              inputMode="numeric"
-              decimals={false}
-              min={0}
-              placeholder="Not set"
-              value={a.targets[f.key]}
-              onValue={(v) => setA((p) => ({ ...p, targets: { ...p.targets, [f.key]: v !== null && v > 0 ? v : null } }))}
-            />
-          </Field>
-        ))}
+      <StepTitle title="Daily targets" body="Calculated from your body and goal. Optional." />
+      <div className="space-y-5">
+        <BodyFields f={a.plan} set={set} unit={a.weightUnit} today={today} />
+        <GoalFields f={a.plan} set={set} unit={a.weightUnit} />
+        <div>
+          <ResultPanel result={calc.result} problem={calc.problem} />
+          {calc.result && (
+            <div className="mt-2">
+              <AdjustSection f={a.plan} set={set} result={calc.result} open={adjust} onOpenChange={setAdjust} />
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

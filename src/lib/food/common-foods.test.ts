@@ -27,14 +27,34 @@ describe("common foods library", () => {
     }
   });
 
-  it("kcal roughly matches 4P + 4C + 9F for most items", () => {
-    const checked = COMMON_FOODS.filter((r) => !r.alcohol && r.protein !== null && r.carbs !== null && r.fat !== null && r.kcal >= 20);
-    const off = checked.filter((r) => {
-      const est = 4 * r.protein! + 4 * r.carbs! + 9 * r.fat!;
-      return Math.abs(est - r.kcal) > Math.max(10, r.kcal * 0.12);
-    });
-    // Reference carbs include fibre for some items (e.g. sweet corn, ketchup), so a few differ.
-    expect(off.length, off.map((r) => r.id).join(", ")).toBeLessThanOrEqual(Math.ceil(checked.length * 0.03));
+  it("every item's kcal reconciles with 4P + 4C + 9F", () => {
+    const off: string[] = [];
+    for (const r of COMMON_FOODS) {
+      if (r.alcohol || r.protein === null || r.carbs === null || r.fat === null) continue;
+      const hi = 4 * r.protein + 4 * r.carbs + 9 * r.fat;
+      // Some reference carbs include fibre (~2 kcal/g rather than 4), so allow that much lower.
+      const lo = hi - 2 * (r.fiber ?? 0);
+      const tol = Math.max(12, r.kcal * 0.12);
+      if (r.kcal < lo - tol || r.kcal > hi + tol) off.push(`${r.id} ${r.kcal} vs ${Math.round(lo)}–${Math.round(hi)}`);
+    }
+    expect(off, off.join(", ")).toEqual([]);
+  });
+
+  it("has precise variants: raw vs cooked, sizes, milk and paneer types", () => {
+    for (const id of [
+      "ref-rice-basmati-raw", "ref-rice-basmati-cooked", "ref-roti-small", "ref-roti-large", "ref-moong-dal-raw",
+      "ref-moong-dal-cooked", "ref-toor-dal-cooked", "ref-paneer-low-fat", "ref-tofu-silken", "ref-rohu",
+      "ref-salmon-cooked", "ref-tuna-canned-oil", "ref-banana-small", "ref-banana-large", "ref-chicken-mince-raw",
+    ]) expect(commonFoodById(id), id).not.toBeNull();
+    const piece = (id: string) => commonFoodById(id)!.servings[0];
+    expect(piece("ref-egg-whole-raw")).toEqual(["piece", 1, 50]);
+    expect(piece("ref-whey")).toEqual(["scoop", 1, 30]);
+    expect(refNutrients(commonFoodById("ref-whey")!, 30).protein).toBeCloseTo(23.4, 1);
+    expect(piece("ref-roti-small")[2]).toBeLessThan(piece("ref-roti")[2]);
+    expect(piece("ref-roti-large")[2]).toBeGreaterThan(piece("ref-roti")[2]);
+    // full cream > toned > double toned > skimmed
+    const fat = ["full-cream", "toned", "double-toned", "skim"].map((k) => commonFoodById(`ref-milk-${k}`)!.fat!);
+    expect([...fat].sort((a, b) => b - a)).toEqual(fat);
   });
 
   it("servings are valid, positive and convertible", () => {
@@ -83,6 +103,10 @@ describe("searchCommonFoods", () => {
     expect(names("yogurt")).toEqual(expect.arrayContaining(["ref-curd", "ref-greek-yogurt"]));
     expect(names("chapati")[0]).toBe("ref-roti");
     expect(names("coke")).toContain("ref-cola");
+    expect(names("basmati")[0]).toBe("ref-rice-basmati-raw");
+    expect(names("arhar")).toContain("ref-toor-dal-cooked");
+    expect(names("keema")).toContain("ref-chicken-mince-raw");
+    expect(names("rohu")[0]).toBe("ref-rohu");
   });
 
   it("ranks name prefix first, then exact alias", () => {

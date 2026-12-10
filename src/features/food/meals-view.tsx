@@ -14,7 +14,7 @@ import { mealPreview } from "./food-search";
 import { FoodNav } from "./food-nav";
 import { useFoodMap, useMeals } from "./hooks";
 
-/** Saved food combinations. Logging one creates an entry per item, each with its own snapshot. */
+/** Meal presets (saved food combinations). Logging one creates an entry per item, each with its own snapshot. */
 export function MealsView() {
   const settings = useSettings();
   const today = todayKey(settings?.timezone ?? DEFAULT_TZ);
@@ -37,8 +37,8 @@ export function MealsView() {
     <div>
       <FoodNav />
       <PageHeader
-        title="Saved meals"
-        actions={<Button onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> New meal</Button>}
+        title="Meal presets"
+        actions={<Button onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> New preset</Button>}
       />
 
       {meals === undefined ? (
@@ -46,8 +46,9 @@ export function MealsView() {
       ) : meals.length === 0 ? (
         <EmptyState
           icon={<Layers className="h-8 w-8" />}
-          title="No saved meals yet"
-          action={<Button variant="secondary" onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> New meal</Button>}
+          title="No presets yet"
+          body="Save foods you eat together, then log them in one tap."
+          action={<Button variant="secondary" onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> New preset</Button>}
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

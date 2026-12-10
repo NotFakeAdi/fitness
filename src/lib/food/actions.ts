@@ -156,8 +156,14 @@ export async function quickAdd(input: QuickAddInput): Promise<LogResult> {
   }
 }
 
+/** Item quantities times a portion factor (×0.5, ×1.5…), rounded to 2 decimals. */
+export function scaleMealItems<T extends { quantity: number }>(items: T[], scale = 1): T[] {
+  if (scale === 1) return items;
+  return items.map((it) => ({ ...it, quantity: Math.round(it.quantity * scale * 100) / 100 }));
+}
+
 /**
- * Log a whole saved meal in one transaction. Each item becomes its own entry with
+ * Log a whole saved meal (preset) in one transaction, optionally scaled by a portion factor. Each item becomes its own entry with
  * mealId and its own snapshot. Item op ids derive from the action's clientOpId, so a
  * repeated action is rejected as a whole.
  */
@@ -167,10 +173,15 @@ export async function logMeal(input: {
   dateKey: DateKey;
   group?: string | null;
   clientOpId: string;
+  /** Portion factor applied to every item (default 1). */
+  scale?: number;
 }): Promise<LogResult> {
   const get = (id: ID) => (input.foods instanceof Map ? input.foods.get(id) : input.foods[id]);
-  if (input.meal.items.length === 0) return { status: "invalid", reason: "This meal has no items" };
-  for (const it of input.meal.items) {
+  const scale = input.scale ?? 1;
+  if (!Number.isFinite(scale) || !(scale > 0)) return { status: "invalid", reason: "Portion must be more than 0" };
+  const items = scaleMealItems(input.meal.items, scale);
+  if (items.length === 0) return { status: "invalid", reason: "This meal has no items" };
+  for (const it of items) {
     const f = get(it.foodId);
     if (!f) return { status: "invalid", reason: "A food in this meal no longer exists" };
     const bad = checkQty(f, it.quantity, it.unit);
@@ -182,8 +193,8 @@ export async function logMeal(input: {
     const out: FoodEntry[] = [];
     await repo.batch(["foodEntries", "foods", "meals"], async () => {
       const t = nowIso();
-      for (let i = 0; i < input.meal.items.length; i++) {
-        const it = input.meal.items[i];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
         const food = get(it.foodId)!;
         const e = (await repo.create("foodEntries", buildEntry(
           { food, quantity: it.quantity, unit: it.unit, dateKey: input.dateKey, group, clientOpId: input.clientOpId, mealId: input.meal.id },

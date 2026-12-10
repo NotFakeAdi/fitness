@@ -43,7 +43,7 @@ const SUB: Record<string, { href: string; label: string }[]> = {
   ],
   "/food": [
     { href: "/food/foods", label: "My foods" },
-    { href: "/food/meals", label: "Saved meals" },
+    { href: "/food/meals", label: "Meal presets" },
   ],
   "/progress": [
     { href: "/progress/reports", label: "Reports" },

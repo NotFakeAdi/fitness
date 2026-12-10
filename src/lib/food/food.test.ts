@@ -5,7 +5,9 @@ import { fmtNum } from "../units";
 import { entryNutrients, nutrientsFor, sumNutrients } from "./totals";
 import { allowedUnits, convertQuantity, oneServingIn, quantityFactor } from "./units";
 import { findRecentSame, fmtMacro, foodFieldsFromDraft, emptyDraft, searchFoods, snapshotOf, validateDraft } from "./foods";
-import { createFood, deleteFood, logFood, logMeal, quickAdd, createMeal, updateFood, updateEntry, deleteEntry, restoreEntry } from "./actions";
+import { createFood, deleteFood, logFood, logMeal, quickAdd, createMeal, updateFood, updateEntry, deleteEntry, restoreEntry, updateMeal, deleteMeal, restoreMeal, validateMeal, scaleMealItems } from "./actions";
+import { commonFoodById, refToFood } from "./common-foods";
+import { ensureSavedFood, isRefId } from "./reference";
 import { groupEntries, weekSummary } from "./diary";
 
 const n = (p: Partial<Nutrients>): Nutrients => ({ calories: null, protein: null, carbs: null, fat: null, fiber: null, micros: {}, ...p });
@@ -243,6 +245,44 @@ describe("repo-backed logging", () => {
     expect((await logMeal({ meal, foods, dateKey: "2026-12-10", clientOpId: "meal-op" })).status).toBe("duplicate");
     expect(await getDb().foodEntries.count()).toBe(2);
     expect((await getDb().meals.get(meal.id))!.lastUsedAt).not.toBeNull();
+  });
+
+  it("logs a preset scaled by a portion factor into a chosen label", async () => {
+    const egg = await makeEgg();
+    const oats = await createFood({ ...OATS, sourceNote: null, favorite: false });
+    const meal = await createMeal({ name: "Breakfast bowl", favorite: false, items: [{ foodId: egg.id, quantity: 2, unit: "piece" }, { foodId: oats.id, quantity: 60, unit: "g" }] });
+    const foods = new Map([[egg.id, egg], [oats.id, oats]]);
+    const r = await logMeal({ meal, foods, dateKey: "2026-12-10", group: "Lunch", clientOpId: "half", scale: 0.5 });
+    expect(r.status).toBe("ok");
+    const rows = await getDb().foodEntries.toArray();
+    expect(rows.map((e) => e.quantity).sort((a, b) => a - b)).toEqual([1, 30]);
+    expect(rows.every((e) => e.group === "Lunch")).toBe(true);
+    expect(sumNutrients(rows).totals.calories).toBeCloseTo(75 + 389 * 0.3, 10);
+    // the preset itself is unchanged
+    expect((await getDb().meals.get(meal.id))!.items[1].quantity).toBe(60);
+    expect(scaleMealItems([{ quantity: 1 }], 1.5)).toEqual([{ quantity: 1.5 }]);
+    expect(scaleMealItems([{ quantity: 1 }], 1 / 3)).toEqual([{ quantity: 0.33 }]);
+    expect((await logMeal({ meal, foods, dateKey: "2026-12-10", clientOpId: "zero", scale: 0 })).status).toBe("invalid");
+  });
+
+  it("a preset built from common foods references the user's saved copies; edit, rename, delete", async () => {
+    const roti = (await ensureSavedFood(refToFood(commonFoodById("ref-roti")!))).food;
+    const dal = (await ensureSavedFood(refToFood(commonFoodById("ref-moong-dal-cooked")!))).food;
+    expect(isRefId(roti.id) || isRefId(dal.id)).toBe(false);
+    const foods = new Map([[roti.id, roti], [dal.id, dal]]);
+    const fields = { name: "Dal roti", favorite: false, items: [{ foodId: roti.id, quantity: 2, unit: "piece" as FoodUnit }, { foodId: dal.id, quantity: 1, unit: "serving" as FoodUnit }] };
+    expect(validateMeal(fields, foods)).toBeNull();
+    // an unsaved reference id is not a real food
+    expect(validateMeal({ ...fields, items: [{ foodId: "ref-roti", quantity: 1, unit: "piece" }] }, foods)).toMatch(/no longer exists/);
+    const meal = await createMeal(fields);
+    await updateMeal(meal.id, { name: "  Dal roti (light) ", items: [fields.items[0]] });
+    const got = (await getDb().meals.get(meal.id))!;
+    expect(got.name).toBe("Dal roti (light)");
+    expect(got.items).toHaveLength(1);
+    await deleteMeal(meal.id);
+    expect((await getDb().meals.get(meal.id))!.deletedAt).not.toBeNull();
+    await restoreMeal(meal.id);
+    expect((await getDb().meals.get(meal.id))!.deletedAt).toBeNull();
   });
 
   it("edits quantity on an existing entry and soft-deletes with undo", async () => {

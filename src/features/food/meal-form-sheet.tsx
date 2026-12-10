@@ -14,7 +14,7 @@ import { useOpenReset } from "./log-food-sheet";
 
 type Item = { foodId: ID; quantity: number | null; unit: FoodUnit };
 
-/** Create or edit a saved food combination. */
+/** Create or edit a meal preset (a saved food combination). */
 export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialName }: {
   open: boolean; onOpenChange: (v: boolean) => void; meal?: SavedMeal | null;
   initialItems?: { foodId: ID; quantity: number; unit: FoodUnit }[]; initialName?: string;
@@ -42,7 +42,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
     try {
       if (meal) await updateMeal(meal.id, clean);
       else await createMeal(clean);
-      toast.success(meal ? "Meal updated" : "Meal saved");
+      toast.success(meal ? "Preset updated" : "Preset saved");
       onOpenChange(false);
     } catch (e) {
       toast.error("Couldn't save", { body: String((e as Error)?.message ?? e) });
@@ -57,12 +57,12 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
       open={open}
       onOpenChange={onOpenChange}
       wide
-      title={meal ? "Edit meal" : "New saved meal"}
+      title={meal ? "Edit preset" : "New preset"}
       footer={
         <>
           {touched && error && <span className="mr-auto self-center text-xs text-bad">{error}</span>}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save} disabled={busy}>{meal ? "Save changes" : "Save meal"}</Button>
+          <Button onClick={save} disabled={busy}>{meal ? "Save changes" : "Save preset"}</Button>
         </>
       }
     >
@@ -120,7 +120,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
 
         {s.items.length > 0 && (
           <div>
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Meal total</div>
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Total</div>
             <MacroGrid n={preview?.totals ?? null} />
           </div>
         )}

@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 const LINKS = [
   { href: "/food", label: "Diary" },
   { href: "/food/foods", label: "My foods" },
-  { href: "/food/meals", label: "Saved meals" },
+  { href: "/food/meals", label: "Presets" },
 ];
 
 /** Section switcher (the sidebar sub-links are desktop-only). */

@@ -1,29 +1,34 @@
 "use client";
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
-import { Button, Field, Input, Sheet, toast } from "@/components/ui";
+import { Button, Field, Input, Segmented, Sheet, toast } from "@/components/ui";
 import type { DateKey, SavedMeal } from "@/lib/types";
 import { agoText, findRecentSame } from "@/lib/food/foods";
 import { fmtQty, unitLabel } from "@/lib/food/units";
 import { nutrientsFor } from "@/lib/food/totals";
-import { logMeal } from "@/lib/food/actions";
+import { logMeal, scaleMealItems } from "@/lib/food/actions";
 import { MacroGrid, MacroLine } from "./parts";
 import { GroupInput } from "./group-input";
 import { useFoodMap, useOpId, useRecentEntries } from "./hooks";
 import { loggedToast, useOpenReset } from "./log-food-sheet";
 import { mealPreview } from "./food-search";
 
-/** Log a whole saved meal in one action; every item becomes its own entry. */
+const PORTIONS = ["0.5", "1", "1.5", "2"] as const;
+type Portion = (typeof PORTIONS)[number];
+
+/** Log a whole preset in one action, optionally scaled; every item becomes its own entry. */
 export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
   open: boolean; onOpenChange: (v: boolean) => void; meal: SavedMeal | null; dateKey: DateKey;
 }) {
   const foods = useFoodMap();
-  const [s, set] = useOpenReset(open, () => ({ group: meal?.name ?? "", day: dateKey }));
+  const [s, set] = useOpenReset(open, () => ({ group: meal?.name ?? "", day: dateKey, portion: "1" as Portion }));
   const op = useOpId(open);
   const [busy, setBusy] = React.useState(false);
   const recent = useRecentEntries();
   if (!meal) return null;
-  const preview = mealPreview(meal, foods);
+  const scale = Number(s.portion);
+  const items = scaleMealItems(meal.items, scale);
+  const preview = mealPreview({ ...meal, items }, foods);
   const missing = meal.items.some((it) => !foods?.get(it.foodId));
   const again = findRecentSame(recent, { mealId: meal.id });
 
@@ -31,8 +36,8 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
     if (!foods || busy || missing) return;
     setBusy(true);
     try {
-      const r = await logMeal({ meal, foods, dateKey: s.day, group: s.group, clientOpId: op.id });
-      if (r.status === "ok") { loggedToast(`Logged ${meal.name}`, r.entries.map((e) => e.id)); onOpenChange(false); }
+      const r = await logMeal({ meal, foods, dateKey: s.day, group: s.group, clientOpId: op.id, scale });
+      if (r.status === "ok") { loggedToast(`Logged ${meal.name}${scale === 1 ? "" : ` ×${s.portion}`}`, r.entries.map((e) => e.id)); onOpenChange(false); }
       else if (r.status === "duplicate") { toast.info("Already logged"); onOpenChange(false); }
       else toast.error(r.reason);
     } catch (e) {
@@ -52,7 +57,7 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={submit} disabled={busy || missing || !foods} autoFocus>
-            {again ? "Log again" : "Log meal"}
+            {again ? "Log again" : "Log"}
             {preview?.totals.calories != null && <span className="tnum opacity-75">· {Math.round(preview.totals.calories)} kcal</span>}
           </Button>
         </>
@@ -60,7 +65,7 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
     >
       <div className="space-y-4">
         <ul className="divide-y divide-line/60 rounded-xl border border-line/70">
-          {meal.items.map((it, i) => {
+          {items.map((it, i) => {
             const f = foods?.get(it.foodId);
             return (
               <li key={i} className="flex items-center gap-3 px-3 py-2.5">
@@ -73,6 +78,10 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
             );
           })}
         </ul>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Portion</span>
+          <Segmented<Portion> size="sm" value={s.portion} onChange={(v) => set((p) => ({ ...p, portion: v }))} options={PORTIONS.map((v) => ({ value: v, label: `×${v}` }))} />
+        </div>
         <MacroGrid n={preview?.totals ?? null} />
         {again && (
           <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn" role="status">

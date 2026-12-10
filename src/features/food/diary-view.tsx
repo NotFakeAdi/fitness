@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, UtensilsCrossed } from "lucide-react";
+import { Layers, Plus, UtensilsCrossed } from "lucide-react";
 import { Button, Card, CardTitle, EmptyState, PageHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT_TZ, todayKey } from "@/lib/time";
@@ -19,6 +19,7 @@ import { LogMealSheet } from "./log-meal-sheet";
 import { MealFormSheet } from "./meal-form-sheet";
 import { FoodHistorySheet } from "./food-history-sheet";
 import { TargetsSheet } from "./targets-sheet";
+import { TargetsPrompts } from "@/features/nutrition/prompts";
 import { Staples } from "./staples";
 import { FoodNav } from "./food-nav";
 import { useDayNutrition, useFoodMap } from "./hooks";
@@ -57,6 +58,7 @@ export function DiaryView() {
   const openMeal = (meal: SavedMeal) => { setPickerOpen(false); setMealLog({ open: true, meal }); };
   const openQuick = () => { setPickerOpen(false); setQuick({ open: true, entry: null }); };
   const openCreate = (name: string) => { setPickerOpen(false); setFoodForm({ open: true, name }); };
+  const openNewMeal = () => { setPickerOpen(false); setMealForm({ open: true, items: [], name: "" }); };
 
   const actions = {
     onEdit: (e: FoodEntry) => {
@@ -70,14 +72,21 @@ export function DiaryView() {
     },
     onHistory: (e: FoodEntry) => setHistory({ open: true, foodId: e.foodId, name: e.snapshot.name }),
     onSaveAsMeal: (entries: FoodEntry[], label: string | null) => {
-      const items = entries.filter((e) => e.foodId && foods?.get(e.foodId) && !foods.get(e.foodId)!.deletedAt).map((e) => ({ foodId: e.foodId!, quantity: e.quantity, unit: e.unit }));
+      // Oldest first; the same food in the same unit is merged into one item.
+      const items: { foodId: ID; quantity: number; unit: Food["servingUnit"] }[] = [];
+      for (const e of [...entries].sort((x, y) => x.loggedAt.localeCompare(y.loggedAt))) {
+        if (!e.foodId || !foods?.get(e.foodId) || foods.get(e.foodId)!.deletedAt) continue;
+        const same = items.find((it) => it.foodId === e.foodId && it.unit === e.unit);
+        if (same) same.quantity = Math.round((same.quantity + e.quantity) * 100) / 100;
+        else items.push({ foodId: e.foodId, quantity: e.quantity, unit: e.unit });
+      }
       if (items.length === 0) { toast.error("No saved foods to add"); return; }
       setMealForm({ open: true, items, name: label ?? "" });
     },
   };
 
   const searchPanel = (autoFocus: boolean) => (
-    <FoodSearch autoFocus={autoFocus} deferCommon onPick={openFood} onPickMeal={openMeal} onQuickAdd={openQuick} onCreate={openCreate} className="h-full" />
+    <FoodSearch autoFocus={autoFocus} deferCommon onPick={openFood} onPickMeal={openMeal} onNewMeal={openNewMeal} onQuickAdd={openQuick} onCreate={openCreate} className="h-full" />
   );
 
   return (
@@ -87,6 +96,7 @@ export function DiaryView() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
         <div className="min-w-0 space-y-5">
+          {date === today && <TargetsPrompts onOpenCalculator={() => setTargetsOpen(true)} />}
           {day.loading ? (
             <Skeleton className="h-44" />
           ) : (
@@ -98,8 +108,21 @@ export function DiaryView() {
 
           <Card>
             <CardTitle
-              action={labels.length > 0 && (
-                <Segmented size="sm" value={mode} onChange={setMode} options={[{ value: "time", label: "Time" }, { value: "label", label: "Labels" }]} />
+              action={day.entries.length > 0 && (
+                <div className="flex items-center gap-1">
+                  {labels.length > 0 && (
+                    <Segmented size="sm" value={mode} onChange={setMode} options={[{ value: "time", label: "Time" }, { value: "label", label: "Labels" }]} />
+                  )}
+                  {day.entries.some((e) => e.foodId) && (
+                    <Button
+                      size="icon" variant="ghost" className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10"
+                      aria-label="Save these entries as a preset" title="Save as preset"
+                      onClick={() => actions.onSaveAsMeal(day.entries, null)}
+                    >
+                      <Layers className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               )}
             >
               Entries
