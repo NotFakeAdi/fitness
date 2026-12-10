@@ -1,3 +1,4 @@
+import { repo } from "../repo";
 import { getDb } from "../db";
 import type { Food } from "../types";
 import { archiveFood, createFood, type FoodFields } from "./actions";
@@ -41,13 +42,16 @@ const fieldsOf = (f: Food): FoodFields => ({
  */
 export async function ensureSavedFood(food: Food): Promise<{ food: Food; created: boolean }> {
   if (!isRefId(food.id)) return { food, created: false };
-  const existing = findFoodByRef(await getDb().foods.toArray(), food.id);
-  if (existing) {
-    if (existing.archived) {
-      const back = await archiveFood(existing.id, false);
-      return { food: (back as Food | undefined) ?? { ...existing, archived: false }, created: false };
+  let saved = food;
+  let created = false;
+  await repo.batch(["foods"], async () => {
+    const existing = findFoodByRef(await getDb().foods.toArray(), food.id);
+    if (existing) {
+      saved = existing.archived ? (await archiveFood(existing.id, false)) ?? existing : existing;
+    } else {
+      saved = await createFood(fieldsOf(food));
+      created = true;
     }
-    return { food: existing, created: false };
-  }
-  return { food: await createFood(fieldsOf(food)), created: true };
+  });
+  return { food: saved, created };
 }

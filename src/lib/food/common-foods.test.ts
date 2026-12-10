@@ -131,6 +131,15 @@ describe("copy on log", () => {
     expect(await getDb().foods.count()).toBe(1);
   });
 
+  it("reuses one saved copy when the same common food is saved concurrently", async () => {
+    const ref = refToFood(commonFoodById("ref-paneer")!);
+    const results = await Promise.all([ensureSavedFood(ref), ensureSavedFood(ref)]);
+
+    expect(results.filter(result => result.created)).toHaveLength(1);
+    expect(results[0].food.id).toBe(results[1].food.id);
+    expect(await getDb().foods.count()).toBe(1);
+  });
+
   it("an edited copy counts as the user's version", async () => {
     const ref = refToFood(commonFoodById("ref-roti")!);
     const mine = await createFood({ ...refToFoodFields(commonFoodById("ref-roti")!), nutrients: { ...ref.nutrients, calories: 120 } });
