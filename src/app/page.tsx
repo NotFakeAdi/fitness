@@ -1,75 +1,66 @@
 "use client";
-import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Apple, Dumbbell, LineChart, User, ArrowRight } from "lucide-react";
-import { Badge, Card, FadeIn, PageHeader, ProgressBar } from "@/components/ui";
+import { Badge, FadeIn, PageHeader } from "@/components/ui";
 import { getDb } from "@/lib/db";
-import { useToday } from "@/lib/settings";
+import { useSettings, useToday } from "@/lib/settings";
 import { formatDateKey, programWeek } from "@/lib/time";
+import {
+  StrengthHighlightsCard, TodayWorkoutCard, TrainingWarningsCard, WeeklyConsistencyCard,
+} from "@/features/training/home-cards";
+import { NutritionTodayCard } from "@/features/food/home-cards";
+import { BodyweightCard, QuickLogActions, RecentActivityCard, RecentCardioCard } from "@/features/progress/home-cards";
 
-const SECTIONS = [
-  { href: "/training", label: "Training", body: "Today's session, programme, history and the exercise library.", icon: Dumbbell },
-  { href: "/food", label: "Food", body: "Your own foods, quick add, saved meals and the daily diary.", icon: Apple },
-  { href: "/progress", label: "Progress", body: "Strength, bodyweight, measurements, cardio, recovery and reports.", icon: LineChart },
-  { href: "/profile", label: "Profile", body: "Goals, nutrition targets, settings, data and backup.", icon: User },
-];
+function greeting(hour: number) {
+  if (hour < 5) return "Late session";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 export default function HomePage() {
   const today = useToday();
+  const settings = useSettings();
   const program = useLiveQuery(() => getDb().programs.filter((p) => p.active && !p.deletedAt).first(), []);
   const week = program ? programWeek(program.startDate, today) : null;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: settings?.timezone ?? "Asia/Kolkata" }).format(new Date()));
+  const name = settings?.profile.name;
 
   return (
     <div>
-      <PageHeader title="Home" subtitle={formatDateKey(today, { weekday: "long", day: "numeric", month: "long" })} />
-
-      {program && (
-        <FadeIn>
-          <Card className="mb-5 bg-gradient-to-br from-plum/70 to-surface">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Current block</p>
-                <p className="mt-1 text-xl font-bold">{program.name}</p>
-                <p className="mt-1 text-sm text-muted">
-                  Started {formatDateKey(program.startDate, { day: "numeric", month: "short", year: "numeric" })} · {program.days.filter((d) => d.kind === "lift").length} lifting days + active rest
-                </p>
-              </div>
-              {week !== null && (
-                <div className="flex flex-wrap gap-2">
-                  {program.calibrationWeeks.includes(week) && <Badge tone="info">Calibration week</Badge>}
-                  {week === program.deloadWeek && <Badge tone="warn">Deload week</Badge>}
-                  <Badge tone="accent">Week {Math.min(week, program.weeks)} of {program.weeks}</Badge>
-                </div>
-              )}
+      <PageHeader
+        title={`${greeting(hour)}${name ? `, ${name}` : ""}`}
+        subtitle={formatDateKey(today, { weekday: "long", day: "numeric", month: "long" })}
+        actions={
+          program && week !== null ? (
+            <div className="flex flex-wrap gap-2">
+              {program.calibrationWeeks.includes(week) && <Badge tone="info">Calibration week</Badge>}
+              {week === program.deloadWeek && <Badge tone="warn">Deload week</Badge>}
+              <Badge tone="accent">{program.name} · Week {Math.min(week, program.weeks)} of {program.weeks}</Badge>
             </div>
-            {week !== null && <ProgressBar className="mt-4" value={Math.min(week, program.weeks)} max={program.weeks} />}
-          </Card>
-        </FadeIn>
-      )}
+          ) : null
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {SECTIONS.map((s, i) => (
-          <FadeIn key={s.href} delay={0.04 * i}>
-            <Link href={s.href} className="block h-full">
-              <Card interactive className="group h-full">
-                <div className="flex items-start gap-4">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-elevated text-peach">
-                    <s.icon className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 font-semibold">
-                      {s.label}
-                      <ArrowRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
-                    </p>
-                    <p className="mt-1 text-sm text-muted">{s.body}</p>
-                  </div>
-                </div>
-              </Card>
-            </Link>
-          </FadeIn>
-        ))}
+      <FadeIn>
+        <QuickLogActions className="mb-5" />
+      </FadeIn>
+
+      <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:gap-5">
+          <FadeIn delay={0.03}><TodayWorkoutCard /></FadeIn>
+          <div className="grid gap-4 md:grid-cols-2 lg:gap-5">
+            <FadeIn delay={0.06}><NutritionTodayCard className="h-full" /></FadeIn>
+            <FadeIn delay={0.08}><BodyweightCard className="h-full" /></FadeIn>
+          </div>
+          <FadeIn delay={0.1}><StrengthHighlightsCard /></FadeIn>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <FadeIn delay={0.05}><TrainingWarningsCard /></FadeIn>
+          <FadeIn delay={0.07}><WeeklyConsistencyCard /></FadeIn>
+          <FadeIn delay={0.09}><RecentCardioCard /></FadeIn>
+          <FadeIn delay={0.11}><RecentActivityCard /></FadeIn>
+        </div>
       </div>
-      <p className="mt-6 text-xs text-muted">The full dashboard (today&apos;s workout, nutrition, weight trend, strength highlights) is added here once each module is finished.</p>
     </div>
   );
 }

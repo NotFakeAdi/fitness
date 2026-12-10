@@ -328,7 +328,7 @@ function Logger({ session, onFinish, onSafetyStop }: { session: WorkoutSession; 
             className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-bad/40 bg-bad/10 px-3 text-sm font-semibold text-bad active:scale-95"
             aria-label="Stop for safety"
           >
-            <ShieldAlert className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Stop</span>
+            <ShieldAlert className="h-4 w-4" /> Stop
           </button>
           <Menu
             trigger={
@@ -355,15 +355,13 @@ function Logger({ session, onFinish, onSafetyStop }: { session: WorkoutSession; 
               {fmtVolume(volume, unit)} {unit} · {done}/{total} sets{paused ? " · paused" : ""}
             </div>
           </div>
-          <Button
-            variant="secondary"
-            size="lg"
-            className="w-12 px-0"
+          <button
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-line bg-elevated text-ink transition-transform active:scale-95"
             onClick={() => void repo.update("sessions", session.id, paused ? resume(session, Date.now()) : pause(session, Date.now()))}
             aria-label={paused ? "Resume workout" : "Pause workout"}
           >
             {paused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
-          </Button>
+          </button>
           <Button size="lg" onClick={() => (open > 0 ? setFinishAsk(true) : void finish())} disabled={busy}>
             <CheckCircle2 className="h-5 w-5" /> Finish
           </Button>

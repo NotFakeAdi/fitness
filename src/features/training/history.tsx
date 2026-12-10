@@ -234,7 +234,7 @@ export function SessionDetail({ id }: { id: string }) {
                   {exSets.map((s, i) => (
                     <li key={s.id} className={cn("grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2 rounded-lg px-1 py-1", !s.completedAt && "opacity-55")}>
                       <span className="flex items-center gap-1 text-xs font-semibold text-muted">
-                        {s.kind === "warmup" ? "W" : s.kind === "top" ? "Top" : s.kind === "backoff" ? "B" : i + 1}
+                        {s.kind === "warmup" ? "W" : s.kind === "top" ? "Top" : `${s.kind === "backoff" ? "B" : ""}${exSets.slice(0, i + 1).filter((x) => x.kind === s.kind).length}`}
                         {s.isPr && <Trophy className="h-3 w-3 text-peach" aria-label="PR" />}
                       </span>
                       <DraftNumber

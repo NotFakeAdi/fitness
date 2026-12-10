@@ -38,6 +38,8 @@ export interface TimelineInput {
 }
 
 const latest = (xs: string[]) => xs.reduce((a, b) => (a > b ? a : b));
+/** Sort key for records without their own time: when they were created if that was the same day, else the end of the day. */
+const untimed = (dateKey: DateKey, createdAt: ISODate) => (createdAt.slice(0, 10) === dateKey ? createdAt : `${dateKey}T23:59:59.999Z`);
 
 /**
  * Chronological feed, newest first: by calendar day, then by time within the day.
@@ -51,7 +53,7 @@ export function buildTimeline(input: TimelineInput, kinds?: ReadonlySet<Timeline
 
   if (want("workout")) for (const s of live(input.sessions)) {
     if (s.status === "scheduled") continue;
-    items.push({ kind: "workout", key: `w:${s.id}`, dateKey: s.dateKey, at: s.startedAt ?? s.endedAt ?? s.createdAt, session: s });
+    items.push({ kind: "workout", key: `w:${s.id}`, dateKey: s.dateKey, at: s.startedAt ?? s.endedAt ?? untimed(s.dateKey, s.createdAt), session: s });
   }
   if (want("food")) for (const [dateKey, entries] of groupBy(live(input.foodEntries), (e) => e.dateKey)) {
     items.push({ kind: "food", key: `f:${dateKey}`, dateKey, at: latest(entries.map((e) => e.loggedAt)), entries });
@@ -66,10 +68,10 @@ export function buildTimeline(input: TimelineInput, kinds?: ReadonlySet<Timeline
     items.push({ kind: "photo", key: `p:${dateKey}`, dateKey, at: latest(photos.map((p) => p.createdAt)), photos });
   }
   if (want("cardio")) for (const e of live(input.cardio)) {
-    items.push({ kind: "cardio", key: `c:${e.id}`, dateKey: e.dateKey, at: e.startedAt ?? e.createdAt, entry: e });
+    items.push({ kind: "cardio", key: `c:${e.id}`, dateKey: e.dateKey, at: e.startedAt ?? untimed(e.dateKey, e.createdAt), entry: e });
   }
   if (want("checkin")) for (const e of live(input.checkins)) {
-    items.push({ kind: "checkin", key: `k:${e.id}`, dateKey: e.dateKey, at: e.createdAt, entry: e });
+    items.push({ kind: "checkin", key: `k:${e.id}`, dateKey: e.dateKey, at: untimed(e.dateKey, e.createdAt), entry: e });
   }
   return items.sort((a, b) => (a.dateKey !== b.dateKey ? (a.dateKey < b.dateKey ? 1 : -1) : a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 }

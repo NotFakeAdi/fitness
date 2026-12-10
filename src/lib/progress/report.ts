@@ -265,7 +265,7 @@ export function observe(r: Report, opts: { guide: number; targets: NutritionTarg
   }
 
   // Volume
-  if (r.volume.changePct !== null && Math.abs(r.volume.changePct) >= 10) {
+  if (!r.isCurrent && r.volume.changePct !== null && Math.abs(r.volume.changePct) >= 10) {
     out.push({ tone: "info", text: `Training volume ${r.volume.changePct > 0 ? "up" : "down"} ${fmt(Math.abs(r.volume.changePct), 0)}% vs the previous period.` });
   }
 
