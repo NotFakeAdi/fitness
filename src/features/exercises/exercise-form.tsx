@@ -56,29 +56,31 @@ function MuscleChips({ value, onChange, disabled, tone }: { value: Muscle[]; onC
   return (
     <div className="space-y-2">
       {MUSCLE_GROUPS.map((g) => (
-        <div key={g.value} className="flex flex-wrap items-center gap-1.5">
-          <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted/70">{g.label}</span>
-          {g.muscles.map((m) => {
-            const on = value.includes(m);
-            const off = disabled.includes(m);
-            return (
-              <button
-                key={m}
-                type="button"
-                disabled={off}
-                aria-pressed={on}
-                onClick={() => onChange(on ? value.filter((x) => x !== m) : [...value, m])}
-                className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-30",
-                  on
-                    ? tone === "peach" ? "border-peach bg-peach text-bg" : "border-rose bg-rose text-ivory"
-                    : "border-line text-muted hover:border-muted hover:text-ink",
-                )}
-              >
-                {cap(m)}
-              </button>
-            );
-          })}
+        <div key={g.value} className="flex items-start gap-1.5">
+          <span className="w-16 shrink-0 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted/70">{g.label}</span>
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+            {g.muscles.map((m) => {
+              const on = value.includes(m);
+              const off = disabled.includes(m);
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={off}
+                  aria-pressed={on}
+                  onClick={() => onChange(on ? value.filter((x) => x !== m) : [...value, m])}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-30",
+                    on
+                      ? tone === "peach" ? "border-peach bg-peach text-bg" : "border-rose bg-rose text-ivory"
+                      : "border-line text-muted hover:border-muted hover:text-ink",
+                  )}
+                >
+                  {cap(m)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       ))}
     </div>
@@ -242,7 +244,7 @@ function Form({ exercise, initialName, library, onDone }: { exercise?: Exercise 
         </Field>
       </div>
 
-      <div className="sticky bottom-0 -mx-5 flex justify-end gap-2 border-t border-line bg-surface px-5 pt-3">
+      <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t border-line bg-surface px-5 pb-5 pt-3">
         <Button variant="ghost" onClick={() => onDone(null)}>Cancel</Button>
         <Button type="submit" disabled={saving}>{saving ? "Saving…" : exercise ? "Save changes" : "Create exercise"}</Button>
       </div>

@@ -24,8 +24,8 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
   const missing = React.useMemo(() => microsMissing(entries), [entries]);
 
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+    <Card className={cn("@container overflow-hidden", className)}>
+      <div className="flex flex-col gap-5 @lg:flex-row @lg:items-center">
         <div className="flex items-center gap-4">
           {kcalTarget !== null ? (
             <Ring value={kcal ?? 0} max={kcalTarget} size={128} stroke={11}>
@@ -43,7 +43,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
               </div>
             </div>
           )}
-          <div className="sm:hidden">
+          <div className="@lg:hidden">
             {kcalTarget !== null && kcal !== null && (
               <div className="text-sm">
                 <span className="tnum font-semibold">{fmtNum(Math.abs(kcalTarget - kcal), 0)}</span>{" "}
@@ -63,7 +63,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
               <div key={k} className="min-w-0">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-xs font-medium text-muted">{MACRO_LABEL[k]}</span>
-                  <span className="tnum truncate text-sm">
+                  <span className="tnum min-w-0 truncate text-sm">
                     <span className={cn("font-semibold", v === null ? "text-muted/60" : "text-ink")}>{fmtMacro(k, v)}</span>
                     {target !== null ? <span className="text-muted"> / {fmtNum(target, 0)} g</span> : v !== null && <span className="text-muted"> g</span>}
                   </span>
@@ -77,7 +77,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs text-muted">
-        <span className="max-sm:hidden">
+        <span className="@max-lg:hidden">
           {sum.count} {sum.count === 1 ? "entry" : "entries"}
           {sum.unknown.calories > 0 && <> · <UnknownNote n={sum.unknown.calories} /> for calories</>}
           {kcalTarget !== null && kcal !== null && <> · <span className="tnum text-ink">{fmtNum(Math.abs(kcalTarget - kcal), 0)}</span> {kcal <= kcalTarget ? "kcal left" : "kcal over"}</>}
@@ -94,7 +94,7 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
         </div>
       </div>
       <Collapse open={microsOpen && micros.length > 0}>
-        <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm @md:grid-cols-2">
           {micros.map(([k, v]) => (
             <li key={k} className="flex items-baseline justify-between gap-2">
               <span className="truncate text-muted">{parseMicroKey(k).label}</span>

@@ -38,7 +38,7 @@ export function DayPreview({ day, limit }: { day: ProgramDay; limit?: number }) 
     <ul className="divide-y divide-line/50">
       {list.map((e) => (
         <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-          <span className="min-w-0 truncate text-ink">
+          <span className="min-w-0 text-ink">
             {exName(exMap, e.exerciseId)}
             {e.role === "main" && <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wider text-peach">main</span>}
           </span>
@@ -66,35 +66,38 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
   const days = sortedDays(program);
   const lastDone = new Map(rotation.strip.filter((s) => s.dateKey).map((s) => [s.day.id, s.dateKey!]));
   return (
-    <div className={cn("grid grid-cols-4 gap-1.5 min-[480px]:grid-cols-7", className)} role="radiogroup" aria-label="Choose a session">
-      {days.map((day) => {
-        const sel = day.id === selectedId;
-        const suggested = day.id === rotation.next?.id;
-        const done = lastDone.get(day.id);
-        return (
-          <button
-            key={day.id}
-            role="radio"
-            aria-checked={sel}
-            onClick={() => onSelect(day.id)}
-            className={cn(
-              "relative flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors active:scale-[0.97]",
-              sel ? "border-peach bg-peach/15 ring-1 ring-peach/40" : "border-line/60 bg-bg/30 hover:border-muted/60 hover:bg-white/5",
-            )}
-            aria-label={`${day.name}${suggested ? ", suggested" : ""}${done ? `, last done ${formatDateKey(done)}` : ""}`}
-          >
-            <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold", sel ? "bg-peach text-bg" : done ? "bg-good/20 text-good" : "bg-white/6 text-muted")}>
-              {day.kind === "rest" ? <BedDouble className="h-3.5 w-3.5" /> : done && !sel ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : day.order + 1}
-            </span>
-            <span className="w-full text-balance break-words text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
-            {suggested ? (
-              <span className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5" />Suggested</span>
-            ) : (
-              <span className="w-full truncate text-[9px] text-muted">{done ? formatDateKey(done, { day: "numeric", month: "short" }) : " "}</span>
-            )}
-          </button>
-        );
-      })}
+    // Columns follow the card's own width (not the viewport): seven tiles only when each has room for "Active rest".
+    <div className={cn("@container", className)}>
+      <div className="grid grid-cols-4 gap-1.5 @[34rem]:grid-cols-7" role="radiogroup" aria-label="Choose a session">
+        {days.map((day) => {
+          const sel = day.id === selectedId;
+          const suggested = day.id === rotation.next?.id;
+          const done = lastDone.get(day.id);
+          return (
+            <button
+              key={day.id}
+              role="radio"
+              aria-checked={sel}
+              onClick={() => onSelect(day.id)}
+              className={cn(
+                "relative flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition-colors active:scale-[0.97]",
+                sel ? "border-peach bg-peach/15 ring-1 ring-peach/40" : "border-line/60 bg-bg/30 hover:border-muted/60 hover:bg-white/5",
+              )}
+              aria-label={`${day.name}${suggested ? ", suggested" : ""}${done ? `, last done ${formatDateKey(done)}` : ""}`}
+            >
+              <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold", sel ? "bg-peach text-bg" : done ? "bg-good/20 text-good" : "bg-white/6 text-muted")}>
+                {day.kind === "rest" ? <BedDouble className="h-3.5 w-3.5" /> : done && !sel ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : day.order + 1}
+              </span>
+              <span className="w-full text-balance break-words text-[11px] font-semibold leading-tight text-ink sm:text-xs">{day.name}</span>
+              {suggested ? (
+                <span className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-peach"><Sparkles className="h-2.5 w-2.5" />Suggested</span>
+              ) : (
+                <span className="w-full truncate text-[9px] text-muted">{done ? formatDateKey(done, { day: "numeric", month: "short" }) : " "}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -168,7 +171,7 @@ export function TodayCard({ className, compact }: { className?: string; compact?
           </p>
         )}
       </div>
-      <div className="space-y-4 p-4 sm:p-5">
+      <div className="@container space-y-4 p-4 sm:p-5">
         <DayChooser program={program} rotation={rotation} selectedId={day?.id ?? null} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
         {day && !compact && <DayPreview day={day} limit={6} />}
         {day && compact && day.kind === "lift" && (
@@ -177,7 +180,7 @@ export function TodayCard({ className, compact }: { className?: string; compact?
             {day.exercises.some((e) => e.role === "main") && ` · ${day.exercises.filter((e) => e.role === "main").map((e) => exName(exMap, e.exerciseId)).join(", ")}`}
           </p>
         )}
-        <div className="grid gap-2 sm:flex">
+        <div className="grid gap-2 @sm:flex">
           {day?.kind === "lift" && (
             <Link href={`/training/workout?start=program&day=${encodeURIComponent(day.id)}`} onClick={() => setPicked(null)} className={buttonClass("primary", "lg", "flex-1 whitespace-nowrap")}>
               <Play className="h-5 w-5" /> Start {day.name}

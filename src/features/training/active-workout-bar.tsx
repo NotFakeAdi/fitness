@@ -28,6 +28,8 @@ export function ActiveWorkoutBar() {
 
   return (
     <>
+      {/* Extra scroll room so the floating bar never covers the end of the page. */}
+      {session && <div aria-hidden className="h-8 shrink-0 lg:h-12" />}
       <AnimatePresence>
         {session && (
           <motion.div

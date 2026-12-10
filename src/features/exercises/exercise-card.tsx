@@ -28,8 +28,8 @@ export function ExerciseCard({ exercise, inProgramme, onEdit, onDelete }: {
           <ExerciseThumb exerciseId={ex.id} exercise={ex} fill className="sm:rounded-b-none sm:rounded-t-2xl sm:border-x-0 sm:border-t-0" />
         </div>
         <div className="min-w-0 flex-1 sm:p-3.5">
-          <p className={cn("truncate font-semibold text-ink sm:whitespace-normal sm:leading-snug", (onEdit || onDelete) && "pr-8 sm:pr-0")}>{ex.name}</p>
-          <p className="mt-0.5 truncate text-xs text-muted">
+          <p className={cn("font-semibold leading-snug text-ink", (onEdit || onDelete) && "pr-8 sm:pr-0")}>{ex.name}</p>
+          <p className="mt-0.5 truncate text-xs text-muted sm:whitespace-normal">
             {musclesLine(ex)} <span className="text-muted/50">·</span> {equipmentLabel(ex.equipment)}
           </p>
           {(inProgramme || ex.isCustom) && (
@@ -72,7 +72,7 @@ export function ExerciseRow({ exercise, onPick, inProgramme }: { exercise: Exerc
     >
       <ExerciseThumb exerciseId={exercise.id} exercise={exercise} size={44} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-ink">{exercise.name}</span>
+        <span className="block text-sm font-semibold leading-snug text-ink">{exercise.name}</span>
         <span className="block truncate text-xs text-muted">
           {musclesLine(exercise)} · {equipmentLabel(exercise.equipment)}
         </span>

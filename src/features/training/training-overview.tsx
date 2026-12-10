@@ -49,7 +49,7 @@ export function TrainingOverview() {
             {recs === undefined ? (
               <Skeleton className="h-24" />
             ) : recs.length === 0 ? (
-              <p className="flex items-center gap-2 text-sm text-muted"><Sparkles className="h-4 w-4" /> No pending changes. After each programme workout, load changes wait here for your OK.</p>
+              <p className="flex items-start gap-2 text-sm text-muted"><Sparkles className="mt-0.5 h-4 w-4 shrink-0" /> No pending changes. After each programme workout, load changes wait here for your OK.</p>
             ) : (
               <div className="space-y-2.5">{recs.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
             )}

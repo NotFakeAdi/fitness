@@ -71,7 +71,7 @@ export function CalendarView() {
         actions={
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="icon" aria-label="Previous month" onClick={() => setMonth(addMonths(m, -1))}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button variant="outline" size="sm" onClick={() => setMonth(null)} disabled={m === monthStart(today)}>Today</Button>
+            <Button variant="outline" onClick={() => setMonth(null)} disabled={m === monthStart(today)}>Today</Button>
             <Button variant="outline" size="icon" aria-label="Next month" onClick={() => setMonth(addMonths(m, 1))}><ChevronRight className="h-4 w-4" /></Button>
           </div>
         }

@@ -88,7 +88,7 @@ export function DiaryView() {
         actions={<DateNav value={date} today={today} onChange={setDate} />}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:items-start">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
         <div className="min-w-0 space-y-5">
           {day.loading ? (
             <Skeleton className="h-44" />
@@ -97,7 +97,7 @@ export function DiaryView() {
           )}
 
           {/* Mobile: logging entry points (desktop has the side panel) */}
-          <div className="grid grid-cols-[1fr_auto] gap-2 lg:hidden">
+          <div className="grid grid-cols-[1fr_auto] gap-2 xl:hidden">
             <Button size="lg" onClick={() => setPickerOpen(true)}><Search className="h-4 w-4" /> Log food</Button>
             <Button size="lg" variant="secondary" onClick={openQuick} aria-label="Quick add"><Zap className="h-4 w-4" /> Quick</Button>
           </div>
@@ -118,7 +118,7 @@ export function DiaryView() {
                 body="Search your foods, use a saved meal, or quick add the numbers."
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Button className="lg:hidden" onClick={() => setPickerOpen(true)}><Plus className="h-4 w-4" /> Log food</Button>
+                    <Button className="xl:hidden" onClick={() => setPickerOpen(true)}><Plus className="h-4 w-4" /> Log food</Button>
                     <Button variant="secondary" onClick={openQuick}><Zap className="h-4 w-4" /> Quick add</Button>
                   </div>
                 }
@@ -131,7 +131,7 @@ export function DiaryView() {
           <WeekCard endKey={date} today={today} targets={settings?.nutritionTargets} onPickDay={setDate} />
         </div>
 
-        <aside className="hidden lg:sticky lg:top-6 lg:block">
+        <aside className="hidden xl:sticky xl:top-6 xl:block">
           <Card className="flex h-[calc(100dvh-6rem)] max-h-[44rem] flex-col">
             <CardTitle>Log food</CardTitle>
             {searchPanel(true)}

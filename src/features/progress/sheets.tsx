@@ -38,7 +38,7 @@ function useTz() {
 
 function FormActions({ onCancel, onDelete, saving, disabled, saveLabel = "Save" }: { onCancel: () => void; onDelete?: () => void; saving?: boolean; disabled?: boolean; saveLabel?: string }) {
   return (
-    <div className="sticky bottom-0 -mx-5 mt-5 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-5 pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+    <div className="sticky -bottom-5 -mx-5 -mb-5 mt-5 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       {onDelete && (
         <Button variant="danger" size="md" onClick={onDelete} aria-label="Delete">
           <Trash2 className="h-4 w-4" /> Delete

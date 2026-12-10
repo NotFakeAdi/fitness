@@ -219,9 +219,9 @@ function DayEditor({ program, day, unit }: { program: Program; day: ProgramDay; 
             <span className="truncate text-lg font-bold">{day.name}</span>
             {day.kind === "rest" && <Badge tone="info">Rest</Badge>}
           </div>
-          <div className="truncate text-sm text-muted">{day.focus}{day.kind === "lift" ? ` · ${day.exercises.length} exercises` : ""}</div>
+          <div className="text-sm text-muted">{day.focus}{day.kind === "lift" ? ` · ${day.exercises.length} exercises` : ""}</div>
         </div>
-        <ChevronDown className={cn("h-5 w-5 text-muted transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")} />
       </button>
 
       {open && (
@@ -308,8 +308,8 @@ function PeEditor({ programId, pe, unit, first, last, onMove, onRemove }: {
         <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <ExerciseThumb exerciseId={pe.exerciseId} size={44} className="shrink-0 rounded-lg" />
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate font-semibold text-ink">{exName(exMap, pe.exerciseId)}</span>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="font-semibold leading-snug text-ink">{exName(exMap, pe.exerciseId)}</span>
               {pe.role === "main" && <Badge tone="accent">Main</Badge>}
               {!!pending && <Badge tone="good">{pending} rec</Badge>}
             </div>

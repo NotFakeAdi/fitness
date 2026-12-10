@@ -96,7 +96,7 @@ export function TimelineView() {
         <div className="space-y-5">
           {groups.map((g) => (
             <section key={g.dateKey}>
-              <h2 className="sticky top-0 z-10 -mx-1 mb-1.5 bg-bg/80 px-1 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-muted backdrop-blur">{dayHeading(g.dateKey, today)}</h2>
+              <h2 className="sticky top-[calc(max(0.625rem,env(safe-area-inset-top))+2.5625rem)] z-10 -mx-1 mb-1.5 bg-bg/80 px-1 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-muted backdrop-blur lg:top-0">{dayHeading(g.dateKey, today)}</h2>
               <Card className="p-1.5 sm:p-2">
                 {g.items.map((it) => (
                   <motion.div key={it.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>

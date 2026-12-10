@@ -111,13 +111,13 @@ function PersonCard({ s, onEdit }: { s: Settings; onEdit: () => void }) {
         <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-rose to-plum text-xl font-black uppercase text-peach shadow-lg">
           {p.name ? initials(p.name) : <User className="h-7 w-7" aria-hidden />}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <h2 className={cn("break-words text-xl font-bold tracking-tight", p.name ? "text-ink" : "text-muted")}>{p.name ?? "Add your name"}</h2>
           <p className="mt-0.5 text-sm text-muted">
             {empty ? "Nothing filled in yet. Only you can add these details." : "Personal details"}
           </p>
         </div>
-        <Button variant={empty ? "primary" : "secondary"} size="sm" onClick={onEdit}>
+        <Button variant={empty ? "primary" : "secondary"} size="sm" onClick={onEdit} className="max-[420px]:w-full">
           <Pencil className="h-3.5 w-3.5" aria-hidden />
           {empty ? "Fill in" : "Edit"}
         </Button>
@@ -372,7 +372,7 @@ function LinksCard() {
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-peach"><l.icon className="h-4 w-4" aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">{l.title}</span>
-                <span className="block truncate text-xs text-muted">{l.body}</span>
+                <span className="block text-xs text-muted">{l.body}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>

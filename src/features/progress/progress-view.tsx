@@ -23,9 +23,9 @@ type TabValue = (typeof TABS)[number]["value"];
 export function ProgressHeaderLinks() {
   return (
     <>
-      <Link href="/progress/reports" className={buttonClass("secondary", "sm")}><FileBarChart className="h-4 w-4" /> Reports</Link>
-      <Link href="/progress/calendar" className={buttonClass("secondary", "sm")}><CalendarDays className="h-4 w-4" /> Calendar</Link>
-      <Link href="/progress/timeline" className={buttonClass("secondary", "sm")}><ListTree className="h-4 w-4" /> Timeline</Link>
+      <Link href="/progress/reports" className={buttonClass("secondary", "md")}><FileBarChart className="h-4 w-4" /> Reports</Link>
+      <Link href="/progress/calendar" className={buttonClass("secondary", "md")}><CalendarDays className="h-4 w-4" /> Calendar</Link>
+      <Link href="/progress/timeline" className={buttonClass("secondary", "md")}><ListTree className="h-4 w-4" /> Timeline</Link>
     </>
   );
 }
@@ -47,7 +47,8 @@ export function ProgressView() {
 
   return (
     <RangeProvider>
-      <PageHeader title="Progress" subtitle="Strength, body, cardio and recovery — from what you logged." actions={<ProgressHeaderLinks />} />
+      {/* Called, not rendered, so PageHeader sees the three links and tiles them on phones. */}
+      <PageHeader title="Progress" subtitle="Strength, body, cardio and recovery — from what you logged." actions={ProgressHeaderLinks()} />
       <Tabs value={tab} onValueChange={setTab} tabs={TABS.map((t) => ({ value: t.value, label: t.label }))}>
         <TabPanel value="strength"><StrengthTab /></TabPanel>
         <TabPanel value="bodyweight"><BodyweightTab editId={tab === "bodyweight" ? editId : null} onEditHandled={clearOneShot} /></TabPanel>

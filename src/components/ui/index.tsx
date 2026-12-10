@@ -24,7 +24,7 @@ const btnVariant: Record<ButtonVariant, string> = {
   outline: "border border-line text-ink hover:border-muted hover:bg-white/5",
 };
 const btnSize: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
+  sm: "h-8 px-3 text-sm pointer-coarse:h-10",
   md: "h-10 px-4 text-sm",
   lg: "h-12 px-5 text-base",
   xl: "h-14 px-6 text-base",
@@ -64,21 +64,27 @@ export function CardTitle({ className, children, action }: { className?: string;
   return (
     <div className={cn("mb-3 flex items-center justify-between gap-3", className)}>
       <h3 className="text-sm font-semibold uppercase tracking-[0.08em] text-muted">{children}</h3>
-      {action}
+      {/* Text-link actions ("All", "Details") get a 40px tall hit area without changing the layout. */}
+      {action && <div className="contents [&>a]:-my-3 [&>a]:py-3">{action}</div>}
     </div>
   );
 }
 
 // ------------------------------------------------------------------ Page header
 
+/** Phones: three or more header links become an even row of icon-over-label tiles instead of wrapping 2 + 1. */
+const headerTiles =
+  "max-[480px]:grid max-[480px]:w-full max-[480px]:grid-cols-3 max-[480px]:[&>*]:h-auto max-[480px]:[&>*]:min-h-14 max-[480px]:[&>*]:flex-col max-[480px]:[&>*]:gap-1 max-[480px]:[&>*]:px-2 max-[480px]:[&>*]:py-2 max-[480px]:[&>*]:text-xs";
+
 export function PageHeader({ title, subtitle, actions }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+  const count = React.isValidElement<{ children?: React.ReactNode }>(actions) && actions.type === React.Fragment ? React.Children.count(actions.props.children) : 1;
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-7">
       <div className="min-w-0">
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className={cn("flex flex-wrap items-center gap-2", count >= 3 && headerTiles)}>{actions}</div>}
     </div>
   );
 }
@@ -173,7 +179,7 @@ export function Switch({ checked, onCheckedChange, label, id }: { checked: boole
       aria-label={label}
       checked={checked}
       onCheckedChange={onCheckedChange}
-      className="relative h-6 w-11 shrink-0 rounded-full border border-line bg-bg transition-colors data-[state=checked]:border-rose data-[state=checked]:bg-rose"
+      className="relative h-6 w-11 shrink-0 rounded-full border border-line bg-bg transition-colors before:absolute before:-inset-y-2.5 before:-inset-x-1 before:content-[''] data-[state=checked]:border-rose data-[state=checked]:bg-rose"
     >
       <RSwitch.Thumb className="block h-5 w-5 translate-x-0.5 rounded-full bg-ivory shadow transition-transform data-[state=checked]:translate-x-[1.3rem]" />
     </RSwitch.Root>
@@ -197,6 +203,7 @@ export function Segmented<T extends string>({
           className={cn(
             "relative flex-1 whitespace-nowrap rounded-lg font-semibold transition-colors",
             size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm",
+            "pointer-coarse:min-h-10",
             value === o.value ? "text-bg" : "text-muted hover:text-ink",
           )}
         >

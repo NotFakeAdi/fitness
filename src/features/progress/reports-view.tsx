@@ -68,7 +68,7 @@ export function ReportsView() {
         <Segmented value={kind} onChange={(k) => { setKind(k); setAnchor(null); }} options={[{ value: "week", label: "Weekly" }, { value: "month", label: "Monthly" }]} />
         <div className="flex items-center gap-1.5">
           <Button variant="outline" size="icon" aria-label={`Previous ${kind}`} onClick={() => step(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-          <Button variant="outline" size="sm" onClick={() => setAnchor(null)} disabled={isNow}>{kind === "week" ? "This week" : "This month"}</Button>
+          <Button variant="outline" onClick={() => setAnchor(null)} disabled={isNow}>{kind === "week" ? "This week" : "This month"}</Button>
           <Button variant="outline" size="icon" aria-label={`Next ${kind}`} onClick={() => step(1)} disabled={range.end >= today}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
