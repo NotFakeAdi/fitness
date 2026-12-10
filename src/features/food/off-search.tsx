@@ -90,7 +90,9 @@ export function OffRow({ product, onPick, onReview, busy }: {
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-ink">{product.name}</div>
           <div className="truncate text-xs text-muted">
-            {product.brand && <>{product.brand} · </>}{servingText(f)}
+            {product.brand && <>{product.brand} · </>}
+            {product.quantityLabel && <>{product.quantityLabel} pack · </>}
+            per {servingText(f)}
             {f.nutrients.protein === null && f.nutrients.carbs === null && f.nutrients.fat === null && <> · macros unknown</>}
           </div>
         </div>

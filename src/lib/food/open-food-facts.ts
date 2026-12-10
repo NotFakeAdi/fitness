@@ -93,7 +93,7 @@ export interface OffRawProduct {
   product_name?: string;
   product_name_en?: string;
   generic_name?: string;
-  brands?: string;
+  brands?: string | string[];
   quantity?: string;
   product_quantity?: number | string;
   product_quantity_unit?: string;
@@ -206,7 +206,11 @@ export function normalizeProduct(p: OffRawProduct | null | undefined): OffProduc
     per100 = perServing && serving && serving.unit === baseUnit ? scaleNutrients(perServing, 100 / serving.qty) : null;
   }
   const name = text(p.product_name) ?? text(p.product_name_en) ?? text(p.generic_name) ?? `Product ${code}`;
-  const brand = text((p.brands ?? "").split(",")[0]);
+  // "Ferrero, Nutella" (product API) or ["xx:ferrero", "xx:nutella"] (search service)
+  const firstBrand = Array.isArray(p.brands) ? p.brands.find((b) => typeof b === "string" && b.trim()) : (p.brands ?? "").split(",")[0];
+  const rawBrand = text(typeof firstBrand === "string" ? firstBrand.replace(/^[a-z]{2}:/, "") : null);
+  // tags come lowercased ("ferrero"): capitalise those only, keep real casing ("FAGE", "dm Bio")
+  const brand = rawBrand && rawBrand === rawBrand.toLowerCase() ? rawBrand.replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()) : rawBrand;
   return {
     code, name, brand, baseUnit, per100, perServing, serving,
     quantityLabel: text(p.quantity),
@@ -278,7 +282,15 @@ export type LookupResult =
 
 export const productUrl = (code: string) => `${OFF_BASE}/api/v2/product/${code}.json?fields=${FIELDS}&${OFF_APP}`;
 
+/**
+ * Text search uses OFF's search service (search.openfoodfacts.org, "search-a-licious"),
+ * most-scanned first. The legacy cgi/search.pl is a fallback only: it is heavily rate
+ * limited for anonymous clients (answers 503 after a few queries).
+ */
+export const OFF_SEARCH_BASE = "https://search.openfoodfacts.org";
 export const searchUrl = (q: string, pageSize = OFF_SEARCH_LIMIT) =>
+  `${OFF_SEARCH_BASE}/search?q=${encodeURIComponent(q)}&page_size=${pageSize}&sort_by=-unique_scans_n&langs=en&fields=${FIELDS}`;
+export const legacySearchUrl = (q: string, pageSize = OFF_SEARCH_LIMIT) =>
   `${OFF_BASE}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${pageSize}&fields=${FIELDS}&${OFF_APP}`;
 
 const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === "AbortError";
@@ -330,7 +342,12 @@ export async function searchProducts(query: string, o: NetOpts & { limit?: numbe
   if (!q) return { status: "ok", products: [] };
   if (o.online === false || (o.online === undefined && !isOnline())) return { status: "offline" };
   const limit = Math.min(o.limit ?? OFF_SEARCH_LIMIT, OFF_SEARCH_LIMIT);
-  const r = await getJson(searchUrl(q, limit), o);
+  const usable = (r: Awaited<ReturnType<typeof getJson>>) => r !== "offline" && r.status < 400 && !!r.body;
+  let r = await getJson(searchUrl(q, limit), o);
+  if (!usable(r)) {
+    const legacy = await getJson(legacySearchUrl(q, limit), o);
+    if (usable(legacy) || r === "offline") r = legacy;
+  }
   if (r === "offline") return { status: "offline" };
   if (r.status >= 400 || !r.body) return { status: "error", reason: r.status === 429 ? "busy" : "bad response" };
   return { status: "ok", products: mapSearchResponse(r.body, limit) };

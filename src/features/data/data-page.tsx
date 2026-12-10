@@ -2,6 +2,7 @@
 import { FadeIn, PageHeader } from "@/components/ui";
 import { BackupCard, CsvCard } from "./backup-card";
 import { ConflictsCard } from "./conflicts-card";
+import { FirstSyncCard } from "./first-sync-card";
 import { StorageCard } from "./storage-card";
 import { SyncCard } from "./sync-card";
 
@@ -11,6 +12,7 @@ export function DataPage() {
       <PageHeader title="Data & backup" subtitle="Where your data lives, how it is backed up, and how to get it out." />
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <div className="space-y-5">
+          <FirstSyncCard />
           <FadeIn>
             <SyncCard />
           </FadeIn>

@@ -8,6 +8,7 @@
 import { getDb } from "../db";
 import type { OutboxOp, SyncedRecord } from "../types";
 import { fromRow, sameContent, toRow, type BaseRow } from "./mappers";
+import { ownerOf } from "./account";
 import { META, type SyncConflict } from "./meta";
 import { isNewer, localTable, queueOp, versionKey } from "./outbox";
 import { errorMessage, isNetworkError, type SyncRemote } from "./remote";
@@ -71,8 +72,27 @@ export interface PullResult {
   conflicts: number;
 }
 
-/** Apply one page of remote rows to Dexie. Never queues outbox ops (except to drop stale ones). */
-export async function applyRemoteRows(table: SyncTable, rows: BaseRow[], deviceId: string): Promise<PullResult> {
+/**
+ * Split a record's pending ops into the signed-in owner's and other accounts'.
+ * Without an owner (tests, legacy callers) every op counts as our own.
+ */
+export function splitOps(ops: OutboxOp[], owner?: string): { own: OutboxOp[]; foreign: OutboxOp[] } {
+  if (!owner) return { own: ops, foreign: [] };
+  const own: OutboxOp[] = [];
+  const foreign: OutboxOp[] = [];
+  for (const op of ops) (ownerOf(op, owner) === owner ? own : foreign).push(op);
+  return { own, foreign };
+}
+
+/**
+ * Apply one page of remote rows to Dexie. Never queues outbox ops (except to
+ * drop stale ones). With `owner`, a record that has a pending change of a
+ * different account is left alone: that change is held for its own account
+ * and must not be overwritten or merged into this one.
+ */
+export async function applyRemoteRows(
+  table: SyncTable, rows: BaseRow[], deviceId: string, opts: { owner?: string } = {},
+): Promise<PullResult> {
   const db = getDb();
   const t = localTable(table);
   const res: PullResult = { applied: 0, ignored: 0, conflicts: 0 };
@@ -80,7 +100,12 @@ export async function applyRemoteRows(table: SyncTable, rows: BaseRow[], deviceI
     for (const row of rows) {
       const remote = fromRow(table, row);
       const local = await t.get(remote.id);
-      const ops = await db.outbox.where("recordId").equals(remote.id).filter((o) => o.table === table).toArray();
+      const all = await db.outbox.where("recordId").equals(remote.id).filter((o) => o.table === table).toArray();
+      const { own: ops, foreign } = splitOps(all, opts.owner);
+      if (local && foreign.length > 0) {
+        res.ignored++;
+        continue;
+      }
       const resolved = (await db.meta.get(META.resolved(table, remote.id)))?.value as string | undefined;
       const d = decide({
         table, local, remote, remoteDeviceId: row.device_id, deviceId, hasPendingOp: ops.length > 0, resolvedVersion: resolved ?? null,
@@ -113,22 +138,32 @@ function shiftIso(ts: string, ms: number): string {
   return Number.isNaN(t) ? ts : new Date(t + ms).toISOString();
 }
 
-export async function pullAll(
-  remote: SyncRemote,
-  opts: { deviceId: string; tables?: SyncTable[]; pageSize?: number },
-): Promise<PullResult> {
+export interface PullOptions {
+  deviceId: string;
+  tables?: SyncTable[];
+  pageSize?: number;
+  /** Signed-in account; records with another account's pending change are left alone. */
+  owner?: string;
+  /** Ignore stored cursors and read every row (first sync). */
+  fromScratch?: boolean;
+  /** Custom per-page apply step (first sync uses its own merge rules). */
+  apply?: (table: SyncTable, rows: BaseRow[]) => Promise<PullResult>;
+}
+
+export async function pullAll(remote: SyncRemote, opts: PullOptions): Promise<PullResult> {
   const db = getDb();
   const total: PullResult = { applied: 0, ignored: 0, conflicts: 0 };
   const pageSize = opts.pageSize ?? PULL_PAGE;
+  const apply = opts.apply ?? ((table: SyncTable, rows: BaseRow[]) => applyRemoteRows(table, rows, opts.deviceId, { owner: opts.owner }));
   for (const table of opts.tables ?? SYNC_TABLES) {
     const cursorKey = META.cursor(table);
-    const stored = (await db.meta.get(cursorKey))?.value as string | undefined;
+    const stored = opts.fromScratch ? undefined : ((await db.meta.get(cursorKey))?.value as string | undefined);
     let since: string | null = stored ? shiftIso(stored, -CURSOR_OVERLAP_MS) : null;
     let cursor = stored ?? null;
     for (let guard = 0; guard < 10_000; guard++) {
       const rows = await remote.pullSince(REMOTE_TABLE[table], since, pageSize);
       if (rows.length === 0) break;
-      const r = await applyRemoteRows(table, rows, opts.deviceId);
+      const r = await apply(table, rows);
       total.applied += r.applied;
       total.ignored += r.ignored;
       total.conflicts += r.conflicts;
@@ -151,6 +186,8 @@ export interface PushResult {
   failed: number;
   /** Ops held back because their record has an unresolved conflict. */
   blocked: number;
+  /** Ops left queued because they belong to a different account (or to "local"). */
+  held: number;
   lastError: string | null;
   /** True when the push stopped early because the network is down. */
   offline: boolean;
@@ -183,17 +220,23 @@ async function markDone(table: SyncTable, ops: OutboxOp[]) {
  * Drain the outbox: parents before children (table order), then queue order.
  * Upserts are idempotent (onConflict user_id,id), so a retried op can never
  * create a duplicate. An op is removed only after the server accepted it.
+ *
+ * With `owner` (the signed-in user id), only that account's ops are sent;
+ * untagged ops count as the owner's (the runtime stamps them on every account
+ * change, see account.ts). Every other op stays queued and is counted as held.
  */
 export async function pushOutbox(
   remote: SyncRemote,
-  opts: { deviceId: string; batchSize?: number },
+  opts: { deviceId: string; batchSize?: number; owner?: string },
 ): Promise<PushResult> {
   const db = getDb();
-  const res: PushResult = { pushed: 0, failed: 0, blocked: 0, lastError: null, offline: false };
+  const res: PushResult = { pushed: 0, failed: 0, blocked: 0, held: 0, lastError: null, offline: false };
   const batchSize = opts.batchSize ?? PUSH_BATCH;
 
-  const ops = await db.outbox.toArray();
-  if (ops.length === 0) return res;
+  const queued = await db.outbox.toArray();
+  if (queued.length === 0) return res;
+  const { own: ops, foreign } = splitOps(queued, opts.owner);
+  res.held = foreign.filter((o) => isSyncTable(o.table)).length;
   const conflictKeys = new Set(await db.meta.where("key").startsWith(META.conflictPrefix).primaryKeys());
   ops.sort((a, b) => tableRank(a.table) - tableRank(b.table) || a.queuedAt.localeCompare(b.queuedAt));
 
@@ -271,7 +314,9 @@ export interface CycleResult {
   push: PushResult;
 }
 
-export async function runSyncCycle(remote: SyncRemote, opts: { deviceId: string; pushOnly?: boolean }): Promise<CycleResult> {
+export async function runSyncCycle(
+  remote: SyncRemote, opts: { deviceId: string; pushOnly?: boolean; owner?: string },
+): Promise<CycleResult> {
   const pull = opts.pushOnly ? { applied: 0, ignored: 0, conflicts: 0 } : await pullAll(remote, opts);
   const push = await pushOutbox(remote, opts);
   return { pull, push };

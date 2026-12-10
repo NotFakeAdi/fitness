@@ -275,7 +275,7 @@ export function BarcodeSheet({ open, onOpenChange, initialCode, onFood, onImport
       onSubmit={(e) => { e.preventDefault(); submitCode(typed); }}
       className="space-y-1.5"
     >
-      <label className="text-xs font-medium text-muted" htmlFor="barcode-manual">Or type the barcode</label>
+      <label className="text-xs font-medium text-muted" htmlFor="barcode-manual">Barcode number</label>
       <div className="flex gap-2">
         <input
           id="barcode-manual"

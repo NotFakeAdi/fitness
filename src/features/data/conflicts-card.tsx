@@ -67,8 +67,9 @@ export function ConflictsCard() {
         </span>
       </CardTitle>
       <p className="mb-4 text-sm text-muted">
-        These records were changed on this device and on another device before they could sync. Nothing was overwritten. Pick the version to
-        keep; the other one is discarded. Until you choose, these records are not uploaded.
+        These records were changed both on this device and in your cloud account (from another device, or before this device was signed in)
+        before they could sync. Nothing was overwritten. Pick the version to keep; the other one is discarded. Until you choose, these
+        records are not uploaded.
       </p>
       <ul className="space-y-3">
         {conflicts.map((c) => {

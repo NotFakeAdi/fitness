@@ -68,8 +68,11 @@ Vercel, set the same two variables in the project settings.
 
 ## 5. Sign in
 
-Open **Profile → Data & backup**, sign in, and the first sync starts. Do the
-same on your other devices with the same account.
+Open **Profile → Data & backup**, sign in, and the first sync starts. If both
+this device and the account already hold data, sync pauses and asks how to
+combine them (see "First sync of an account on this device" below); nothing on
+the device is overwritten or deleted by signing in. Do the same on your other
+devices with the same account.
 
 ---
 
@@ -115,6 +118,9 @@ records the `device_id` that wrote it, so a device ignores its own echoes.
    (Exception: an untouched seeded record, rev 1 and never edited, simply takes
    the cloud copy. That keeps a fresh device from reporting a conflict for every
    built-in exercise.)
+5. The local record has an unsynced change that belongs to a **different**
+   account than the one signed in → left alone; that change is kept for its own
+   account (see "Accounts and pending changes" below).
 
 **Conflicts** are listed on the Data page with a field-by-field comparison:
 
@@ -123,11 +129,107 @@ records the `device_id` that wrote it, so a device ignores its own echoes.
 - **Use cloud version:** the cloud copy replaces the local one and the local
   change is discarded.
 
-**Accounts.** Signing out never deletes local data; pending changes are pushed
-first if possible. Signing in with a *different* account on the same device
-resets the pull cursors and then uploads this device's data into that account
-too (it is one person's app; use a separate browser profile to keep accounts
-apart).
+### First sync of an account on this device
+
+Code: `src/lib/sync/first-sync.ts`, driven by `runtime.ts`. Signing in never
+moves data by itself. The first time an account syncs on a device (and again
+whenever the device last synced with a *different* account), sync runs a
+read-only **pre-flight** first:
+
+- **This device's data** = records with an unsynced change that may go into
+  this account (made while signed in as this account, or while signed out).
+  Records that are already in some cloud (no pending change, for example data
+  pulled from a previous account) are not counted and are never uploaded here.
+- **Cloud data** = every row of the account.
+- Untouched reference data is ignored on both sides: the seeded settings,
+  programme and built-in exercises while still at rev 1 and never edited.
+  Deleted records are not counted.
+
+Then:
+
+| This device | Cloud | What happens |
+| --- | --- | --- |
+| nothing | nothing | Sync starts. |
+| data | nothing | Everything on this device is uploaded. Nothing is deleted. (If the device last synced with a *different* account, you are asked first, see below.) |
+| nothing | data | Everything is downloaded. Nothing is uploaded back except untouched seeds the cloud lacks. |
+| data | data | **Sync pauses** ("Sync paused · choose" in the sync indicator, a card at the top of Data & backup) until you choose. |
+
+The three choices, applied per record that exists on both sides with different
+content (records on only one side are always kept, except as noted):
+
+- **Merge, keeping the newest:** an edited copy beats an untouched first version
+  (rev 1); two untouched copies: later `updatedAt` wins, then higher `rev`;
+  **edited on both sides → Conflicts card**, nothing overwritten, that record
+  does not upload until you pick.
+- **Keep this device:** this device's copy wins and is uploaded (re-stamped with
+  `rev = max + 1` and a fresh `updatedAt` when it was not already newer, so
+  every other device accepts it).
+- **Keep cloud:** the cloud copy wins locally and nothing in the cloud is
+  changed. Records only on this device are kept and uploaded, unless you tick
+  **"Also remove records that only exist on this device"** (default off), which
+  deletes them locally without uploading. Built-in reference data is never
+  removed and photos are never touched.
+
+Untouched reference seeds always take the cloud copy, whatever the choice.
+The decision is stored per account (`meta sync:firstSync:<userId>`), and a
+choice is stored *before* anything moves (`sync:firstSyncPending:<userId>`) so a
+failed or interrupted first sync resumes with the same choice instead of
+asking again. Once done, the device remembers the account as its last account
+(`sync:userId`) and later sign-ins of that account sync straight away.
+
+### Accounts and pending changes (outbox ownership)
+
+Every outbox op belongs to exactly one **owner**: a Supabase user id, or
+`"local"` for changes made while signed out (or before sync was set up).
+Code: `src/lib/sync/account.ts`.
+
+1. Writes do not stamp an owner. An op without `owner` belongs to the device's
+   current owner (`meta sync:owner`: the signed-in user id, or `"local"`).
+2. Whenever the owner changes (sign-in, sign-out, another account), every
+   untagged op is first stamped with the **outgoing** owner. So a change made
+   while signed in as A stays A's, even after A signs out.
+3. A sync cycle for account B pushes **only B's ops**. Ops of any other account
+   stay queued (shown as "Kept for another account" on the Data page) and are
+   pushed the next time that account signs in on this device. Pulls for B never
+   overwrite a record that has another account's pending change.
+4. Signed-out (`"local"`) changes move into an account only:
+   - automatically, when the account signing in is the one this device last
+     synced with (it is the same person's offline work); or
+   - by the first-sync choice. If the device last synced with a *different*
+     account, sync pauses and asks even when the new account's cloud is empty:
+     **Add them to this account** (Merge / Keep this device) moves them in;
+     **Keep cloud** / **Keep them for the previous account** leaves them queued
+     for the account the device last synced with. On a device that never
+     synced, Keep cloud moves the surviving ones in (there is no other owner).
+5. If you edit, while signed in as B, a record that still has A's pending
+   change, the new change replaces A's queued one and belongs to B (one op per
+   record).
+
+Devices from before ownership existed: untagged ops are treated as belonging
+to the last synced account (`sync:userId`), or to `"local"` if there is none.
+
+### Signing out
+
+Sign out (Data page) first tries to upload this account's pending changes, then
+asks what to do with the data on this device:
+
+- **Keep data on this device** (default): nothing is deleted. Pending changes
+  stay queued for this account (rule 2 above) and are never sent to another
+  account.
+- **Remove this account's data from this device:** clears every synced table,
+  the whole outbox (including changes queued for other accounts or made while
+  signed out; the dialog shows how many would be lost), pull cursors,
+  conflicts and account bookkeeping, then reloads so first-run setup seeds the
+  default settings, programme and exercise library again. The cloud is not
+  touched. The device id and the last-backup time are kept. **Progress photos
+  are kept** unless you also tick "Also delete progress photos" (they are never
+  synced, so that deletes their only copy).
+
+Signing in with a different account on the same device without removing data
+first: the previous account's synced records remain visible on this device
+alongside the new account's data, but they are not uploaded into the new
+account (they have no pending change). Use "Remove this account's data" or a
+separate browser profile to keep accounts fully apart.
 
 ## Backup files
 

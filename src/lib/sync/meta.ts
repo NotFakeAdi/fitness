@@ -5,6 +5,7 @@ import type { SyncTable } from "./tables";
 /** Keys the sync and backup modules keep in the `meta` table. */
 export const META = {
   deviceId: "sync:deviceId",
+  /** The account this device last finished a first sync with (the "last user"). */
   userId: "sync:userId",
   lastSyncedAt: "sync:lastSyncedAt",
   lastError: "sync:lastError",
@@ -14,6 +15,18 @@ export const META = {
   resolvedPrefix: "sync:resolved:",
   conflict: (t: SyncTable, id: string) => `conflict:${t}:${id}`,
   conflictPrefix: "conflict:",
+  /** Who owns untagged outbox ops right now: a user id or "local" (see account.ts). */
+  owner: "sync:owner",
+  /** The first-sync decision recorded for an account (FirstSyncDecision). */
+  firstSync: (userId: string) => `sync:firstSync:${userId}`,
+  firstSyncPrefix: "sync:firstSync:",
+  /** A first-sync choice the user made that has not finished applying yet. */
+  firstSyncPending: (userId: string) => `sync:firstSyncPending:${userId}`,
+  firstSyncPendingPrefix: "sync:firstSyncPending:",
+  /** Email of an account seen on this device (labels changes held for it). */
+  accountEmail: (userId: string) => `sync:accountEmail:${userId}`,
+  /** Written by lib/bootstrap.ts after first-run seeding. */
+  bootstrapDone: "bootstrap:v1",
   lastBackupAt: "backup:lastAt",
   persistRequested: "storage:persistRequested",
 } as const;

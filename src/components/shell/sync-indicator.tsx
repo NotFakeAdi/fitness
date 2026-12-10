@@ -29,6 +29,14 @@ function viewFor(s: SyncStatus, now: number): View {
           ? "Not backed up. Sign in on Data & backup to sync this device to the cloud."
           : "Not backed up. Your data lives only in this browser. Export a backup or set up sync on Data & backup.",
       };
+    case "needs-decision":
+      return {
+        icon: GitCompareArrows,
+        label: "Sync paused · choose",
+        tone: "text-warn",
+        loud: true,
+        tip: "This device and your cloud account both have data. Nothing moves until you choose how to combine them on Data & backup.",
+      };
     case "offline":
       return {
         icon: WifiOff,
@@ -78,7 +86,7 @@ export function SyncIndicator({ compact }: { compact?: boolean }) {
   return (
     <Tip content={v.tip}>
       <Link
-        href="/profile/data"
+        href={status.state === "needs-decision" ? "/profile/data#first-sync" : "/profile/data"}
         aria-label={`Sync status: ${v.label}. Open Data & backup.`}
         className={cn(
           "flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink",

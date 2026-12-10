@@ -1,17 +1,18 @@
 "use client";
 import * as React from "react";
 import { CloudOff, KeyRound, LogOut, Mail, RefreshCw } from "lucide-react";
-import { Badge, Button, Card, CardTitle, Field, Input, Segmented, toast } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, Field, Input, Segmented, Sheet, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT_TZ, formatDateTime } from "@/lib/time";
 import {
   relativeTime, signInWithMagicLink, signInWithPassword, signOut, signUpWithPassword, supabaseHost, syncNow, useNow,
-  useSyncStatus, type SyncState,
+  useSyncStatus, type SyncState, type SyncStatus,
 } from "@/lib/sync";
 
 const STATE_BADGE: Record<SyncState, { label: string; tone: "good" | "warn" | "bad" | "info" | "neutral" }> = {
   "local-only": { label: "This device only", tone: "warn" },
+  "needs-decision": { label: "Needs your choice", tone: "warn" },
   offline: { label: "Offline", tone: "neutral" },
   syncing: { label: "Syncing", tone: "info" },
   synced: { label: "Synced", tone: "good" },
@@ -75,7 +76,28 @@ export function SyncCard() {
             </Row>
           )}
           {!s.online && <Row label="Network">Offline. Changes are saved here and upload when you reconnect.</Row>}
+          {s.state === "needs-decision" && (
+            <Row label="Status">
+              <a href="#first-sync" className="text-warn underline-offset-2 hover:underline">
+                Paused until you choose how to combine this device and the cloud
+              </a>
+            </Row>
+          )}
+          {s.held > 0 && (
+            <Row label="Kept for another account">
+              <span className="tnum">{s.held}</span> {s.held === 1 ? "change" : "changes"} for {s.heldAccounts.join(", ")}. Never uploaded
+              here; they upload when that account signs in on this device.
+            </Row>
+          )}
         </div>
+      )}
+
+      {s.configured && !s.userId && s.authChecked && s.pending > 0 && (
+        <p className="mb-3 text-sm text-muted">
+          <span className="tnum text-ink">{s.pending}</span> {s.pending === 1 ? "change is" : "changes are"} waiting on this device
+          {s.held > 0 ? <> ({s.held} belong to {s.heldAccounts.join(", ")})</> : null}. Changes upload only to the account they were made
+          under; changes made while signed out are added to an account only with your OK.
+        </p>
       )}
 
       {!s.configured && <SetupInstructions />}
@@ -93,22 +115,132 @@ export function SyncCard() {
             <RefreshCw className={cn("h-4 w-4", s.running && "animate-spin")} />
             {s.running ? "Syncing…" : "Sync now"}
           </Button>
-          <Button
-            variant="ghost"
-            onClick={async () => {
-              try {
-                await signOut();
-                toast.info("Signed out", { body: "Your data stays on this device. New changes are no longer backed up." });
-              } catch (e) {
-                toast.error("Could not sign out", { body: e instanceof Error ? e.message : String(e) });
-              }
-            }}
-          >
-            <LogOut className="h-4 w-4" /> Sign out
-          </Button>
+          <SignOutButton s={s} />
         </div>
       )}
     </Card>
+  );
+}
+
+/**
+ * Sign out with an explicit choice about the data on this device. Default:
+ * keep it. Removing clears synced data, pending changes and sync state, then
+ * reloads so first-run reference data is seeded again.
+ */
+function SignOutButton({ s }: { s: SyncStatus }) {
+  const [open, setOpen] = React.useState(false);
+  const [mode, setMode] = React.useState<"keep" | "remove">("keep");
+  const [includePhotos, setIncludePhotos] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const remove = mode === "remove";
+  const ownPending = Math.max(0, s.pending - s.held - s.localWaiting);
+
+  async function run() {
+    setBusy(true);
+    try {
+      await signOut({ removeLocalData: remove, includePhotos: remove && includePhotos });
+      setOpen(false);
+      if (remove) {
+        toast.info("Signed out", { body: "This account's data was removed from this device." });
+        // Re-run first-run setup (default settings, programme, exercise library).
+        window.location.reload();
+      } else {
+        toast.info("Signed out", { body: "Your data stays on this device. New changes are no longer backed up." });
+      }
+    } catch (e) {
+      toast.error("Could not sign out", { body: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const option = (value: "keep" | "remove", title: string, body: React.ReactNode) => (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={mode === value}
+      onClick={() => setMode(value)}
+      className={cn(
+        "w-full rounded-xl border p-3 text-left text-sm transition-colors",
+        mode === value ? "border-peach/60 bg-peach/10" : "border-line/70 bg-bg/40 hover:bg-white/5",
+      )}
+    >
+      <span className="block font-semibold text-ink">{title}</span>
+      <span className="mt-0.5 block text-muted">{body}</span>
+    </button>
+  );
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          setMode("keep");
+          setIncludePhotos(false);
+          setOpen(true);
+        }}
+      >
+        <LogOut className="h-4 w-4" /> Sign out
+      </Button>
+      <Sheet
+        open={open}
+        onOpenChange={(v) => !busy && setOpen(v)}
+        title="Sign out"
+        description={s.email ? `Signed in as ${s.email}` : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button variant={remove ? "danger" : "primary"} onClick={() => void run()} disabled={busy}>
+              {busy ? "Signing out…" : remove ? "Sign out and remove" : "Sign out"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div role="radiogroup" aria-label="Data on this device" className="space-y-2">
+            {option(
+              "keep",
+              "Keep data on this device",
+              "Everything stays and the app keeps working offline. Changes that have not uploaded yet stay queued for this account and upload the next time it signs in here; they are never sent to a different account.",
+            )}
+            {option(
+              "remove",
+              "Remove this account's data from this device",
+              "Workouts, food, body data, settings and pending changes are deleted from this browser. The cloud copy is not touched. Default settings and the exercise library are set up again.",
+            )}
+          </div>
+          {remove && (
+            <>
+              {ownPending > 0 && (
+                <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-ink">
+                  <span className="tnum font-semibold">{ownPending}</span> {ownPending === 1 ? "change has" : "changes have"} not uploaded yet
+                  {s.online ? " (one last upload is tried first)" : " and you are offline"}. Anything that still has not uploaded is lost.
+                </p>
+              )}
+              {s.held + s.localWaiting > 0 && (
+                <p className="text-sm text-warn">
+                  This also deletes {s.held + s.localWaiting} queued {s.held + s.localWaiting === 1 ? "change" : "changes"} that belong to another
+                  account or were made while signed out.
+                </p>
+              )}
+              <label className="flex items-start gap-2 text-sm text-muted">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-peach"
+                  checked={includePhotos}
+                  onChange={(e) => setIncludePhotos(e.target.checked)}
+                />
+                <span>
+                  Also delete progress photos. They are never synced, so this is their only copy unless you exported a backup with photos.
+                </span>
+              </label>
+            </>
+          )}
+        </div>
+      </Sheet>
+    </>
   );
 }
 

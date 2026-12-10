@@ -12,7 +12,7 @@ export function localTable(name: TableName): Table<SyncedRecord, ID> {
  * record (older ops for the same record are collapsed). Call inside a
  * transaction that includes `outbox` when it must be atomic with a write.
  */
-export async function queueOp(name: TableName, rec: SyncedRecord): Promise<void> {
+export async function queueOp(name: TableName, rec: SyncedRecord, owner?: string): Promise<void> {
   if (name === "photos") return; // local-only blobs
   const db = getDb();
   await db.outbox.where("recordId").equals(rec.id).filter((o) => o.table === name).delete();
@@ -25,6 +25,7 @@ export async function queueOp(name: TableName, rec: SyncedRecord): Promise<void>
     queuedAt: new Date().toISOString(),
     attempts: 0,
     lastError: null,
+    ...(owner ? { owner } : {}),
   };
   await db.outbox.add(op);
 }

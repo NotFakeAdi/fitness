@@ -1,6 +1,7 @@
 import * as React from "react";
+import type { FirstSyncPreflight } from "./first-sync";
 
-export type SyncState = "local-only" | "offline" | "syncing" | "synced" | "error" | "conflicts";
+export type SyncState = "local-only" | "needs-decision" | "offline" | "syncing" | "synced" | "error" | "conflicts";
 
 export interface SyncSnapshot {
   /** Both NEXT_PUBLIC_SUPABASE_* env vars are present. */
@@ -19,6 +20,17 @@ export interface SyncSnapshot {
   lastErrorAt: string | null;
   /** When the next automatic retry is allowed after failures (ms epoch), or null. */
   retryAt: number | null;
+  /**
+   * First sync of this account on this device is paused: both this device and
+   * the cloud hold data and the user must choose how to combine them.
+   */
+  firstSync: FirstSyncPreflight | null;
+  /** Queued changes that belong to another account (never uploaded to this one). */
+  held: number;
+  /** Emails (or ids) of the accounts those held changes belong to. */
+  heldAccounts: string[];
+  /** Changes made while signed out, waiting for an account. */
+  localWaiting: number;
 }
 
 const initial: SyncSnapshot = {
@@ -34,6 +46,10 @@ const initial: SyncSnapshot = {
   lastError: null,
   lastErrorAt: null,
   retryAt: null,
+  firstSync: null,
+  held: 0,
+  heldAccounts: [],
+  localWaiting: 0,
 };
 
 let snap: SyncSnapshot = initial;
@@ -66,6 +82,7 @@ export function subscribeSync(cb: () => void) {
  */
 export function deriveState(s: SyncSnapshot): SyncState {
   if (!s.configured || !s.userId) return "local-only";
+  if (s.firstSync) return "needs-decision";
   if (s.conflicts > 0) return "conflicts";
   if (!s.online) return "offline";
   if (s.running) return "syncing";
