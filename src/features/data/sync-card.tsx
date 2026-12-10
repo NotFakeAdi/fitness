@@ -128,7 +128,7 @@ export function SyncCard() {
  * keep it. Removing clears synced data, pending changes and sync state, then
  * reloads so first-run reference data is seeded again.
  */
-function SignOutButton({ s }: { s: SyncStatus }) {
+export function SignOutButton({ s }: { s: SyncStatus }) {
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<"keep" | "remove">("keep");
   const [includePhotos, setIncludePhotos] = React.useState(false);

@@ -16,9 +16,12 @@ import { GoalsSheet, ProfileSheet } from "./profile-sheets";
 import { NutritionTargetsSheet, NutritionTargetsSummary, hasAnyTarget } from "./nutrition-targets-sheet";
 import { GymInventoryCard, HealthSafetyCard } from "./safety-cards";
 import { SavedIndicator } from "./save";
+import { SignOutButton } from "@/features/data/sync-card";
+import { useSyncStatus } from "@/lib/sync";
 
 export function ProfileView() {
   const s = useSettings();
+  const sync = useSyncStatus();
   const [sheet, setSheet] = React.useState<null | "profile" | "goals" | "nutrition">(null);
   const close = (v: boolean) => { if (!v) setSheet(null); };
 
@@ -38,10 +41,13 @@ export function ProfileView() {
         title="Profile"
         subtitle="You, your goals and the rules you train by."
         actions={
-          <Link href="/profile/settings" className={buttonClass("secondary", "md")}>
-            <Settings2 className="h-4 w-4" aria-hidden />
-            Settings
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/profile/settings" className={buttonClass("secondary", "md")}>
+              <Settings2 className="h-4 w-4" aria-hidden />
+              Settings
+            </Link>
+            {sync.configured && sync.userId ? <SignOutButton s={sync} /> : null}
+          </div>
         }
       />
 
