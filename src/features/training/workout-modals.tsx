@@ -41,7 +41,7 @@ export function WorkoutModals({ m, session, openSets, onFinish, onSafetyStop }: 
           value={session.notes}
           saveKey={`session-notes:${session.id}`}
           onCommit={(v) => repo.update("sessions", session.id, { notes: v })}
-          placeholder="How did it go? Energy, pain, gym was busy…"
+          placeholder="How did it go?"
           className="min-h-36"
           aria-label="Workout notes"
           autoFocus
@@ -62,7 +62,7 @@ export function WorkoutModals({ m, session, openSets, onFinish, onSafetyStop }: 
         open={m.finishAsk}
         onOpenChange={m.setFinishAsk}
         title="Finish workout?"
-        body={`${openSets} set${openSets === 1 ? " is" : "s are"} not completed. They stay in the log as not done and do not count.`}
+        body={`${openSets} set${openSets === 1 ? "" : "s"} not done. They won't count.`}
         confirmLabel="Finish"
         onConfirm={onFinish}
       />
@@ -70,13 +70,13 @@ export function WorkoutModals({ m, session, openSets, onFinish, onSafetyStop }: 
         open={m.endAsk}
         onOpenChange={m.setEndAsk}
         title="End without finishing?"
-        body="The workout is kept in history as abandoned with the sets you completed. It does not drive progression."
+        body="Saved as abandoned. Won't affect progression."
         confirmLabel="End workout"
         danger
         onConfirm={async () => {
           await flushAll();
           await abandonWorkout(session.id);
-          toast.info("Workout ended", { body: "Kept in history as abandoned." });
+          toast.info("Workout ended");
           router.push("/training");
         }}
       />
@@ -84,7 +84,7 @@ export function WorkoutModals({ m, session, openSets, onFinish, onSafetyStop }: 
         open={m.deleteAsk}
         onOpenChange={m.setDeleteAsk}
         title="Delete this workout?"
-        body="Removes the workout and every set from history. You can undo for a few seconds."
+        body="Removes it and all sets from history."
         confirmLabel="Delete"
         danger
         onConfirm={async () => {

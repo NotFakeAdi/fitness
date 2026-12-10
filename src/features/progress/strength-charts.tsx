@@ -81,13 +81,13 @@ export function StrengthCharts({ chartData, domain, unit, loadType, weightLabel,
                 <TooltipCard title={formatDateKey(d.dateKey)} rows={[
                   { label: "Volume", value: d.volume !== null ? `${fmtNum(d.volume, 0)} ${unit}` : "–", color: C.c4 },
                   { label: "Working sets", value: d.sets },
-                ]} foot="Weight × reps over completed working sets (no warm-ups)." />
+                ]} />
               ))} />
               <Bar dataKey="volume" fill={C.c4} radius={[6, 6, 0, 0]} maxBarSize={22} isAnimationActive={animate} />
             </BarChart>
           </ChartBox>
         ) : (
-          <p className="py-10 text-center text-sm text-muted">Volume isn&apos;t calculated for {loadType === "assisted" ? "assisted" : "bodyweight"} exercises.</p>
+          <p className="py-10 text-center text-sm text-muted">No volume for {loadType === "assisted" ? "assisted" : "bodyweight"} lifts</p>
         )}
       </Card>
     </div>

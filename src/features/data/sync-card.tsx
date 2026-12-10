@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { CloudOff, LogIn, LogOut, RefreshCw } from "lucide-react";
+import { ChevronDown, CloudOff, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { Badge, Button, Card, CardTitle, Sheet, buttonClass, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { clearOfflineCaches } from "@/lib/pwa/clear-caches";
@@ -46,10 +46,9 @@ export function SyncCard() {
         <div className="mb-4 flex gap-3 rounded-xl border border-warn/30 bg-warn/10 p-3 text-sm text-ink">
           <CloudOff className="mt-0.5 h-5 w-5 shrink-0 text-warn" />
           <div>
-            <p className="font-semibold">Your data is on this device only. It is not backed up.</p>
+            <p className="font-semibold">Not backed up</p>
             <p className="mt-0.5 text-muted">
-              Clearing site data, uninstalling the browser or losing the phone loses it.{" "}
-              {s.configured ? "Sign in below to sync it to your cloud database," : "Set up sync below,"} and export a backup file now and then.
+              {s.configured ? "Sign in to sync, or export a backup." : "Export a backup now and then."}
             </p>
           </div>
         </div>
@@ -57,9 +56,9 @@ export function SyncCard() {
 
       {signedIn && (
         <div className="mb-2">
-          <Row label="Account">Signed in as {s.email ?? "your account"} · Google</Row>
+          <Row label="Account">{s.email ?? "Signed in"} · Google</Row>
           <Row label="Cloud">{supabaseHost()}</Row>
-          <Row label="Waiting to upload">
+          <Row label="Pending">
             <span className="tnum">{s.pending}</span> {s.pending === 1 ? "change" : "changes"}
           </Row>
           <Row label="Last synced">
@@ -76,18 +75,18 @@ export function SyncCard() {
               <span className="break-words text-bad">{s.lastError}</span>
             </Row>
           )}
-          {!s.online && <Row label="Network">Offline. Changes are saved here and upload when you reconnect.</Row>}
+          {!s.online && <Row label="Network">Offline · changes queued</Row>}
           {s.state === "needs-decision" && (
             <Row label="Status">
               <a href="#first-sync" className="text-warn underline-offset-2 hover:underline">
-                Paused until you choose how to combine this device and the cloud
+                Paused · choose below
               </a>
             </Row>
           )}
           {s.held > 0 && (
             <Row label="Kept for another account">
-              <span className="tnum">{s.held}</span> {s.held === 1 ? "change" : "changes"} for {s.heldAccounts.join(", ")}. Never uploaded
-              here; they upload when that account signs in on this device.
+              <span className="tnum">{s.held}</span> {s.held === 1 ? "change" : "changes"} for {s.heldAccounts.join(", ")}. Uploads when
+              that account signs in.
             </Row>
           )}
         </div>
@@ -96,8 +95,7 @@ export function SyncCard() {
       {s.configured && !s.userId && s.authChecked && s.pending > 0 && (
         <p className="mb-3 text-sm text-muted">
           <span className="tnum text-ink">{s.pending}</span> {s.pending === 1 ? "change is" : "changes are"} waiting on this device
-          {s.held > 0 ? <> ({s.held} belong to {s.heldAccounts.join(", ")})</> : null}. Changes upload only to the account they were made
-          under; changes made while signed out are added to an account only with your OK.
+          {s.held > 0 ? <> ({s.held} belong to {s.heldAccounts.join(", ")})</> : null}. Each uploads only to its own account.
         </p>
       )}
 
@@ -210,12 +208,12 @@ export function SignOutButton({ s }: { s: SyncStatus }) {
             {option(
               "keep",
               "Keep data on this device",
-              "Everything stays and the app keeps working offline. Changes that have not uploaded yet stay queued for this account and upload the next time it signs in here; they are never sent to a different account.",
+              "Works offline. Unsynced changes upload when this account signs in again.",
             )}
             {option(
               "remove",
               "Remove this account's data from this device",
-              "Workouts, food, body data, settings and pending changes are deleted from this browser. The cloud copy is not touched. Default settings and the exercise library are set up again.",
+              "Deletes it from this browser, pending changes included. The cloud copy is kept.",
             )}
           </div>
           {remove && (
@@ -223,13 +221,13 @@ export function SignOutButton({ s }: { s: SyncStatus }) {
               {ownPending > 0 && (
                 <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-ink">
                   <span className="tnum font-semibold">{ownPending}</span> {ownPending === 1 ? "change has" : "changes have"} not uploaded yet
-                  {s.online ? " (one last upload is tried first)" : " and you are offline"}. Anything that still has not uploaded is lost.
+                  {s.online ? " (one last upload is tried first)" : " and you are offline"}. Anything not uploaded is lost.
                 </p>
               )}
               {s.held + s.localWaiting > 0 && (
                 <p className="text-sm text-warn">
-                  This also deletes {s.held + s.localWaiting} queued {s.held + s.localWaiting === 1 ? "change" : "changes"} that belong to another
-                  account or were made while signed out.
+                  Also deletes {s.held + s.localWaiting} queued {s.held + s.localWaiting === 1 ? "change" : "changes"} from another account or
+                  signed-out use.
                 </p>
               )}
               <label className="flex items-start gap-2 text-sm text-muted">
@@ -240,7 +238,7 @@ export function SignOutButton({ s }: { s: SyncStatus }) {
                   onChange={(e) => setIncludePhotos(e.target.checked)}
                 />
                 <span>
-                  Also delete progress photos. They are never synced, so this is their only copy unless you exported a backup with photos.
+                  Also delete progress photos. They never sync, so this is their only copy.
                 </span>
               </label>
             </>
@@ -254,11 +252,13 @@ export function SignOutButton({ s }: { s: SyncStatus }) {
 function SetupInstructions() {
   return (
     <div className="space-y-3 text-sm text-muted">
-      <p>
-        Cloud sync is <span className="font-semibold text-ink">not set up</span> in this build. It is optional and free: you bring your own
-        Supabase project, and only you can read your rows.
-      </p>
-      <ol className="list-decimal space-y-1.5 pl-5">
+      <p>Cloud sync is not set up in this build.</p>
+      <details className="group rounded-xl border border-line/60 bg-bg/40 px-3 py-2">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between font-semibold text-ink">
+          Setup steps
+          <ChevronDown className="h-4 w-4 text-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+      <ol className="mt-1 list-decimal space-y-1.5 pb-2 pl-5">
         <li>Create a free project at supabase.com.</li>
         <li>
           In the SQL editor, run every file in <code className="rounded bg-bg/70 px-1 py-0.5 text-xs text-peach">supabase/migrations/</code>{" "}
@@ -269,8 +269,9 @@ function SetupInstructions() {
           <code className="text-xs text-ink">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="text-xs text-ink">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
         </li>
         <li>Add this site&apos;s URL under Authentication → URL configuration, then rebuild / restart the app.</li>
+        <li>Full guide: docs/SYNC.md.</li>
       </ol>
-      <p>Full guide: docs/SYNC.md. Until then, use the backup export below.</p>
+      </details>
     </div>
   );
 }
@@ -279,7 +280,7 @@ function SetupInstructions() {
 function SignInLink() {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">Sign in to back this device up and sync it with your other devices.</p>
+      <p className="text-sm text-muted">Sign in to sync across devices.</p>
       <Link
         href="/login?next=/profile/data"
         className={buttonClass("primary")}

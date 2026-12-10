@@ -28,7 +28,7 @@ export function SplitChooser({ days, onDays, selected, onSelect, laterOption }: 
   return (
     <div className="space-y-5">
       <div>
-        <p id="split-days-label" className="mb-2 text-sm font-semibold text-ink">How many days a week do you want to train?</p>
+        <p id="split-days-label" className="mb-2 text-sm font-semibold text-ink">Days per week</p>
         <div role="radiogroup" aria-labelledby="split-days-label" className="grid grid-cols-5 gap-2">
           {DAYS_PER_WEEK_OPTIONS.map((d) => {
             const on = d === days;
@@ -54,7 +54,7 @@ export function SplitChooser({ days, onDays, selected, onSelect, laterOption }: 
       </div>
 
       <div role="radiogroup" aria-label="Split" className="space-y-2.5">
-        {days === null && !laterOption && <p className="text-sm text-muted">Pick a number of days to see the splits that fit.</p>}
+        {days === null && !laterOption && <p className="py-2 text-center text-sm text-muted">Pick your days</p>}
         {list.map((t) => (
           <TemplateCard key={t.id} t={t} on={selected === t.id} onClick={() => onSelect(t.id)} />
         ))}
@@ -64,7 +64,7 @@ export function SplitChooser({ days, onDays, selected, onSelect, laterOption }: 
             onClick={() => onSelect(null)}
             icon={<Hammer className="h-5 w-5" aria-hidden />}
             title="I'll build my own later"
-            body="Start with no programme. Log any workout, then choose a split or build your own from the Programme page."
+            body="Start without a programme"
           />
         )}
       </div>
@@ -113,7 +113,7 @@ function OptionCard({ on, onClick, icon, title, badge, body, children }: {
           <span className="font-semibold text-ink">{title}</span>
           {badge}
         </span>
-        <span className="mt-0.5 block text-sm leading-relaxed text-muted">{body}</span>
+        <span className={cn("mt-0.5 block text-sm text-muted", !on && "line-clamp-1")}>{body}</span>
         {children}
       </span>
       <span aria-hidden className={cn("mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border", on ? "border-peach bg-peach text-bg" : "border-line")}>
@@ -145,7 +145,7 @@ export function SplitPickerSheet({ open, onOpenChange, onCreated }: { open: bool
     setBusy(true);
     try {
       const p = await createProgramFromTemplate(selected, { startDate: today });
-      toast.success(`${p.name} is your programme`, { body: "Week 1 is calibration: the first sessions set your weights." });
+      toast.success(`${p.name} is your programme`);
       change(false);
       onCreated?.();
     } catch (e) {
@@ -160,7 +160,7 @@ export function SplitPickerSheet({ open, onOpenChange, onCreated }: { open: bool
       open={open}
       onOpenChange={change}
       title="Choose a split"
-      description={hasActive ? "Your current programme is switched off, never deleted." : "Every day and exercise can be edited afterwards."}
+      description={hasActive ? "Current programme is kept, switched off" : undefined}
       wide
       footer={
         <>
@@ -193,7 +193,7 @@ export function useBuildOwn() {
     setBusy(true);
     try {
       await createCustomProgram({ startDate: today });
-      toast.success("Empty programme created", { body: "Add days and exercises below." });
+      toast.success("Empty programme created");
       router.push("/training/program");
     } catch (e) {
       toast.error("Could not create the programme", { body: e instanceof Error ? e.message : String(e) });
@@ -215,7 +215,7 @@ export function NoProgrammeState({ compact, className }: { compact?: boolean; cl
         className={className}
         icon={<ClipboardList className="h-7 w-7" />}
         title="No programme yet"
-        body={compact ? "Pick a ready-made split or build your own. Or just log an empty workout." : "Pick a ready-made split for the days you can train, or build your own day by day. You can always log an empty workout."}
+        body="Pick a split or build your own"
         action={
           <div className="flex flex-col items-center gap-3">
             <div className="flex flex-wrap justify-center gap-2">
@@ -224,7 +224,7 @@ export function NoProgrammeState({ compact, className }: { compact?: boolean; cl
             </div>
             {!compact && inactive && inactive.length > 0 && (
               <div className="text-xs text-muted">
-                Or switch a previous one back on:{" "}
+                Turn back on:{" "}
                 {inactive.map((p, i) => (
                   <React.Fragment key={p.id}>
                     {i > 0 && ", "}

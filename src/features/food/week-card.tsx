@@ -26,7 +26,7 @@ export function WeekCard({ endKey, today, targets, onPickDay, className }: {
 
   return (
     <Card className={className}>
-      <CardTitle action={<span className="text-xs font-semibold text-muted"><span className="tnum text-ink">{w.daysLogged}</span> of 7 days logged</span>}>
+      <CardTitle action={<span className="text-xs font-semibold text-muted"><span className="tnum text-ink">{w.daysLogged}</span>/7 days</span>}>
         Last 7 days
       </CardTitle>
 
@@ -71,7 +71,11 @@ export function WeekCard({ endKey, today, targets, onPickDay, className }: {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-5 gap-1.5 border-t border-line/60 pt-3">
+      <div className="mt-4 flex items-baseline justify-between border-t border-line/60 pt-3 text-[11px] text-muted">
+        <span className="font-semibold uppercase tracking-wide">Daily avg</span>
+        <span><span className="tnum text-ink">{fmtNum(w.total.totals.calories, 0)}</span> kcal total</span>
+      </div>
+      <div className="mt-2 grid grid-cols-5 gap-1.5">
         {MACRO_KEYS.map((k) => {
           const known = logged.filter((d) => d.totals[k] !== null);
           const avg = known.length ? known.reduce((a, d) => a + (d.totals[k] ?? 0), 0) / known.length : null;
@@ -84,10 +88,6 @@ export function WeekCard({ endKey, today, targets, onPickDay, className }: {
           );
         })}
       </div>
-      <p className="mt-2 text-center text-[11px] text-muted">
-        Daily average across logged days{w.daysLogged < 7 && w.daysLogged > 0 ? ` (${7 - w.daysLogged} empty ${7 - w.daysLogged === 1 ? "day" : "days"} left out)` : ""}.
-        {" "}7-day total <span className="tnum text-ink">{fmtNum(w.total.totals.calories, 0)}</span> kcal.
-      </p>
     </Card>
   );
 }

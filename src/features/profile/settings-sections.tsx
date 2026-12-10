@@ -22,7 +22,7 @@ export function UnitsSection({ s }: { s: Settings }) {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink" id="unit-weight">Bodyweight &amp; loads</p>
-          <p className="tnum mt-0.5 text-xs text-muted">The bar shows as {fmtWeight(20, s.weightUnit, 1)}. Stored in kg either way.</p>
+          <p className="tnum mt-0.5 text-xs text-muted">Bar shows as {fmtWeight(20, s.weightUnit, 1)}</p>
         </div>
         <div role="group" aria-labelledby="unit-weight">
           <Segmented
@@ -35,7 +35,7 @@ export function UnitsSection({ s }: { s: Settings }) {
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink" id="unit-mass">Food amounts</p>
-          <p className="tnum mt-0.5 text-xs text-muted">{s.massUnit === "g" ? "100 g" : "3.53 oz (100 g)"}. Macros are always in grams.</p>
+          <p className="mt-0.5 text-xs text-muted">Macros stay in grams</p>
         </div>
         <div role="group" aria-labelledby="unit-mass">
           <Segmented
@@ -53,9 +53,7 @@ export function TimezoneSection({ s }: { s: Settings }) {
   return (
     <div>
       <TimezonePicker value={s.timezone} onChange={(tz) => saveSettings(() => ({ timezone: tz }))} />
-      <p className="mt-3 text-xs text-muted">
-        New entries are filed under today&apos;s date in this zone. Entries you already logged keep their date.
-      </p>
+      <p className="mt-3 text-xs text-muted">Sets the date for new entries</p>
     </div>
   );
 }
@@ -74,14 +72,14 @@ export function RestSection({ s }: { s: Settings }) {
         <DurationStepper label="Compound accessories" hint="Programme: 2 min" value={s.rest.compoundSec} onStep={step("compoundSec")} onSet={set("compoundSec")} presets={[90, 120, 150]} />
         <DurationStepper label="Isolation" hint="Programme: 60–90 s" value={s.rest.isolationSec} onStep={step("isolationSec")} onSet={set("isolationSec")} presets={[60, 75, 90]} />
       </div>
-      <p className="mt-2 text-xs text-muted">Defaults only. An exercise with its own rest in the programme uses that instead.</p>
+      <p className="mt-2 text-xs text-muted">Programme rests override these</p>
 
       <div className="mt-4 divide-y divide-line/50 border-t border-line/60 pt-4">
-        <SwitchRow id="rest-auto" title="Start automatically" description="Begin the rest timer when you complete a set." checked={s.rest.autoStart} onChange={(v) => patchGroup("rest", { autoStart: v })} />
+        <SwitchRow id="rest-auto" title="Start automatically" description="After each completed set" checked={s.rest.autoStart} onChange={(v) => patchGroup("rest", { autoStart: v })} />
         <SwitchRow
           id="rest-sound"
           title="Sound"
-          description={s.notifications.restTimer ? "A soft chime when rest ends." : "A soft chime when rest ends. Muted while the rest timer alert (Notifications) is off."}
+          description={s.notifications.restTimer ? "Chime when rest ends" : "Muted while the rest alert is off"}
           checked={s.rest.sound}
           onChange={(v) => {
             if (v) primeAudio();
@@ -89,10 +87,10 @@ export function RestSection({ s }: { s: Settings }) {
           }}
           extra={
             !audio ? (
-              <p className="mt-1 text-xs text-warn">This browser can&apos;t play sounds from the app.</p>
+              <p className="mt-1 text-xs text-warn">Not supported in this browser</p>
             ) : (
               <button type="button" onClick={() => { primeAudio(); playChime(); }} className="-my-1 inline-flex min-h-10 items-center text-xs font-semibold text-peach underline-offset-2 hover:underline">
-                Play the chime
+                Preview
               </button>
             )
           }
@@ -100,13 +98,13 @@ export function RestSection({ s }: { s: Settings }) {
         <SwitchRow
           id="rest-vibrate"
           title="Haptics"
-          description="Vibrate when rest ends and when you complete a set."
+          description="On rest end and completed sets"
           checked={s.rest.vibrate}
           onChange={(v) => {
             if (v) vibrateDone();
             return patchGroup("rest", { vibrate: v });
           }}
-          extra={!vibrate && <p className="mt-1 text-xs text-warn">This browser doesn&apos;t support vibration (iPhones never do).</p>}
+          extra={!vibrate && <p className="mt-1 text-xs text-warn">Not supported in this browser</p>}
         />
       </div>
     </div>
@@ -120,22 +118,22 @@ export function TrainingSection({ s }: { s: Settings }) {
       <SwitchRow
         id="train-wake"
         title="Keep screen on"
-        description="Stop the screen locking while a workout is in progress."
+        description="During workouts"
         checked={workoutPrefs(s).wakeLock}
         onChange={(v) => patchGroup("training", { wakeLock: v })}
-        extra={!wakeSupported && <p className="mt-1 text-xs text-warn">Not supported on this browser. The screen may still lock.</p>}
+        extra={!wakeSupported && <p className="mt-1 text-xs text-warn">Not supported in this browser</p>}
       />
       <SwitchRow
         id="train-rir"
         title="Show RIR input"
-        description="Log reps in reserve on each set."
+        description="Reps in reserve per set"
         checked={s.training.showRirInput}
         onChange={(v) => patchGroup("training", { showRirInput: v })}
       />
       <SwitchRow
         id="train-prev"
         title="Show previous performance"
-        description="Show what you lifted last time next to each set."
+        description="Last session next to each set"
         checked={s.training.showPrevious}
         onChange={(v) => patchGroup("training", { showPrevious: v })}
       />
@@ -152,10 +150,10 @@ export function AppearanceSection({ s }: { s: Settings }) {
   const m = s.appearance.reducedMotion;
   const effect =
     m === "system"
-      ? `Following your device, which currently ${systemReduces ? "asks for reduced motion" : "allows full motion"}.`
+      ? `Device setting: ${systemReduces ? "reduced" : "full"}`
       : m === "reduce"
-        ? "Animations are kept to a minimum everywhere."
-        : "Full animations, even if your device asks for less motion.";
+        ? "Minimal animation"
+        : "All animations";
 
   return (
     <div>
@@ -171,8 +169,7 @@ export function AppearanceSection({ s }: { s: Settings }) {
       <p className="mt-2 text-xs text-muted">{effect}</p>
 
       <div className="mt-5 rounded-xl border border-line/60 bg-bg/40 p-3">
-        <p className="text-sm font-semibold text-ink">Theme: Graphite</p>
-        <p className="mt-0.5 text-xs text-muted">Dark, by design. It&apos;s the only theme, so there is nothing to switch.</p>
+        <p className="text-sm font-semibold text-ink">Theme <span className="font-normal text-muted">· Graphite</span></p>
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Theme colours">
           {SWATCHES.map(([name, cls]) => (
             <li key={name} className="flex items-center gap-1.5 text-[11px] text-muted">
@@ -193,12 +190,11 @@ export function DataSection() {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-peach"><Database className="h-4 w-4" aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-ink">Data &amp; backup</span>
-          <span className="block text-xs text-muted">Export, import and sync live on their own page.</span>
+          <span className="block text-xs text-muted">Export, import, sync</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
       </Link>
       <div className="mt-2 flex items-center gap-2 text-xs text-muted">
-        <span>Status</span>
         <SyncIndicator />
       </div>
     </div>

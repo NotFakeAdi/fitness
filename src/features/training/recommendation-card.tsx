@@ -32,9 +32,7 @@ export function RecommendationCard({ rec, compact }: { rec: Recommendation; comp
     try {
       const to = needsNumber && custom !== null ? round(toKg(custom, unit), 3) : undefined;
       await acceptRecommendation(rec.id, to);
-      toast.success(`${exName(exMap, rec.exerciseId)}: ${to !== undefined || rec.toWeight !== null ? `now ${fmtLoad(to ?? rec.toWeight, unit, lt)}` : "noted"}`, {
-        body: to === undefined && rec.toWeight === null ? "Type the new pin in the logger next time; it will be remembered." : "Your programme was updated.",
-      });
+      toast.success(`${exName(exMap, rec.exerciseId)}: ${to !== undefined || rec.toWeight !== null ? `now ${fmtLoad(to ?? rec.toWeight, unit, lt)}` : "noted"}`);
     } finally {
       setBusy(false);
     }
@@ -43,7 +41,7 @@ export function RecommendationCard({ rec, compact }: { rec: Recommendation; comp
     setBusy(true);
     await dismissRecommendation(rec.id);
     setBusy(false);
-    toast.info("Dismissed. Prescription unchanged.");
+    toast.info("Dismissed");
   };
 
   return (

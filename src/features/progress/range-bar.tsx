@@ -70,20 +70,23 @@ export function useRange(): RangeState {
 export const fmtRange = (r: DateRange) =>
   `${formatDateKey(r.start, { day: "numeric", month: "short", year: r.start.slice(0, 4) !== r.end.slice(0, 4) ? "numeric" : undefined })} – ${formatDateKey(r.end, { day: "numeric", month: "short", year: "numeric" })}`;
 
-export function RangeBar({ earliest }: { earliest?: DateKey | null }) {
+export function RangeBar({ earliest, action }: { earliest?: DateKey | null; action?: React.ReactNode }) {
   const { preset, setPreset, custom, setCustom, compare, setCompare, resolve } = useRange();
   const { range, prev } = resolve(earliest);
   return (
     <div className="mb-5 rounded-2xl border border-line/70 bg-surface/60 p-3 print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="-mx-1 min-w-0 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
           <Segmented size="sm" value={preset} onChange={setPreset} options={RANGE_PRESETS.map((p) => ({ value: p.value, label: p.label }))} />
         </div>
-        <label className="flex items-center gap-2 text-xs font-medium text-muted pointer-coarse:min-h-10">
-          <GitCompareArrows className="h-4 w-4" />
-          Compare with previous period
-          <Switch checked={compare} onCheckedChange={setCompare} label="Compare with previous period" />
-        </label>
+        <div className="ml-auto flex items-center gap-3">
+          <label className="flex items-center gap-2 text-xs font-medium text-muted pointer-coarse:min-h-10">
+            <GitCompareArrows className="h-4 w-4" />
+            Compare
+            <Switch checked={compare} onCheckedChange={setCompare} label="Compare with previous period" />
+          </label>
+          {action}
+        </div>
       </div>
       {preset === "custom" && (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-sm">

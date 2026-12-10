@@ -9,7 +9,7 @@ import type { Food, ID } from "@/lib/types";
 import { searchFoods } from "@/lib/food/foods";
 import { servingText } from "@/lib/food/units";
 import { archiveFood, deleteFood, duplicateFood, restoreFood, setFavorite } from "@/lib/food/actions";
-import { FavButton, MacroLine, SourceTag } from "./parts";
+import { FavButton, MacroLine } from "./parts";
 import { FoodFormSheet } from "./food-form-sheet";
 import { FoodHistorySheet } from "./food-history-sheet";
 import { LogFoodSheet, type LogTarget } from "./log-food-sheet";
@@ -40,15 +40,14 @@ export function FoodsView() {
       sort === "name" ? a.name.localeCompare(b.name) : (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? "") || a.name.localeCompare(b.name),
     );
   }, [foods, filter, q, sort]);
-  const archivedCount = (foods ?? []).filter((f) => f.archived).length;
 
   const remove = async (f: Food) => {
     await deleteFood(f.id);
-    toast.info(`Deleted ${f.name}`, { body: "Past entries keep their values.", action: { label: "Undo", onClick: () => void restoreFood(f.id) } });
+    toast.info(`Deleted ${f.name}`, { action: { label: "Undo", onClick: () => void restoreFood(f.id) } });
   };
   const archive = async (f: Food, on: boolean) => {
     await archiveFood(f.id, on);
-    toast.info(on ? `Archived ${f.name}` : `Restored ${f.name}`, { body: on ? "Hidden from search and recents." : undefined, action: { label: "Undo", onClick: () => void archiveFood(f.id, !on) } });
+    toast.info(on ? `Archived ${f.name}` : `Restored ${f.name}`, { action: { label: "Undo", onClick: () => void archiveFood(f.id, !on) } });
   };
   const duplicate = async (f: Food) => {
     const copy = await duplicateFood(f);
@@ -60,7 +59,6 @@ export function FoodsView() {
       <FoodNav />
       <PageHeader
         title="My foods"
-        subtitle={foods ? `${foods.length - archivedCount} food${foods.length - archivedCount === 1 ? "" : "s"}${archivedCount ? ` · ${archivedCount} archived` : ""}` : " "}
         actions={<Button onClick={() => setForm({ open: true, food: null, name: q.trim() })}><Plus className="h-4 w-4" /> New food</Button>}
       />
 
@@ -87,14 +85,12 @@ export function FoodsView() {
       ) : foods.length === 0 ? (
         <EmptyState
           icon={<UtensilsCrossed className="h-8 w-8" />}
-          title="Your food list is empty"
-          body="Add each food once with the values from its label (per piece, per 100 g, per scoop…). Logging it later takes one tap."
-          action={<Button onClick={() => setForm({ open: true, food: null, name: "" })}><Plus className="h-4 w-4" /> Create your first food</Button>}
+          title="No foods yet"
+          action={<Button variant="secondary" onClick={() => setForm({ open: true, food: null, name: "" })}><Plus className="h-4 w-4" /> New food</Button>}
         />
       ) : list.length === 0 ? (
         <EmptyState
           title={q.trim() ? `No match for “${q.trim()}”` : filter === "favorites" ? "No favourites yet" : filter === "archived" ? "Nothing archived" : "No foods"}
-          body={filter === "favorites" && !q.trim() ? "Tap the star on a food to keep it one tap away when logging." : undefined}
           action={q.trim() ? <Button variant="outline" onClick={() => setForm({ open: true, food: null, name: q.trim() })}><Plus className="h-4 w-4" /> Create “{q.trim()}”</Button> : undefined}
         />
       ) : (
@@ -106,7 +102,6 @@ export function FoodsView() {
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-semibold">{f.name}</span>
                     {f.archived && <Badge>archived</Badge>}
-                    <SourceTag source={f.source} />
                   </div>
                   <div className="truncate text-xs text-muted">{f.brand && <>{f.brand} · </>}per {servingText(f)}{f.sourceNote && <> · {f.sourceNote}</>}</div>
                   <MacroLine n={f.nutrients} />
@@ -131,7 +126,6 @@ export function FoodsView() {
           </ul>
         </Card>
       )}
-      <p className="mt-4 text-xs text-muted">Editing or deleting a food never changes entries already logged; each entry keeps the values it was logged with.</p>
 
       <FoodFormSheet open={form.open} onOpenChange={(o) => setForm((s) => ({ ...s, open: o }))} food={form.food} initialName={form.name} />
       <FoodHistorySheet

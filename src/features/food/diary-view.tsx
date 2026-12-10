@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Search, Zap } from "lucide-react";
+import { Plus, UtensilsCrossed } from "lucide-react";
 import { Button, Card, CardTitle, EmptyState, PageHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT_TZ, todayKey } from "@/lib/time";
@@ -65,13 +65,13 @@ export function DiaryView() {
     },
     onLogAgain: (e: FoodEntry) => {
       const f = e.foodId ? foods?.get(e.foodId) : undefined;
-      if (!f || f.deletedAt) { toast.error("That food was deleted", { body: "The entry stays, but it can't be logged again from the saved food." }); return; }
+      if (!f || f.deletedAt) { toast.error("That food was deleted"); return; }
       openFood(f);
     },
     onHistory: (e: FoodEntry) => setHistory({ open: true, foodId: e.foodId, name: e.snapshot.name }),
     onSaveAsMeal: (entries: FoodEntry[], label: string | null) => {
       const items = entries.filter((e) => e.foodId && foods?.get(e.foodId) && !foods.get(e.foodId)!.deletedAt).map((e) => ({ foodId: e.foodId!, quantity: e.quantity, unit: e.unit }));
-      if (items.length === 0) { toast.error("Nothing to save", { body: "Quick adds and deleted foods can't go into a saved meal." }); return; }
+      if (items.length === 0) { toast.error("No saved foods to add"); return; }
       setMealForm({ open: true, items, name: label ?? "" });
     },
   };
@@ -83,11 +83,7 @@ export function DiaryView() {
   return (
     <div>
       <FoodNav />
-      <PageHeader
-        title="Food"
-        subtitle={date === today ? "Today's diary" : "Past days stay fully editable"}
-        actions={<DateNav value={date} today={today} onChange={setDate} />}
-      />
+      <PageHeader title="Food" actions={<DateNav value={date} today={today} onChange={setDate} />} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
         <div className="min-w-0 space-y-5">
@@ -97,13 +93,8 @@ export function DiaryView() {
             <NutritionSummary sum={day} entries={day.entries} targets={settings?.nutritionTargets} onSetTargets={() => setTargetsOpen(true)} />
           )}
 
-          <Staples date={date} />
-
-          {/* Mobile: logging entry points (desktop has the side panel) */}
-          <div className="grid grid-cols-[1fr_auto] gap-2 xl:hidden">
-            <Button size="lg" onClick={() => setPickerOpen(true)}><Search className="h-4 w-4" /> Log food</Button>
-            <Button size="lg" variant="secondary" onClick={openQuick} aria-label="Quick add"><Zap className="h-4 w-4" /> Quick</Button>
-          </div>
+          {/* Mobile: the one logging entry point (desktop has the side panel) */}
+          <Button size="lg" className="w-full xl:hidden" onClick={() => setPickerOpen(true)}><Plus className="h-4 w-4" /> Add food</Button>
 
           <Card>
             <CardTitle
@@ -116,33 +107,26 @@ export function DiaryView() {
             {day.loading ? (
               <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
             ) : day.entries.length === 0 ? (
-              <EmptyState
-                title={date === today ? "Nothing logged yet today" : "Nothing logged on this day"}
-                body="Search your foods, use a saved meal, or quick add the numbers."
-                action={
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button className="xl:hidden" onClick={() => setPickerOpen(true)}><Plus className="h-4 w-4" /> Log food</Button>
-                    <Button variant="secondary" onClick={openQuick}><Zap className="h-4 w-4" /> Quick add</Button>
-                  </div>
-                }
-              />
+              <EmptyState className="py-8" icon={<UtensilsCrossed className="h-7 w-7" />} title="Nothing logged" />
             ) : (
               <EntryList entries={day.entries} tz={tz} grouped={grouped} actions={actions} />
             )}
           </Card>
+
+          <Staples date={date} />
 
           <WeekCard endKey={date} today={today} targets={settings?.nutritionTargets} onPickDay={setDate} />
         </div>
 
         <aside className="hidden xl:sticky xl:top-6 xl:block">
           <Card className="flex h-[calc(100dvh-6rem)] max-h-[44rem] flex-col">
-            <CardTitle>Log food</CardTitle>
+            <CardTitle>Add food</CardTitle>
             {searchPanel(true)}
           </Card>
         </aside>
       </div>
 
-      <Sheet open={pickerOpen} onOpenChange={setPickerOpen} title="Log food" description="Search, or tap a recent food or favourite.">
+      <Sheet open={pickerOpen} onOpenChange={setPickerOpen} title="Add food">
         <div className="h-[60dvh]">{searchPanel(true)}</div>
       </Sheet>
 

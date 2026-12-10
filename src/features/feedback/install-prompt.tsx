@@ -91,7 +91,7 @@ export function InstallPrompt() {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-ink">Install Dusk</p>
         {mode === "prompt" ? (
-          <p className="mt-0.5 text-xs text-muted">Opens full screen from your home screen and works offline.</p>
+          <p className="mt-0.5 text-xs text-muted">Full screen and offline.</p>
         ) : (
           <p className="mt-0.5 text-xs text-muted">
             Tap <Share className="inline h-3.5 w-3.5 -translate-y-px text-ink" aria-label="Share" /> Share, then <span className="font-semibold text-ink">Add to Home Screen</span>.

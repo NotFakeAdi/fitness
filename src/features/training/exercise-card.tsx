@@ -1,6 +1,5 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AnimatePresence, motion } from "motion/react";
@@ -117,11 +116,11 @@ export function ExerciseCard({
     const reps = fresh.reps ?? (p && p.weight === weight && inRange(p.reps) ? p.reps : s.targetRepMin ?? p?.reps ?? null);
     const rir = fresh.rir ?? (showRir ? s.targetRir ?? null : null);
     if (reps === null) {
-      toast.error("Enter reps first", { body: "No target or previous reps to fill in." });
+      toast.error("Enter reps first");
       return;
     }
     if (weight === null && !noLoad) {
-      toast.error(calibrating ? "Enter the weight you used" : "Enter the weight first", { body: calibrating ? "Calibration sets need the load you worked up to." : undefined });
+      toast.error(calibrating ? "Enter the weight you used" : "Enter the weight first");
       return;
     }
     const res = await completeSet(s.id, { weight, reps, rir });
@@ -162,11 +161,11 @@ export function ExerciseCard({
           <ExerciseThumb exerciseId={we.exerciseId} size={48} className="shrink-0 rounded-xl" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className={cn("font-bold text-ink", isCurrent ? "text-2xl tracking-tight" : "text-base")}>{name}</h2>
+              <h2 className={cn("truncate font-bold text-ink", isCurrent ? "text-xl tracking-tight" : "text-base")}>{name}</h2>
               {we.role === "main" && <Badge tone="accent">Main</Badge>}
             </div>
             <div className="mt-0.5 truncate text-xs text-muted">
-              {summary(sets) || "No sets yet"} · rest {Math.round(we.restSec / 60 * 10) / 10} min
+              {summary(sets) || "No sets"} · {Math.round(we.restSec / 60 * 10) / 10} min rest
             </div>
           </div>
         </button>
@@ -182,8 +181,9 @@ export function ExerciseCard({
           items={[
             { label: "Move up", icon: <ArrowUp className="h-4 w-4" />, disabled: index === 0, onSelect: () => void moveSessionExercise(session.id, we.id, -1) },
             { label: "Move down", icon: <ArrowDown className="h-4 w-4" />, disabled: index === count - 1, onSelect: () => void moveSessionExercise(session.id, we.id, 1) },
+            { label: "Add set", icon: <Plus className="h-4 w-4" />, onSelect: () => void addSet(we.id) },
             { label: "Add warm-up set", icon: <Flame className="h-4 w-4" />, onSelect: () => void addSet(we.id, "warmup") },
-            { label: notesOpen ? "Hide notes" : "Exercise notes", icon: <NotebookPen className="h-4 w-4" />, onSelect: () => setNotesOpen((v) => !v) },
+            { label: notesOpen ? "Hide notes" : "Notes", icon: <NotebookPen className="h-4 w-4" />, onSelect: () => setNotesOpen((v) => !v) },
             { label: "How to do it", icon: <Info className="h-4 w-4" />, onSelect: () => router.push(`/training/exercises/${we.exerciseId}`) },
             "separator",
             { label: "Remove exercise", icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void onRemoveExercise() },
@@ -192,7 +192,7 @@ export function ExerciseCard({
       </header>
 
       {(rxNote || we.prescription?.notes) && (
-        <div className="mt-2.5 space-y-1.5">
+        <div className="mt-2 space-y-1">
           {rxNote && (
             <p className={cn("rounded-lg px-2.5 py-1.5 text-xs", calibrating ? "bg-info/10 text-info" : "bg-warn/10 text-warn")}>{rxNote}</p>
           )}
@@ -210,13 +210,12 @@ export function ExerciseCard({
           value={we.notes}
           saveKey={`we-notes:${we.id}`}
           onCommit={(v) => repo.update("sessionExercises", we.id, { notes: v })}
-          placeholder="Notes for this exercise (seat height, pin, how it felt)…"
+          placeholder="Notes"
           className="mt-2.5 min-h-16 text-sm"
           aria-label={`${name} notes`}
         />
       </Collapse>
 
-      {isCurrent && nextIndex >= 0 && <p className="mt-4 text-sm font-bold text-good">{labels[nextIndex].short} · Current set</p>}
       {sets.length > 0 && (
         <div className={cn("mt-3 grid items-end gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted", gridCols)} aria-hidden>
           <span>{unit}{sfx ? ` ${sfx}` : ""}</span>
@@ -240,6 +239,7 @@ export function ExerciseCard({
               noLoad={noLoad}
               calibrating={calibrating}
               showRir={showRir}
+              isNext={isCurrent && i === nextIndex}
               gridCols={gridCols}
               onComplete={() => void onComplete(s, i)}
               onRemove={() => void onRemoveSet(s)}
@@ -249,32 +249,26 @@ export function ExerciseCard({
         </AnimatePresence>
       </ol>
 
-      {isCurrent && nextIndex >= 0 && <button className="mt-3 h-12 w-full rounded-xl bg-peach font-bold text-bg" onClick={() => void onComplete(sets[nextIndex],nextIndex)}>Complete set</button>}
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      {isCurrent && nextIndex >= 0 && (
         <button
-          onClick={() => void addSet(we.id)}
-          className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-sm font-semibold text-muted hover:border-muted hover:text-ink"
+          className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-peach text-lg font-bold text-bg active:scale-[0.99]"
+          onClick={() => void onComplete(sets[nextIndex], nextIndex)}
         >
-          <Plus className="h-4 w-4" /> Add set
+          <Check className="h-5 w-5" strokeWidth={3} /> Complete set
         </button>
-        <button
-          onClick={() => void addSet(we.id, "warmup")}
-          className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-sm font-semibold text-muted hover:border-muted hover:text-ink"
-        >
-          <Flame className="h-4 w-4" /> Warm-up
-        </button>
-      </div>
-      {calibrating && (
-        <p className="mt-1 text-center text-[11px] text-muted">
-          <Link href={`/training/exercises/${we.exerciseId}`} className="inline-flex min-h-10 items-center px-3 underline-offset-2 hover:underline">Exercise guide</Link>
-        </p>
       )}
+      <button
+        onClick={() => void addSet(we.id)}
+        className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line/70 text-sm font-semibold text-muted transition-colors hover:border-muted hover:text-ink"
+      >
+        <Plus className="h-4 w-4" /> Add set
+      </button>
     </motion.section>
   );
 }
 
 function SetRow({
-  set, label, prev, unit, loadType, equipment, noLoad, calibrating, showRir, gridCols, onComplete, onRemove, onFocus,
+  set, label, prev, unit, loadType, equipment, noLoad, calibrating, showRir, isNext, gridCols, onComplete, onRemove, onFocus,
 }: {
   set: WorkoutSet;
   label: string;
@@ -285,6 +279,7 @@ function SetRow({
   noLoad: boolean;
   calibrating: boolean;
   showRir: boolean;
+  isNext: boolean;
   gridCols: string;
   onComplete: () => void;
   onRemove: () => void;
@@ -298,7 +293,8 @@ function SetRow({
       : `${set.targetWeight !== null ? fmtLoad(set.targetWeight, unit, loadType) : calibrating ? "Calibrate" : noLoad ? "BW" : "–"} × ${fmtRange(set.targetRepMin, set.targetRepMax)}${set.targetRir !== null ? ` @ ${fmtNum(set.targetRir)}` : ""}`;
   // Barbell / Smith only. Writes through the same debounced key as the weight field, so a
   // half-typed value can't overwrite the calculator's weight a moment later.
-  const plates = !noLoad && plateModeFor(loadType, equipment) !== null;
+  // Shown on the active set only, so the other rows stay quiet.
+  const plates = isNext && !noLoad && plateModeFor(loadType, equipment) !== null;
   const useWeight = (kg: number) => {
     onFocus();
     schedule(`${set.id}:w`, () => repo.update("sets", set.id, { weight: kg }));
@@ -313,7 +309,10 @@ function SetRow({
       animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: 0.18 }}
-      className={cn("overflow-hidden rounded-xl border px-2 pb-2 pt-1 transition-colors", done ? "border-good/30 bg-good/[0.07]" : "border-line/60 bg-bg/40")}
+      className={cn(
+        "overflow-hidden rounded-xl border px-2 pb-2 pt-1 transition-colors",
+        done ? "border-good/30 bg-good/[0.07]" : isNext ? "border-peach/40 bg-peach/[0.05]" : "border-line/60 bg-bg/40",
+      )}
     >
       <div className="flex min-h-9 items-center gap-2">
         <span
@@ -331,7 +330,7 @@ function SetRow({
         </span>
         {prevText && (
           <span className="tnum shrink-0 text-[11px] text-muted/80" title="Previous session">
-            Last time {prevText}
+            <span className="sr-only">Previous session </span>Last {prevText}
           </span>
         )}
         <AnimatePresence>

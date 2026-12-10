@@ -2,8 +2,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, LineChart as LineChartIcon, ListChecks, Pencil, RotateCcw, SearchX, Trash2, Wrench } from "lucide-react";
-import { Badge, Button, Card, CardTitle, Confirm, EmptyState, FadeIn, Skeleton, Stat, toast } from "@/components/ui";
+import { AlertTriangle, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, LineChart as LineChartIcon, ListChecks, Pencil, RotateCcw, SearchX, Trash2, Wrench } from "lucide-react";
+import { Badge, Button, Card, CardTitle, Collapse, Confirm, EmptyState, FadeIn, Skeleton, Stat, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/lib/settings";
 import { formatDateKey } from "@/lib/time";
@@ -23,7 +23,7 @@ const fmtSet = (s: Pick<HistorySet, "weight" | "reps">, unit: WeightUnit) =>
   s.weight === null ? `${s.reps} reps` : `${fmtNum(kgTo(s.weight, unit), 2)} ${unit} × ${s.reps}`;
 
 function Steps({ items, ordered = true }: { items: string[]; ordered?: boolean }) {
-  if (items.length === 0) return <p className="text-sm text-muted">Nothing added yet.</p>;
+  if (items.length === 0) return <p className="text-sm text-muted">None yet</p>;
   const Tag = ordered ? "ol" : "ul";
   return (
     <Tag className="space-y-2.5">
@@ -38,6 +38,30 @@ function Steps({ items, ordered = true }: { items: string[]; ordered?: boolean }
         </li>
       ))}
     </Tag>
+  );
+}
+
+function CueSection({ icon, title, count, defaultOpen, children }: {
+  icon: React.ReactNode; title: string; count: number; defaultOpen?: boolean; children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(!!defaultOpen);
+  return (
+    <section>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-white/[0.03] sm:px-5"
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-peach/10 text-peach">{icon}</span>
+        <span className="min-w-0 flex-1 font-semibold text-ink">{title}</span>
+        <span className="tnum text-xs text-muted">{count}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
+      </button>
+      <Collapse open={open}>
+        <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
+      </Collapse>
+    </section>
   );
 }
 
@@ -81,7 +105,6 @@ export function ExerciseDetail({ id }: { id: string }) {
         <EmptyState
           icon={<SearchX className="h-8 w-8" />}
           title="Exercise not found"
-          body="It may have been removed, or the link is wrong."
           action={<Link href="/training/exercises" className="text-sm font-semibold text-peach hover:underline">Browse the library</Link>}
         />
       </div>
@@ -124,7 +147,7 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
 
       {ex.deletedAt && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-warn">
-          <span>This exercise was deleted. It no longer shows in the library or the picker.</span>
+          <span>Deleted exercise</span>
           <Button size="sm" variant="secondary" onClick={() => void restoreExercise(ex.id)}><RotateCcw className="h-4 w-4" /> Restore</Button>
         </div>
       )}
@@ -135,10 +158,8 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
             <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{ex.name}</h1>
             {ex.aliases.length > 0 && <p className="mt-1 text-sm text-muted">Also called {ex.aliases.join(", ")}</p>}
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              <Badge>{cap(ex.category)}</Badge>
-              <Badge>{patternLabel(ex.pattern)}</Badge>
               <Badge>{equipmentLabel(ex.equipment)}</Badge>
-              {ex.loadType !== "weight" && <Badge tone="info">{loadTypeLabel(ex.loadType)}</Badge>}
+              <Badge>{patternLabel(ex.pattern)}</Badge>
               {inProgramme && <Badge tone="accent">In programme</Badge>}
               {ex.isCustom && <Badge tone="info">Custom</Badge>}
             </div>
@@ -161,17 +182,18 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
             <Performance exercise={ex} history={history} unit={unit} />
           </Card>
 
-          <Card>
-            <CardTitle><span className="inline-flex items-center gap-2"><Wrench className="h-4 w-4" /> Setup</span></CardTitle>
-            <Steps items={ex.setup} />
-          </Card>
-          <Card>
-            <CardTitle><span className="inline-flex items-center gap-2"><ListChecks className="h-4 w-4" /> Technique</span></CardTitle>
-            <Steps items={ex.instructions} />
-          </Card>
-          <Card>
-            <CardTitle><span className="inline-flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Common mistakes</span></CardTitle>
-            <Steps items={ex.mistakes} ordered={false} />
+          <Card className="p-0 sm:p-0">
+            <div className="divide-y divide-line/50">
+              <CueSection icon={<ListChecks className="h-4 w-4" />} title="Technique" count={ex.instructions.length} defaultOpen>
+                <Steps items={ex.instructions} />
+              </CueSection>
+              <CueSection icon={<Wrench className="h-4 w-4" />} title="Setup" count={ex.setup.length}>
+                <Steps items={ex.setup} />
+              </CueSection>
+              <CueSection icon={<AlertTriangle className="h-4 w-4" />} title="Common mistakes" count={ex.mistakes.length}>
+                <Steps items={ex.mistakes} ordered={false} />
+              </CueSection>
+            </div>
           </Card>
         </div>
 
@@ -193,8 +215,6 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
               <div><dt className="text-xs text-muted">Pattern</dt><dd className="mt-0.5 font-semibold text-ink">{patternLabel(ex.pattern)}</dd></div>
               <div><dt className="text-xs text-muted">Load logged as</dt><dd className="mt-0.5 font-semibold text-ink">{loadTypeLabel(ex.loadType)}</dd></div>
             </dl>
-            {ex.loadType === "plates" && <p className="mt-3 text-xs text-muted">Smith machine: log the plates only. The bar&apos;s own weight is unknown.</p>}
-            {ex.loadType === "assisted" && <p className="mt-3 text-xs text-muted">Log the assistance. Less assistance means you are lifting more of your body weight.</p>}
           </Card>
 
           <Card>
@@ -202,7 +222,7 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
             {!usage ? (
               <Skeleton className="h-16" />
             ) : usage.length === 0 ? (
-              <p className="text-sm text-muted">Not part of your programme.</p>
+              <p className="text-sm text-muted">Not in your programme</p>
             ) : (
               <ul className="space-y-2.5">
                 {usage.map((u, i) => (
@@ -231,7 +251,7 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
           <Card>
             <CardTitle>Variations</CardTitle>
             {variations.length === 0 ? (
-              <p className="text-sm text-muted">None listed.</p>
+              <p className="text-sm text-muted">None listed</p>
             ) : (
               <ul className="space-y-1">
                 {variations.map(({ raw, ex: v }) =>
@@ -260,7 +280,7 @@ function Detail({ exercise: ex }: { exercise: Exercise }) {
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
             title={`Delete “${ex.name}”?`}
-            body="It disappears from the library and the picker. Sets you already logged keep their history. You can undo right after."
+            body="Logged sets keep their history."
             confirmLabel="Delete"
             danger
             onConfirm={doDelete}
@@ -279,7 +299,6 @@ function Performance({ exercise: ex, history, unit }: { exercise: Exercise; hist
         className="py-8"
         icon={<LineChartIcon className="h-7 w-7" />}
         title="No history yet"
-        body="Complete a set of this exercise in a workout and your best set, estimated 1RM and trend will show here."
       />
     );
   }

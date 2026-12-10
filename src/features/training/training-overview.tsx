@@ -49,7 +49,7 @@ export function TrainingOverview() {
             {recs === undefined ? (
               <Skeleton className="h-24" />
             ) : recs.length === 0 ? (
-              <p className="flex items-start gap-2 text-sm text-muted"><Sparkles className="mt-0.5 h-4 w-4 shrink-0" /> No pending changes. After each programme workout, load changes wait here for your OK.</p>
+              <p className="flex items-center gap-2 text-sm text-muted"><Sparkles className="h-4 w-4 shrink-0" /> No pending changes</p>
             ) : (
               <div className="space-y-2.5">{recs.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
             )}
@@ -74,7 +74,7 @@ function RecentSessions({ sessions }: { sessions: WorkoutSession[] | undefined }
       {sessions === undefined ? (
         <Skeleton className="h-32" />
       ) : sessions.length === 0 ? (
-        <EmptyState title="No sessions yet" body="Finished workouts show up here." />
+        <EmptyState title="No sessions yet" />
       ) : (
         <ul className="-mx-2">
           {sessions.map((s) => (
@@ -129,7 +129,7 @@ function FatigueCard({ report }: { report: FatigueReport | undefined }) {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-muted">Deload early when 2 signs hold for 2 weeks running. Uses your logged RIR, check-ins and weigh-ins.</p>
+          <p className="mt-2 text-xs text-muted">Deload at 2 signs for 2 weeks</p>
         </>
       )}
     </Card>

@@ -29,7 +29,6 @@ export function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChan
       open={open}
       onOpenChange={onOpenChange}
       title="Personal details"
-      description="Saved on this device as you type. Leave anything blank."
       footer={<Button onClick={() => onOpenChange(false)}>Done</Button>}
     >
       {p && (
@@ -113,7 +112,6 @@ export function GoalsSheet({ open, onOpenChange }: { open: boolean; onOpenChange
       open={open}
       onOpenChange={onOpenChange}
       title="Goals"
-      description="Saved as you change them. Nothing is set until you set it."
       footer={<Button onClick={() => onOpenChange(false)}>Done</Button>}
     >
       {g && (

@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
-import { Dumbbell, Plus, Search, SearchX, X } from "lucide-react";
-import { Button, Confirm, EmptyState, NativeSelect, PageHeader, Segmented, Skeleton, Switch, toast } from "@/components/ui";
+import { Dumbbell, Plus, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { Button, Collapse, Confirm, EmptyState, NativeSelect, PageHeader, Segmented, Skeleton, Switch, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Equipment, Exercise, MovementPattern } from "@/lib/types";
 import {
@@ -89,6 +89,11 @@ export function ExerciseLibrary() {
   const results = exercises ? filterExercises(exercises, f, pids) : [];
   const nActive = activeFilterCount(filters);
   const hasCustom = !!exercises?.some((e) => e.isCustom);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  // Filters behind the toggle (the muscle-group chips stay visible).
+  const extraFilters = [
+    filters.equipment !== "all", filters.pattern !== "all", filters.category !== "all", filters.inProgramme, !!filters.customOnly,
+  ].filter(Boolean).length;
 
   const reset = () => { setFilters(DEFAULT_FILTERS); setQuery(""); };
 
@@ -103,17 +108,35 @@ export function ExerciseLibrary() {
     <div className="min-w-0">
       <PageHeader
         title="Exercises"
-        subtitle={exercises ? `${exercises.length} exercises in your library` : "Loading library…"}
         actions={
-          <Button onClick={() => { setEditing(null); setFormOpen(true); }}>
-            <Plus className="h-4 w-4" /> <span className="hidden min-[380px]:inline">Create custom exercise</span><span className="min-[380px]:hidden">Custom</span>
+          <Button variant="secondary" onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Plus className="h-4 w-4" /> New
           </Button>
         }
       />
 
       <div className="space-y-3">
-        <SearchField value={query} onChange={setQuery} placeholder="Search by name or alias" />
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchField value={query} onChange={setQuery} placeholder="Search exercises" />
+          </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            aria-label={`Filters${extraFilters ? ` (${extraFilters} on)` : ""}`}
+            className={cn(
+              "relative flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition-colors",
+              filtersOpen || extraFilters ? "border-peach/60 bg-peach/10 text-ink" : "border-line bg-bg/40 text-muted hover:text-ink",
+            )}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span className="hidden sm:inline">Filters</span>
+            {extraFilters > 0 && <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-peach px-1 text-[11px] font-bold text-bg">{extraFilters}</span>}
+          </button>
+        </div>
         <GroupChips value={filters.group} onChange={(v) => set("group", v)} />
+        <Collapse open={filtersOpen}>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <label className="min-w-0 sm:w-44">
             <span className="sr-only">Equipment</span>
@@ -147,6 +170,7 @@ export function ExerciseLibrary() {
             </label>
           )}
         </div>
+        </Collapse>
         <div className="flex min-h-8 items-center justify-between gap-2 text-sm">
           <p className="text-muted" aria-live="polite">
             {exercises ? (
@@ -154,7 +178,7 @@ export function ExerciseLibrary() {
             ) : " "}
           </p>
           {(nActive > 0 || query) && (
-            <Button size="sm" variant="ghost" onClick={reset}>Reset filters</Button>
+            <Button size="sm" variant="ghost" onClick={reset}>Reset</Button>
           )}
         </div>
       </div>
@@ -165,12 +189,11 @@ export function ExerciseLibrary() {
             {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[76px] sm:h-60" />)}
           </div>
         ) : exercises.length === 0 ? (
-          <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="Your library is empty" body="Create a custom exercise to get started." />
+          <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="Library is empty" />
         ) : results.length === 0 ? (
           <EmptyState
             icon={<SearchX className="h-8 w-8" />}
-            title="No exercises match"
-            body="Try a different search or loosen the filters. You can also add it as a custom exercise."
+            title="No matches"
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={reset}>Reset filters</Button>
@@ -204,7 +227,7 @@ export function ExerciseLibrary() {
         open={!!deleting}
         onOpenChange={(v) => { if (!v) setDeleting(null); }}
         title={`Delete “${deleting?.name ?? ""}”?`}
-        body="It disappears from the library and the picker. Sets you already logged keep their history. You can undo right after."
+        body="Logged sets keep their history."
         confirmLabel="Delete"
         danger
         onConfirm={confirmDelete}

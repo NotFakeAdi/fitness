@@ -20,16 +20,16 @@ import { AppearanceSection, DataSection, RestSection, TimezoneSection, TrainingS
 type SectionId = "units" | "timezone" | "rest" | "notifications" | "training" | "appearance" | "measurements" | "nutrition" | "data" | "account";
 
 const SECTIONS: (SectionDef & { id: SectionId })[] = [
-  { id: "units", title: "Units", icon: Scale, blurb: "How weights and food amounts are shown." },
-  { id: "timezone", title: "Timezone", icon: Globe2, blurb: "Decides which day an entry belongs to." },
-  { id: "rest", title: "Rest timer", icon: Timer, blurb: "Default rest between sets." },
-  { id: "notifications", title: "Notifications", icon: Bell, blurb: "Alerts and reminders." },
-  { id: "training", title: "Training", icon: Dumbbell, blurb: "What the workout screen shows." },
-  { id: "appearance", title: "Appearance", icon: Sparkles, blurb: "Motion and theme." },
-  { id: "measurements", title: "Measurements", icon: Ruler, blurb: "Body sites you measure." },
-  { id: "nutrition", title: "Nutrition targets", icon: Target, blurb: "Daily calorie and macro targets." },
-  { id: "data", title: "Data", icon: Database, blurb: "Backups and sync." },
-  { id: "account", title: "Account", icon: UserX, blurb: "Sign out or delete your account." },
+  { id: "units", title: "Units", icon: Scale },
+  { id: "timezone", title: "Timezone", icon: Globe2 },
+  { id: "rest", title: "Rest timer", icon: Timer },
+  { id: "notifications", title: "Notifications", icon: Bell },
+  { id: "training", title: "Training", icon: Dumbbell },
+  { id: "appearance", title: "Appearance", icon: Sparkles },
+  { id: "measurements", title: "Measurements", icon: Ruler },
+  { id: "nutrition", title: "Nutrition targets", icon: Target },
+  { id: "data", title: "Data", icon: Database },
+  { id: "account", title: "Account", icon: UserX },
 ];
 
 const isSection = (v: string): v is SectionId => SECTIONS.some((s) => s.id === v);
@@ -50,7 +50,7 @@ function summaryOf(id: SectionId, s: Settings): string {
       const n = NUTRIENT_FIELDS.filter((f) => s.nutritionTargets[f.key] !== null).length;
       return n === 0 ? "Not set" : `${n} of ${NUTRIENT_FIELDS.length} set`;
     }
-    case "data": return "Export & sync";
+    case "data": return "Backup & sync";
     case "account": return accountSummary();
   }
 }
@@ -120,7 +120,6 @@ export function SettingsView() {
     <>
       <PageHeader
         title="Settings"
-        subtitle="Changes save as you make them."
         actions={
           <Link href="/profile" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden />

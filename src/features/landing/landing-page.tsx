@@ -2,8 +2,7 @@ import { ClosingCta, Features, Hero, LandingFooter, LandingNav, Privacy } from "
 
 /**
  * Public landing page. A server component with no data fetching, so the route
- * can be prerendered as static HTML. Wire it in from src/app/(public)/page.tsx:
- *   export default function Page() { return <LandingPage />; }
+ * can be prerendered as static HTML.
  */
 export function LandingPage() {
   return (

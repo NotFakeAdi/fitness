@@ -9,10 +9,10 @@ import { showTestNotification, useNotificationPermission, type NotifyState } fro
 import { SwitchRow } from "./settings-rows";
 
 const PERMISSION_COPY: Record<NotifyState, { tone: "good" | "warn" | "bad" | "neutral"; label: string; body: string }> = {
-  granted: { tone: "good", label: "Allowed", body: "This browser will show system notifications from this app." },
-  default: { tone: "neutral", label: "Not asked yet", body: "The browser asks for permission only when you turn on an alert that needs it." },
-  denied: { tone: "bad", label: "Blocked", body: "Notifications are blocked for this site. Allow them in your browser's site settings, then reload." },
-  unsupported: { tone: "warn", label: "Not supported", body: "This browser can't show system notifications. Alerts stay inside the app." },
+  granted: { tone: "good", label: "Allowed", body: "" },
+  default: { tone: "neutral", label: "Not asked yet", body: "" },
+  denied: { tone: "bad", label: "Blocked", body: "Allow in browser site settings, then reload." },
+  unsupported: { tone: "warn", label: "Not supported", body: "Alerts stay inside the app." },
 };
 
 export function NotificationsSection({ s }: { s: Settings }) {
@@ -54,14 +54,14 @@ export function NotificationsSection({ s }: { s: Settings }) {
             </Button>
           )}
         </div>
-        <p className="mt-1.5 text-xs text-muted">{copy.body}</p>
+        {copy.body && <p className="mt-1.5 text-xs text-muted">{copy.body}</p>}
       </div>
 
       <div className="mt-4 divide-y divide-line/50">
         <SwitchRow
           id="notify-rest"
           title="Rest timer alert"
-          description="Alert when a rest period ends. Showing it as a system notification needs browser permission; without it the alert stays in the app."
+          description="When a rest period ends"
           checked={s.notifications.restTimer}
           onChange={async (v) => {
             await patchGroup("notifications", { restTimer: v });
@@ -71,14 +71,14 @@ export function NotificationsSection({ s }: { s: Settings }) {
         <SwitchRow
           id="notify-weigh"
           title="Weigh-in reminder"
-          description="A reminder inside the app on days you haven't weighed in."
+          description="On days without a weigh-in"
           checked={s.notifications.weighInReminder}
           onChange={(v) => patchGroup("notifications", { weighInReminder: v })}
         />
         <SwitchRow
           id="uses-inhaler"
           title="I use a reliever inhaler"
-          description="Adds the inhaler line to the safety check before each workout."
+          description="Adds it to the pre-workout check"
           checked={usesInhaler(s)}
           onChange={(v) => patchGroup("profile", { usesInhaler: v })}
         />
@@ -86,15 +86,13 @@ export function NotificationsSection({ s }: { s: Settings }) {
           <SwitchRow
             id="notify-inhaler"
             title="Inhaler reminder"
-            description="Check the reliever inhaler is at the bench before each workout."
+            description="Before each workout"
             checked={s.notifications.inhalerReminder}
             onChange={(v) => patchGroup("notifications", { inhalerReminder: v })}
           />
         )}
       </div>
-      <p className="mt-3 text-xs text-muted">
-        There is no push server. Reminders can&apos;t reach you while the app is closed.
-      </p>
+      <p className="mt-3 text-xs text-muted">Only while the app is open</p>
     </div>
   );
 }

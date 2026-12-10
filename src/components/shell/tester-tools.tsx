@@ -22,7 +22,7 @@ export function TesterTools() {
   return (
     <>
       {/* Notices: under the mobile top bar; top-right on desktop. */}
-      <div className="pointer-events-none fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-40 flex flex-col gap-2 sm:left-auto sm:w-[24rem] lg:right-6 lg:top-6">
+      <div className="pointer-events-none fixed inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top))] z-40 flex flex-col gap-2 sm:left-auto sm:w-[24rem] lg:right-6 lg:top-6">
         {user && <BroadcastBanner user={user} />}
         <InstallPrompt />
       </div>

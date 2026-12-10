@@ -56,7 +56,6 @@ export function PeopleView({ sharingHref }: { sharingHref?: string }) {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="People"
-        subtitle="Shared with you"
         actions={sharingHref ? <Link href={sharingHref} className="text-sm font-semibold text-peach hover:underline">Who sees you</Link> : undefined}
       />
       {gate !== "ready" ? (
@@ -69,7 +68,7 @@ export function PeopleView({ sharingHref }: { sharingHref?: string }) {
         <EmptyState
           icon={<Users className="h-6 w-6" />}
           title="No one shares with you yet"
-          body="When a friend shares their training with your username, they show up here. Sharing is always their choice, and they pick what you see."
+          body="Friends who share appear here."
         />
       ) : (
         <ul className="space-y-3">

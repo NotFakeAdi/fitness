@@ -67,13 +67,13 @@ function options(pf: FirstSyncPreflight): OptionDef[] {
       value: "merge",
       icon: GitMerge,
       title: "Merge, keeping the newest",
-      body: "Everything from both sides is kept. Where the same record differs, the edited or newer copy wins; records edited on both sides are listed under Conflicts for you to pick.",
+      body: "Keeps both sides; newer copies win. Records edited on both sides go to Conflicts.",
     },
     {
       value: "keep-local",
       icon: Smartphone,
       title: "Keep this device",
-      body: "Upload this device's data. Where the same record exists on both sides, this device's copy replaces the cloud's.",
+      body: "Upload this device's data. Its copies replace the cloud's.",
     },
     {
       value: "keep-cloud",
@@ -81,8 +81,8 @@ function options(pf: FirstSyncPreflight): OptionDef[] {
       title: "Keep cloud",
       body:
         pf.previousUserId
-          ? `Download the cloud data. Where the same record exists on both sides, the cloud's copy replaces this device's. Changes made while signed out that the cloud does not have stay queued for ${prev}.`
-          : "Download the cloud data. Where the same record exists on both sides, the cloud's copy replaces this device's. Records only on this device are kept and uploaded.",
+          ? `Download the cloud data; its copies replace this device's. Signed-out changes stay queued for ${prev}.`
+          : "Download the cloud data; its copies replace this device's. Records only here are kept and uploaded.",
     },
   ];
 }
@@ -133,10 +133,9 @@ export function FirstSyncCard() {
             </>
           ) : (
             <>
-              Signing in did not change anything yet. This device has {plural(pf.localTotal, "record")} that are not in the cloud
-              account, and the cloud has {plural(pf.remoteTotal, "record")}
-              {pf.overlap > 0 ? <>; {plural(pf.overlap, "record")} exist on both sides with different content</> : null}. Choose how to
-              combine them. Built-in exercises and untouched defaults are not counted.
+              Nothing has changed yet. This device has {plural(pf.localTotal, "record")} not in the cloud; the cloud has{" "}
+              {plural(pf.remoteTotal, "record")}
+              {pf.overlap > 0 ? <>; {plural(pf.overlap, "record")} differ on both sides</> : null}. Choose how to combine them.
             </>
           )}
         </p>
@@ -188,7 +187,7 @@ export function FirstSyncCard() {
           <Button onClick={() => void apply()} disabled={busy || !s.online}>
             {busy ? "Syncing…" : "Continue"}
           </Button>
-          {!s.online && <span className="text-xs text-muted">You are offline. Choose when you are back online.</span>}
+          {!s.online && <span className="text-xs text-muted">Offline</span>}
         </div>
       </div>
     </Card>

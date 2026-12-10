@@ -1,18 +1,18 @@
 "use client";
 import * as React from "react";
-import { HeartPulse, ShieldAlert, ShieldCheck, Wind, Dumbbell, Ban } from "lucide-react";
+import { Ban, Check, HeartPulse, ShieldCheck } from "lucide-react";
 import { Button, Sheet } from "@/components/ui";
 import { useSettings } from "@/lib/settings";
 import { showInhalerCheck, usesInhaler } from "@/lib/settings-health";
 
 /** Personal: only for users who said they use a reliever inhaler (Settings › profile.usesInhaler). */
-export const INHALER_CHECK = { icon: Wind, text: "Reliever inhaler is at the bench, within reach." };
+export const INHALER_CHECK = { text: "Reliever inhaler within reach" };
 
 /** Universal rules, shown to everyone. */
 export const UNIVERSAL_CHECKS = [
-  { icon: ShieldCheck, text: "Squat safety arms set just below the bottom position, every set including warm-ups." },
-  { icon: ShieldCheck, text: "Smith machine stoppers set before loading." },
-  { icon: Dumbbell, text: "Barbell sets never grind: stop with at least 1 rep in reserve." },
+  { text: "Squat safety arms just below the bottom" },
+  { text: "Smith stoppers set before loading" },
+  { text: "Barbell sets: stop at 1+ rep in reserve" },
 ];
 
 export function safetyChecks(inhaler: boolean) {
@@ -31,37 +31,32 @@ export function SafetySheet({ open, onOpenChange, onAcknowledge, busy }: {
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Before you start"
-      description="A 10-second safety check."
+      title="Safety check"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button size="lg" disabled={busy} onClick={() => void onAcknowledge()} className="min-w-44">
-            <ShieldCheck className="h-5 w-5" /> All set, start
+          <Button size="lg" disabled={busy} onClick={() => void onAcknowledge()} className="min-w-40">
+            <ShieldCheck className="h-5 w-5" /> Start
           </Button>
         </>
       }
     >
-      <ul className="space-y-2.5">
+      <ul className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line/70 bg-bg/40">
         {checks.map((c) => (
-          <li key={c.text} className="flex items-start gap-3 rounded-xl border border-line/70 bg-bg/40 p-3">
-            <c.icon className="mt-0.5 h-5 w-5 shrink-0 text-peach" aria-hidden />
+          <li key={c.text} className="flex min-h-12 items-center gap-3 px-3 py-2.5">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-peach/15 text-peach" aria-hidden>
+              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            </span>
             <span className="text-sm text-ink">{c.text}</span>
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-start gap-3 rounded-xl border border-bad/40 bg-bad/10 p-3">
-        <HeartPulse className="mt-0.5 h-5 w-5 shrink-0 text-bad" aria-hidden />
-        <p className="text-sm text-ink">
-          <strong className="font-semibold">Chest pain, unusual breathlessness, dizziness or fainting:</strong> stop the session and seek medical care.
-          Use <span className="font-semibold text-bad">Stop for safety</span> at the top of the logger at any time.
-        </p>
-      </div>
+      <SafetyCareNote className="mt-3" />
     </Sheet>
   );
 }
 
-/** Confirm + explanation for "Stop for safety". */
+/** Confirm for "Stop for safety". */
 export function StopForSafetySheet({ open, onOpenChange, onStop }: { open: boolean; onOpenChange: (v: boolean) => void; onStop: () => void | Promise<void> }) {
   return (
     <Sheet
@@ -77,9 +72,7 @@ export function StopForSafetySheet({ open, onOpenChange, onStop }: { open: boole
         </>
       }
     >
-      <p className="text-sm text-muted">
-        The session ends now and is logged as <span className="font-semibold text-ink">stopped for safety</span>. Sets you completed stay saved. It never counts as a failed attempt.
-      </p>
+      <p className="text-sm text-muted">Completed sets are saved. Never counts as a failed attempt.</p>
       <SafetyCareNote className="mt-3" />
     </Sheet>
   );
@@ -88,10 +81,10 @@ export function StopForSafetySheet({ open, onOpenChange, onStop }: { open: boole
 export function SafetyCareNote({ className }: { className?: string }) {
   const inhaler = usesInhaler(useSettings());
   return (
-    <div className={`flex items-start gap-3 rounded-xl border border-bad/40 bg-bad/10 p-3 ${className ?? ""}`}>
-      <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-bad" aria-hidden />
-      <p className="text-sm text-ink">
-        If you have chest pain, unusual breathlessness, dizziness or fainting, stop and seek medical care now.
+    <div className={`flex items-start gap-2.5 rounded-xl border border-bad/30 bg-bad/[0.07] px-3 py-2.5 ${className ?? ""}`}>
+      <HeartPulse className="mt-0.5 h-4 w-4 shrink-0 text-bad" aria-hidden />
+      <p className="text-xs text-ink">
+        Chest pain, breathlessness, dizziness or fainting: stop and seek medical care.
         {inhaler && " Use your reliever inhaler as prescribed."}
       </p>
     </div>

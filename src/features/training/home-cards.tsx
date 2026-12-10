@@ -44,7 +44,7 @@ export function WeeklyConsistencyCard({ className }: { className?: string }) {
     return (
       <Card className={className}>
         <CardTitle>Consistency</CardTitle>
-        <EmptyState icon={<CalendarCheck className="h-7 w-7" />} title="No workouts logged yet" body="Your weekly bars appear after the first completed session." />
+        <EmptyState icon={<CalendarCheck className="h-7 w-7" />} title="No workouts yet" />
       </Card>
     );
   }
@@ -130,7 +130,7 @@ export function StrengthHighlightsCard({ className }: { className?: string }) {
     <Card className={className}>
       <CardTitle action={<Link href="/training/history" className="text-xs font-semibold text-peach hover:underline">All sessions</Link>}>Strength</CardTitle>
       {trends.length === 0 && prs.length === 0 ? (
-        <EmptyState icon={<Trophy className="h-7 w-7" />} title="No lifts logged yet" body="Top-set trends and PRs for your main lifts show up here after you train." />
+        <EmptyState icon={<Trophy className="h-7 w-7" />} title="No lifts yet" />
       ) : (
         <div className="space-y-4">
           {trends.length > 0 && (

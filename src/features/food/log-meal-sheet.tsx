@@ -33,7 +33,7 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
     try {
       const r = await logMeal({ meal, foods, dateKey: s.day, group: s.group, clientOpId: op.id });
       if (r.status === "ok") { loggedToast(`Logged ${meal.name}`, r.entries.map((e) => e.id)); onOpenChange(false); }
-      else if (r.status === "duplicate") { toast.info("Already logged", { body: "That tap was a repeat, so the meal was not logged twice." }); onOpenChange(false); }
+      else if (r.status === "duplicate") { toast.info("Already logged"); onOpenChange(false); }
       else toast.error(r.reason);
     } catch (e) {
       toast.error("Couldn't log", { body: String((e as Error)?.message ?? e) });
@@ -47,7 +47,7 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
       open={open}
       onOpenChange={onOpenChange}
       title={meal.name}
-      description={`${meal.items.length} item${meal.items.length === 1 ? "" : "s"}, each logged as its own entry`}
+      description={`${meal.items.length} item${meal.items.length === 1 ? "" : "s"}`}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -76,11 +76,11 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
         <MacroGrid n={preview?.totals ?? null} />
         {again && (
           <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn" role="status">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Logged again? You logged this meal {agoText(again.createdAt)}.
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Already logged {agoText(again.createdAt)}
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <Field label="Label" hint="optional">
+          <Field label="Label">
             <GroupInput value={s.group} onChange={(g) => set((p) => ({ ...p, group: g }))} />
           </Field>
           <Field label="Day">

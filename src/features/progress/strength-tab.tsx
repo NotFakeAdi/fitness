@@ -100,24 +100,22 @@ export function StrengthTab() {
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs font-medium text-muted pointer-coarse:min-h-10">
               <Switch checked={includeIncomplete} onCheckedChange={setIncludeIncomplete} label="Include incomplete sessions" />
-              Include abandoned / interrupted sessions
+              Include unfinished
             </label>
             <Link href={`/training/exercises/${exerciseId}`} className="inline-flex items-center gap-1 text-xs font-semibold text-peach hover:underline pointer-coarse:min-h-10">
-              Exercise details <ExternalLink className="h-3 w-3" />
+              Details <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
         </div>
-        {loadType === "plates" && <p className="mt-3 text-xs text-muted">Smith machine: weights are plates only (bar weight unknown), so e1RM is relative to plate load.</p>}
-        {loadType === "assisted" && <p className="mt-3 text-xs text-muted">Assisted exercise: weight is the assistance — less is harder. No e1RM or tonnage is calculated.</p>}
-        {loadType === "bodyweight" && <p className="mt-3 text-xs text-muted">Bodyweight exercise: tracked by reps.</p>}
+        {loadType === "plates" && <p className="mt-3 text-xs text-muted">Plate load only, bar excluded.</p>}
+        {loadType === "assisted" && <p className="mt-3 text-xs text-muted">Assistance: lower is harder.</p>}
       </Card>
 
-      <BlockComparison history={history} sessions={sessions} unit={unit} />
       {history.length === 0 ? (
         <EmptyState
           icon={<Dumbbell className="h-8 w-8" />}
-          title={`No completed sets of ${name(exerciseId)} yet`}
-          body={includeIncomplete ? "Nothing logged for this exercise." : "Only completed sessions count. Switch on “include abandoned / interrupted” to see sets from unfinished sessions."}
+          title={`No ${name(exerciseId)} sets yet`}
+          body={includeIncomplete ? undefined : "Completed sessions only."}
           action={<Link href="/training" className="text-sm font-semibold text-peach hover:underline">Go to training</Link>}
         />
       ) : (
@@ -125,10 +123,10 @@ export function StrengthTab() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Card className="p-4">
               <Stat
-                label={<span className="inline-flex items-center gap-1">Best e1RM <Tip content="Estimated one-rep max (Epley: weight × (1 + reps/30)), from sets of 1–12 reps. The best value in the selected range."><span className="cursor-help text-muted/70">ⓘ</span></Tip></span>}
+                label={<span className="inline-flex items-center gap-1">Best e1RM <Tip content="Epley estimate from sets of 1–12 reps."><span className="cursor-help text-muted/70">ⓘ</span></Tip></span>}
                 value={e1rmCmp.current !== null ? <AnimatedNumber value={kgTo(e1rmCmp.current, unit)} decimals={1} /> : "–"}
                 unit={e1rmCmp.current !== null ? unit : undefined}
-                sub={compare ? <Delta value={e1rmCmp.change !== null ? kgTo(e1rmCmp.change, unit) : null} pct={e1rmCmp.changePct} unit={unit} none="No previous-period data" /> : undefined}
+                sub={compare ? <Delta value={e1rmCmp.change !== null ? kgTo(e1rmCmp.change, unit) : null} pct={e1rmCmp.changePct} unit={unit} /> : undefined}
               />
             </Card>
             <Card className="p-4">
@@ -136,11 +134,11 @@ export function StrengthTab() {
                 label={loadType === "assisted" ? "Least assistance" : "Heaviest top set"}
                 value={topCmp.current !== null ? <AnimatedNumber value={kgTo(topCmp.current, unit)} decimals={2} /> : "–"}
                 unit={topCmp.current !== null ? unit : undefined}
-                sub={compare ? <Delta value={topCmp.change !== null ? kgTo(topCmp.change, unit) : null} pct={topCmp.changePct} unit={unit} invert={loadType === "assisted"} none="No previous-period data" /> : undefined}
+                sub={compare ? <Delta value={topCmp.change !== null ? kgTo(topCmp.change, unit) : null} pct={topCmp.changePct} unit={unit} invert={loadType === "assisted"} /> : undefined}
               />
             </Card>
             <Card className="p-4">
-              <Stat label="Sessions in range" value={<AnimatedNumber value={inRangeHist.length} />} sub={`${inRangeHist.reduce((s2, h) => s2 + h.sets, 0)} working sets`} />
+              <Stat label="Sessions" value={<AnimatedNumber value={inRangeHist.length} />} sub={`${inRangeHist.reduce((s2, h) => s2 + h.sets, 0)} working sets`} />
             </Card>
             <Card className="p-4">
               <Stat
@@ -152,12 +150,13 @@ export function StrengthTab() {
           </div>
 
           {inRangeHist.length === 0 ? (
-            <EmptyState title="No sessions in this range" body="Pick a longer range to see this exercise's history." />
+            <EmptyState title="No sessions in this range" />
           ) : (
             <StrengthCharts chartData={chartData} domain={domain} unit={unit} loadType={loadType} weightLabel={weightLabel} animate={animate} />
           )}
 
           <PrTable prs={prsAll} unit={unit} loadType={loadType} />
+          <BlockComparison history={history} sessions={sessions} unit={unit} />
         </>
       )}
 

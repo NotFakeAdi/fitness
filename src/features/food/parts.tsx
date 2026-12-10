@@ -1,7 +1,8 @@
 "use client";
 import * as React from "react";
 import { motion } from "motion/react";
-import { Star } from "lucide-react";
+import { ChevronDown, Star } from "lucide-react";
+import { Collapse } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Nutrients } from "@/lib/types";
 import { fmtMacro, MACRO_LABEL, MACRO_UNIT } from "@/lib/food/foods";
@@ -104,4 +105,31 @@ export function FavButton({ on, onToggle, className }: { on: boolean; onToggle: 
 /** Small source tag. */
 export function SourceTag({ source }: { source: "manual" | "label" | "imported" }) {
   return <span className="rounded-md border border-line px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted">{source}</span>;
+}
+
+/** One-line result for a quantity: big kcal, then P · C · F · Fib. */
+export function ResultLine({ n, className }: { n: Nutrients | null; className?: string }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-3 rounded-xl border border-line/70 bg-bg/40 px-3.5 py-2.5", className)} aria-live="polite">
+      <span className="flex items-baseline gap-1 whitespace-nowrap">
+        <span className={cn("tnum text-xl font-bold tracking-tight", !n || n.calories === null ? "text-muted/60" : "text-ink")}>{n ? fmtMacro("calories", n.calories) : "–"}</span>
+        <span className="text-xs text-muted">kcal</span>
+      </span>
+      {n ? <MacroLine n={n} showKcal={false} className="justify-end" /> : <span className="text-xs text-muted">–</span>}
+    </div>
+  );
+}
+
+/** Disclosure for rarely-changed fields (label, day). */
+export function MoreOptions({ summary, defaultOpen = false, children }: { summary: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-10 w-full items-center gap-2 rounded-lg text-left text-sm text-muted transition-colors hover:text-ink">
+        <span className="min-w-0 flex-1 truncate">{summary}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
+      </button>
+      <Collapse open={open}><div className="pt-2">{children}</div></Collapse>
+    </div>
+  );
 }

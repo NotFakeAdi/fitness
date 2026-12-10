@@ -48,8 +48,8 @@ export function VolumeTrend({ range, prev, compare, includeIncomplete, exercises
   return (
     <div className="grid gap-5 lg:grid-cols-5">
       <Card className="lg:col-span-3">
-        <CardTitle action={compare ? <span className="text-xs text-muted">{prevTotal > 0 ? <>vs previous: <span className={total >= prevTotal ? "text-good" : "text-warn"}>{signed(((total - prevTotal) / prevTotal) * 100, 0, "%")}</span></> : "No previous-period data"}</span> : undefined}>
-          Weekly volume · all exercises ({unit})
+        <CardTitle action={compare ? <span className="text-xs text-muted">{prevTotal > 0 ? <><span className={total >= prevTotal ? "text-good" : "text-warn"}>{signed(((total - prevTotal) / prevTotal) * 100, 0, "%")}</span></> : "No prior data"}</span> : undefined}>
+          Weekly volume ({unit})
         </CardTitle>
         {cur.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted">No completed sets in this range.</p>
@@ -75,9 +75,9 @@ export function VolumeTrend({ range, prev, compare, includeIncomplete, exercises
         )}
       </Card>
       <Card className="lg:col-span-2">
-        <CardTitle action={<Tip content="Each completed, non-warm-up set counts once for every primary muscle of its exercise, averaged over the weeks in the range."><span className="cursor-help text-xs text-muted">How?</span></Tip>}>Sets per muscle / week</CardTitle>
+        <CardTitle action={<Tip content="Working sets per primary muscle, weekly average."><span className="cursor-help text-xs text-muted">How?</span></Tip>}>Sets per muscle / week</CardTitle>
         {muscles.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted">{cur.length === 0 ? "No completed sets in this range." : "These exercises have no muscle data in the library yet."}</p>
+          <p className="py-8 text-center text-sm text-muted">{cur.length === 0 ? "No sets in this range" : "No muscle data"}</p>
         ) : (
           <ul className="space-y-2">
             {muscles.map(({ m, perWeek }) => (
@@ -89,7 +89,7 @@ export function VolumeTrend({ range, prev, compare, includeIncomplete, exercises
             ))}
           </ul>
         )}
-        {unmapped > 0 && muscles.length > 0 && <p className="mt-3 text-[11px] text-muted">{unmapped} set{unmapped === 1 ? "" : "s"} from exercises without muscle data not counted.</p>}
+        {unmapped > 0 && muscles.length > 0 && <p className="mt-3 text-[11px] text-muted">{unmapped} unmapped set{unmapped === 1 ? "" : "s"} excluded</p>}
       </Card>
     </div>
   );

@@ -25,7 +25,7 @@ export function MealsView() {
 
   const remove = async (m: SavedMeal) => {
     await deleteMeal(m.id);
-    toast.info(`Deleted ${m.name}`, { body: "Entries already logged stay.", action: { label: "Undo", onClick: () => void restoreMeal(m.id) } });
+    toast.info(`Deleted ${m.name}`, { action: { label: "Undo", onClick: () => void restoreMeal(m.id) } });
   };
   const duplicate = async (m: SavedMeal) => {
     await createMeal({ name: `${m.name} (copy)`, items: m.items, favorite: false });
@@ -38,7 +38,6 @@ export function MealsView() {
       <FoodNav />
       <PageHeader
         title="Saved meals"
-        subtitle="Food combinations you eat often, logged in one action."
         actions={<Button onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> New meal</Button>}
       />
 
@@ -48,8 +47,7 @@ export function MealsView() {
         <EmptyState
           icon={<Layers className="h-8 w-8" />}
           title="No saved meals yet"
-          body="Combine foods from My foods with their usual quantities. You can also save a labelled group from the diary."
-          action={<Button onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> Create a meal</Button>}
+          action={<Button variant="secondary" onClick={() => setForm({ open: true, meal: null })}><Plus className="h-4 w-4" /> New meal</Button>}
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -90,9 +88,9 @@ export function MealsView() {
                     <MacroLine n={p?.totals ?? null} />
                     {p && <UnknownNote n={p.unknown.calories} />}
                   </div>
-                  <Button size="sm" onClick={() => setLog({ open: true, meal: m })} disabled={!foods || m.items.length === 0}>Log</Button>
+                  <Button size="sm" variant="secondary" className="pointer-coarse:h-10" onClick={() => setLog({ open: true, meal: m })} disabled={!foods || m.items.length === 0}>Log</Button>
                 </div>
-                {missing && <p className="mt-2 text-xs text-warn">A food in this meal was deleted. It still logs with its last saved values; edit the meal to replace it.</p>}
+                {missing && <p className="mt-2 text-xs text-warn">Contains a deleted food</p>}
               </Card>
             );
           })}

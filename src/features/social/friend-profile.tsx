@@ -1,9 +1,9 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, Dumbbell, Lock, Pause, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronDown, Dumbbell, Lock, Pause } from "lucide-react";
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
-import { Badge, Card, CardTitle, Collapse, EmptyState, Skeleton } from "@/components/ui";
+import { Card, CardTitle, Collapse, EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useSettings, useToday } from "@/lib/settings";
 import { useNow } from "@/lib/sync";
@@ -45,29 +45,31 @@ function LiveCard({ ov, fetchedAt, todayKey }: { ov: FriendOverview; fetchedAt: 
   if (l) {
     const activeMs = l.status === "in_progress" ? l.activeMs + Math.max(0, now - fetchedAt) : l.activeMs;
     return (
-      <Card className={cn("border-good/30", l.status === "paused" && "border-warn/30")}>
-        <div className="flex items-start gap-3">
-          <span className="relative mt-1.5 flex h-3 w-3 shrink-0" aria-hidden>
-            {l.status === "in_progress" && <span className="absolute inset-0 animate-ping rounded-full bg-good/60" />}
-            <span className={cn("relative h-3 w-3 rounded-full", l.status === "paused" ? "bg-warn" : "bg-good")} />
-          </span>
-          <div className="min-w-0">
-            <p className="font-semibold text-ink">{liveLine(l, activeMs)}</p>
-            <p className="mt-0.5 text-xs text-muted">Updates every 30 seconds while this page is open.</p>
-          </div>
-          {l.status === "paused" && <Pause className="ml-auto h-4 w-4 shrink-0 text-warn" aria-hidden />}
-        </div>
-      </Card>
+      <div
+        role="status"
+        className={cn(
+          "flex items-center gap-3 rounded-2xl border px-4 py-3",
+          l.status === "paused" ? "border-warn/30 bg-warn/5" : "border-good/30 bg-good/5",
+        )}
+      >
+        <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
+          {l.status === "in_progress" && <span className="absolute inset-0 animate-ping rounded-full bg-good/60" />}
+          <span className={cn("relative h-2.5 w-2.5 rounded-full", l.status === "paused" ? "bg-warn" : "bg-good")} />
+        </span>
+        <p className="min-w-0 flex-1 text-sm font-semibold text-ink">{liveLine(l, activeMs)}</p>
+        {l.status === "paused" && <Pause className="h-4 w-4 shrink-0 text-warn" aria-hidden />}
+      </div>
     );
   }
   return (
-    <Card>
-      <p className="text-sm text-muted">
+    <p className="flex items-center gap-3 px-1 text-sm text-muted">
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-line" aria-hidden />
+      <span>
         {ov.lastTrainedDateKey
           ? <>Last trained <span className="font-semibold text-ink">{fmtDaysAgo(ov.lastTrainedDateKey, todayKey)}</span></>
-          : ov.scopes.workouts ? "No workouts in the last 12 weeks." : "Not training right now."}
-      </p>
-    </Card>
+          : ov.scopes.workouts ? "No recent workouts" : "Not training now"}
+      </span>
+    </p>
   );
 }
 
@@ -164,7 +166,7 @@ function Prs({ ov, unit }: { ov: FriendOverview; unit: WeightUnit }) {
 
 function Bodyweight({ data, unit }: { data: { dateKey: string; weightKg: number }[]; unit: WeightUnit }) {
   if (data.length === 0) {
-    return <Card><CardTitle>Bodyweight</CardTitle><p className="text-sm text-muted">No weigh-ins in the last 6 months.</p></Card>;
+    return <Card><CardTitle>Bodyweight</CardTitle><p className="text-sm text-muted">No weigh-ins yet.</p></Card>;
   }
   const points = data.map((d) => ({ dateKey: d.dateKey, w: Number(kgTo(d.weightKg, unit).toFixed(2)) }));
   const last = points[points.length - 1];
@@ -199,7 +201,7 @@ function Nutrition({ ov }: { ov: FriendOverview }) {
     <Card>
       <CardTitle action={avg !== null ? <span className="text-xs text-muted">avg {fmtNum(avg, 0)} kcal</span> : undefined}>Food · 7 days</CardTitle>
       {logged.length === 0 ? (
-        <p className="text-sm text-muted">Nothing logged this week.</p>
+        <p className="text-sm text-muted">Nothing logged.</p>
       ) : (
         <ul className="space-y-1.5">
           {days.map((d) => (
@@ -255,22 +257,22 @@ function Overview({ person }: { person: IncomingShare }) {
       {seesLive(o.scopes) && <LiveCard ov={o} fetchedAt={at} todayKey={todayKey} />}
       {o.scopes.workouts && (
         <>
-          <Consistency ov={o} />
           <Card>
             <CardTitle>Recent workouts</CardTitle>
             {o.recent.length === 0 ? (
-              <EmptyState icon={<Dumbbell className="h-6 w-6" />} title="No workouts yet" body="Finished workouts from the last 12 weeks show up here." />
+              <EmptyState icon={<Dumbbell className="h-6 w-6" />} title="No workouts yet" />
             ) : (
               <ul className="space-y-2">{o.recent.map((s) => <WorkoutItem key={s.id} s={s} unit={unit} />)}</ul>
             )}
           </Card>
+          <Consistency ov={o} />
           <Prs ov={o} unit={unit} />
         </>
       )}
       {o.bodyweight && <Bodyweight data={o.bodyweight} unit={unit} />}
       {o.nutrition && <Nutrition ov={o} />}
       {!o.scopes.workouts && !o.scopes.body && !o.scopes.nutrition && !o.live && (
-        <p className="flex items-center gap-2 text-xs text-muted"><Trophy className="h-3.5 w-3.5" aria-hidden />They share only when they&apos;re training live.</p>
+        <p className="px-1 text-xs text-muted">Shares live sessions only.</p>
       )}
     </div>
   );
@@ -290,7 +292,6 @@ export function FriendProfile({ username }: { username: string }) {
       <EmptyState
         icon={<Lock className="h-6 w-6" />}
         title={`@${username} isn't sharing with you`}
-        body="You can only see people who have shared their training with your username."
       />
     );
   } else {
@@ -306,7 +307,6 @@ export function FriendProfile({ username }: { username: string }) {
     <div className="mx-auto max-w-2xl">
       <BackLink />
       {body}
-      {person.data && <div className="mt-6 flex justify-center"><Badge>Read-only · shared by @{person.data.username}</Badge></div>}
     </div>
   );
 }

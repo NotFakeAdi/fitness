@@ -18,18 +18,18 @@ export function FoodHistorySheet({ open, onOpenChange, foodId, name, tz, onPickD
   const changed = rows ? new Set(rows.map((r) => JSON.stringify(r.snapshot.nutrients))).size > 1 : false;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={name} description="Food history">
+    <Sheet open={open} onOpenChange={onOpenChange} title={name} description="History">
       {rows === undefined ? (
         <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState title="Never logged" body="Entries will show here each time you log this food." />
+        <EmptyState title="Never logged" />
       ) : (
         <>
           <div className="mb-3 grid grid-cols-2 gap-2 text-center">
             <div className="rounded-xl bg-bg/50 py-2"><div className="tnum text-lg font-bold">{rows.length}</div><div className="text-[11px] text-muted">times logged</div></div>
             <div className="rounded-xl bg-bg/50 py-2"><div className="tnum text-lg font-bold">{days}</div><div className="text-[11px] text-muted">{days === 1 ? "day" : "days"}</div></div>
           </div>
-          {changed && <p className="mb-2 text-xs text-muted">The food was edited over time; each entry keeps the values it was logged with.</p>}
+          {changed && <p className="mb-2 text-xs text-muted">Values shown as logged</p>}
           <ul className="divide-y divide-line/60">
             {rows.map((e) => {
               const n = entryNutrients(e);

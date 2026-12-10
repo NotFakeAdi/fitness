@@ -11,9 +11,9 @@ interface View {
   label: string;
   tip: string;
   tone: string;
+  /** Dot colour for the compact (icon-only) variant when the state needs attention. */
+  dot?: string;
   spin?: boolean;
-  /** Worth showing as text even in the compact (mobile header) variant. */
-  loud?: boolean;
 }
 
 function viewFor(s: SyncStatus, now: number): View {
@@ -24,44 +24,36 @@ function viewFor(s: SyncStatus, now: number): View {
         icon: CloudOff,
         label: "This device only",
         tone: "text-warn",
-        loud: true,
-        tip: s.configured
-          ? "Not backed up. Sign in on Data & backup to sync this device to the cloud."
-          : "Not backed up. Your data lives only in this browser. Export a backup or set up sync on Data & backup.",
+        dot: "bg-warn",
+        tip: s.configured ? "Not backed up. Sign in to sync." : "Not backed up. Data stays in this browser.",
       };
     case "needs-decision":
-      return {
-        icon: GitCompareArrows,
-        label: "Sync paused · choose",
-        tone: "text-warn",
-        loud: true,
-        tip: "This device and your cloud account both have data. Nothing moves until you choose how to combine them on Data & backup.",
-      };
+      return { icon: GitCompareArrows, label: "Sync paused · choose", tone: "text-warn", dot: "bg-warn", tip: "Choose how to combine this device with your account." };
     case "offline":
       return {
         icon: WifiOff,
         label: s.pending ? `Offline · ${s.pending} pending` : "Offline",
         tone: "text-muted",
-        loud: s.pending > 0,
-        tip: s.pending ? `Offline. ${pending}; they upload when you are back online.` : "Offline. Everything is saved on this device.",
+        dot: s.pending ? "bg-muted" : undefined,
+        tip: s.pending ? `Offline. ${pending}.` : "Offline. Saved on this device.",
       };
     case "syncing":
-      return { icon: RefreshCw, label: "Syncing…", tone: "text-info", spin: true, tip: s.pending ? `Uploading. ${pending}.` : "Checking the cloud for changes." };
+      return { icon: RefreshCw, label: "Syncing…", tone: "text-info", spin: true, tip: s.pending ? `Uploading. ${pending}.` : "Checking for changes." };
     case "conflicts":
       return {
         icon: GitCompareArrows,
         label: s.conflicts === 1 ? "1 conflict" : `${s.conflicts} conflicts`,
         tone: "text-warn",
-        loud: true,
-        tip: "Some records changed on this device and on another one. Choose which version to keep on Data & backup.",
+        dot: "bg-warn",
+        tip: "Choose which version to keep.",
       };
     case "error":
       return {
         icon: CloudAlert,
         label: "Sync error",
         tone: "text-bad",
-        loud: true,
-        tip: `${s.lastError ?? "Sync failed"}.${s.pending ? ` ${pending} on this device.` : ""} Retrying automatically.`,
+        dot: "bg-bad",
+        tip: `${s.lastError ?? "Sync failed"}.${s.pending ? ` ${pending}.` : ""} Retrying.`,
       };
     case "synced":
     default:
@@ -69,13 +61,12 @@ function viewFor(s: SyncStatus, now: number): View {
         icon: s.pending ? Cloud : CloudCheck,
         label: s.lastSyncedAt ? `Synced ${relativeTime(s.lastSyncedAt, now)}` : "Synced",
         tone: "text-good",
-        tip: s.pending
-          ? `${pending}; uploading shortly.`
-          : `Backed up to the cloud${s.lastSyncedAt ? `, last synced ${relativeTime(s.lastSyncedAt, now)}` : ""}.`,
+        tip: s.pending ? `${pending}.` : `Synced${s.lastSyncedAt ? ` ${relativeTime(s.lastSyncedAt, now)}` : ""}.`,
       };
   }
 }
 
+/** Sync status. `compact` (mobile top bar) is icon-only with a dot when something needs attention. */
 export function SyncIndicator({ compact }: { compact?: boolean }) {
   const status = useSyncStatus();
   const now = useNow(30_000);
@@ -89,12 +80,13 @@ export function SyncIndicator({ compact }: { compact?: boolean }) {
         href={status.state === "needs-decision" ? "/profile/data#first-sync" : "/profile/data"}
         aria-label={`Sync status: ${v.label}. Open Data & backup.`}
         className={cn(
-          "flex min-h-10 min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink",
-          compact && v.loud && "border border-line/70 bg-surface/60",
+          "flex min-h-10 min-w-0 items-center gap-2 rounded-xl text-xs font-medium text-muted transition-colors hover:bg-white/5 hover:text-ink",
+          compact ? "relative min-w-10 justify-center" : "px-2 py-1.5",
         )}
       >
-        <Icon className={cn("h-4 w-4 shrink-0", v.tone, v.spin && "animate-spin [animation-duration:1.4s]")} />
-        <span className={cn("truncate", compact && "max-w-[10rem]", compact && !v.loud && "sr-only", compact && v.loud && v.tone)}>{v.label}</span>
+        <Icon className={cn("h-4 w-4 shrink-0", compact && !v.dot ? "text-muted" : v.tone, v.spin && "animate-spin [animation-duration:1.4s]")} />
+        {compact && v.dot && <span aria-hidden className={cn("absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-bg", v.dot)} />}
+        <span className={cn("truncate", compact && "sr-only")}>{v.label}</span>
       </Link>
     </Tip>
   );

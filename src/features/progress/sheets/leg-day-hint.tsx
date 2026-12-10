@@ -12,7 +12,7 @@ export function LegDayHint() {
   if (!next) return null;
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted">
-      <Footprints className="h-3.5 w-3.5" /> Next programme day: <span className="text-ink">{next.name}</span>
+      <Footprints className="h-3.5 w-3.5" /> Next: <span className="text-ink">{next.name}</span>
       {isLegDay(next) && <Badge tone="info">leg day</Badge>}
       <Link href="/training/program" className="ml-1 inline-flex items-center text-peach hover:underline pointer-coarse:min-h-10">Programme</Link>
     </p>

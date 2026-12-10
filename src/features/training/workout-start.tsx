@@ -8,7 +8,7 @@ import { startEmptyWorkout, startProgramWorkout } from "@/lib/training/ops";
 import { sortedDays } from "@/lib/training/rotation";
 import { useRotation } from "./hooks";
 import { SafetySheet } from "./safety";
-import { DayChooser, DayPreview, ROTATION_NOTE, WeekBadges } from "./today-card";
+import { DayChooser, DayChooserToggle, DayPreview, WeekBadges } from "./today-card";
 import { logRestDay, useSelectedDay } from "./selection";
 import { LoggerSkeleton } from "./workout-states";
 
@@ -99,21 +99,17 @@ export function StartPanel() {
           <div className="bg-gradient-to-br from-rose/35 via-plum/30 to-transparent p-4 sm:p-5">
             <WeekBadges rotation={rotation} program={program} />
             <h2 className="mt-3 text-2xl font-bold tracking-tight">{day.name}</h2>
-            <p className="text-sm text-muted">{day.kind === "rest" ? "Active rest" : `${day.focus} · ${day.exercises.length} exercises`}</p>
+            <p className="tnum text-sm text-muted">{day.kind === "rest" ? "Active rest" : `${day.focus} · ${day.exercises.length} exercises`}</p>
             {rotation.doneToday && (
               <p className="mt-2 flex items-center gap-1.5 text-xs text-good">
-                <CheckCircle2 className="h-3.5 w-3.5" /> You already logged a session today.
-              </p>
-            )}
-            {suggested && day.id !== suggested.id && (
-              <p className="mt-2 text-xs text-muted">
-                Up next in sequence: <span className="font-semibold text-ink">{suggested.name}</span>{" "}
-                <button onClick={() => setPicked(null)} className="font-semibold text-peach underline-offset-2 hover:underline">Back to suggested</button>
+                <CheckCircle2 className="h-3.5 w-3.5" /> Done today
               </p>
             )}
           </div>
           <div className="space-y-4 p-4 sm:p-5">
-            <DayChooser program={program} rotation={rotation} selectedId={day.id} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
+            <DayChooserToggle suggestedName={suggested?.name} offSequence={!!suggested && day.id !== suggested.id} onReset={() => setPicked(null)}>
+              <DayChooser program={program} rotation={rotation} selectedId={day.id} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
+            </DayChooserToggle>
             <DayPreview day={day} flags={rotation} />
             {day.kind === "rest" ? (
               <Button size="xl" className="w-full" onClick={() => { setPending(null); if (rotation.doneToday) setAlreadyAsk(true); else void logRest(); }}>
@@ -124,23 +120,21 @@ export function StartPanel() {
                 <Play className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Start {day.name}</span>
               </Button>
             )}
-            <p className="text-xs text-muted">{ROTATION_NOTE}</p>
           </div>
         </Card>
       ) : (
-        <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="No programme" body="There is no active programme. You can still log a custom workout." />
+        <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="No programme" body="Log a custom workout instead." />
       )}
 
-      <Button variant="outline" size="lg" className="w-full" onClick={() => request({ kind: "empty" })}>
+      <Button variant={program ? "ghost" : "primary"} size="lg" className="w-full" onClick={() => request({ kind: "empty" })}>
         <Plus className="h-5 w-5" /> Empty workout
       </Button>
-      <p className="text-center text-xs text-muted">A blank custom session: name it and add any exercises. It does not change the suggested sequence.</p>
 
       <SafetySheet open={safety} onOpenChange={(v) => { setSafety(v); if (!v && !busy) setPending(null); }} onAcknowledge={start} busy={busy} />
       <Confirm
         open={alreadyAsk}
         onOpenChange={setAlreadyAsk}
-        title="You already logged a session today"
+        title="Already trained today"
         body={pending ? "Start another session anyway?" : "Log the rest day anyway?"}
         confirmLabel={pending ? "Start anyway" : "Log rest day"}
         onConfirm={() => {

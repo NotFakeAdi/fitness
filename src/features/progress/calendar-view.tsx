@@ -172,15 +172,15 @@ export function DayDrawer({ date, onClose }: { date: string | null; onClose: () 
 
   return (
     <>
-      <Sheet open={!!date} onOpenChange={(v) => !v && onClose()} title={d ? formatDateKey(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Day"} description={items.length ? `${items.length} item${items.length === 1 ? "" : "s"}` : "Nothing logged"}>
+      <Sheet open={!!date} onOpenChange={(v) => !v && onClose()} title={d ? formatDateKey(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Day"}>
         {items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">{future ? "This day hasn't happened yet." : "Nothing logged on this day."}</p>
+          <p className="py-6 text-center text-sm text-muted">{future ? "Upcoming day" : "Nothing logged"}</p>
         ) : (
           <div className="-mx-2">{items.map((it) => <TimelineRow key={it.key} item={it} onClick={onItem(it)} />)}</div>
         )}
         {!future && d && (
           <div className="mt-4 border-t border-line pt-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Add for this day</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Add</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={() => setWeigh({ open: true, entry: null })}><Scale className="h-4 w-4" /> Weigh-in</Button>
               <Button variant="secondary" size="sm" onClick={() => setCardioSheet({ open: true, entry: null })}><HeartPulse className="h-4 w-4" /> Cardio</Button>

@@ -39,7 +39,7 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
       const fields = foodFieldsFromDraft(d);
       const saved = food ? await updateFood(food.id, fields) : await createFood(fields);
       if (saved) {
-        toast.success(food ? "Food updated" : "Food saved", food ? { body: "Past entries keep the values they were logged with." } : undefined);
+        toast.success(food ? "Food updated" : "Food saved");
         onSaved?.(saved);
       }
       onOpenChange(false);
@@ -59,7 +59,7 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
       onOpenChange={onOpenChange}
       wide
       title={food ? "Edit food" : initialDraft ? "Review food" : "New food"}
-      description={initialDraft && !food ? "From Open Food Facts. Check it against the pack; blank means unknown, not zero." : "Nutrients are per serving. Blank means unknown, not zero."}
+      description={initialDraft && !food ? "From Open Food Facts · blank = unknown" : "Blank = unknown, not zero"}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -73,13 +73,13 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
             <Input autoFocus value={d.name} maxLength={100} placeholder="e.g. Egg" onChange={(e) => set({ name: e.target.value })} />
             {err("name")}
           </Field>
-          <Field label="Brand" hint="optional">
+          <Field label="Brand">
             <Input value={d.brand} maxLength={80} onChange={(e) => set({ brand: e.target.value })} />
           </Field>
         </div>
 
         <fieldset>
-          <legend className="mb-1.5 text-xs font-medium text-muted">Serving the values below are for</legend>
+          <legend className="mb-1.5 text-xs font-medium text-muted">Serving size</legend>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <NumberInput aria-label="Serving quantity" value={d.servingQty} onValue={(v) => set({ servingQty: v })} />
             <NativeSelect aria-label="Serving unit" value={d.servingUnit} onChange={(e) => set({ servingUnit: e.target.value as FoodUnit })}>
@@ -96,13 +96,7 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
             )}
           </div>
           {err("servingQty")}{err("servingGrams")}
-          <p className="mt-1.5 text-xs text-muted">
-            {isMassUnit(d.servingUnit)
-              ? "Can be logged in g, oz or servings."
-              : d.servingGrams
-                ? `Can be logged in ${unitLabel(d.servingUnit, 2)}, servings, g or oz.`
-                : `Add the weight of this serving to also log it in grams. ${d.servingUnit === "ml" ? "ml is never converted to g without it." : ""}`}
-          </p>
+          {!isMassUnit(d.servingUnit) && !d.servingGrams && <p className="mt-1.5 text-xs text-muted">Add weight to log in grams</p>}
         </fieldset>
 
         <fieldset>
@@ -116,18 +110,17 @@ export function FoodFormSheet({ open, onOpenChange, food, initialName, initialDr
           </div>
           {err("nutrients")}
           {macroKcal !== null && d.calories !== null && Math.abs(macroKcal - d.calories) > Math.max(30, d.calories * 0.25) && (
-            <p className="mt-1.5 text-xs text-warn">Those macros work out to about {Math.round(macroKcal)} kcal. Check the label; it is saved as you entered it.</p>
+            <p className="mt-1.5 text-xs text-warn">Macros add up to ≈{Math.round(macroKcal)} kcal</p>
           )}
         </fieldset>
 
         <fieldset>
           <div className="mb-1.5 flex items-center justify-between">
-            <legend className="text-xs font-medium text-muted">Micronutrients <span className="text-muted/70">optional</span></legend>
+            <legend className="text-xs font-medium text-muted">Micronutrients</legend>
             <Button size="sm" variant="ghost" onClick={() => set({ micros: [...d.micros, { name: "", unit: "mg", value: null }] })}>
               <Plus className="h-4 w-4" /> Add
             </Button>
           </div>
-          {d.micros.length === 0 && <p className="text-xs text-muted/80">Sodium, sugar, potassium… only if you have the numbers.</p>}
           <div className="space-y-2">
             {d.micros.map((m, i) => (
               <div key={i} className="grid grid-cols-[1fr_5.5rem_6.5rem_auto] gap-2 max-[420px]:grid-cols-[1fr_5rem_auto] ">

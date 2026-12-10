@@ -8,7 +8,7 @@ import { signed } from "./format";
  * Change vs the previous period. `good` says which direction is good
  * ("up" default, "down", or "neutral" for no colour).
  */
-export function Delta({ value, pct, unit, invert, neutral, none = "No comparison data", decimals = 1, className }: {
+export function Delta({ value, pct, unit, invert, neutral, none = "No prior data", decimals = 1, className }: {
   value: number | null; pct?: number | null; unit?: string; invert?: boolean; neutral?: boolean; none?: string; decimals?: number; className?: string;
 }) {
   if (value === null || Number.isNaN(value)) return <span className={cn("text-muted/80", className)}>{none}</span>;

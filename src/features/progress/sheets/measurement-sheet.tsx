@@ -13,7 +13,7 @@ import { DateTimeFields, ErrorText, FormActions, round, useTz, useSaving } from 
 
 export function MeasurementSheet({ open, onOpenChange, entry, defaultSite }: { open: boolean; onOpenChange: (v: boolean) => void; entry?: MeasurementEntry | null; defaultSite?: string }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={entry ? `Edit ${entry.site}` : "Log measurements"} description={entry ? undefined : "Fill in only the sites you measured; blanks are not saved."}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={entry ? `Edit ${entry.site}` : "Log measurements"}>
       {entry ? (
         <MeasurementEditForm key={entry.id} entry={entry} onDone={() => onOpenChange(false)} />
       ) : (

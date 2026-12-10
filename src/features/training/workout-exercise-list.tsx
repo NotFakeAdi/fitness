@@ -22,7 +22,7 @@ export function WorkoutExerciseList({
       {wes === undefined || sets === undefined ? (
         <Skeleton className="h-64" />
       ) : wes.length === 0 ? (
-        <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="No exercises yet" body="Add the first exercise to start logging." action={<Button onClick={onAddExercise}><Plus className="h-4 w-4" /> Add exercise</Button>} />
+        <EmptyState icon={<Dumbbell className="h-8 w-8" />} title="No exercises yet" action={<Button onClick={onAddExercise}><Plus className="h-4 w-4" /> Add exercise</Button>} />
       ) : (
         wes.map((we, i) => (
           <ExerciseCard

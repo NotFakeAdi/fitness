@@ -13,7 +13,7 @@ import { DateTimeFields, ErrorText, FormActions, round, useTz, useRefocus, useSa
 
 export function WeighInSheet({ open, onOpenChange, entry, defaultDate }: { open: boolean; onOpenChange: (v: boolean) => void; entry?: BodyweightEntry | null; defaultDate?: DateKey }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={entry ? "Edit weigh-in" : "Log weigh-in"} description="Morning weigh-ins, 3–4 per week, give the steadiest weekly average.">
+    <Sheet open={open} onOpenChange={onOpenChange} title={entry ? "Edit weigh-in" : "Log weigh-in"}>
       <WeighInForm key={entry?.id ?? "new"} entry={entry ?? null} defaultDate={defaultDate} onDone={() => onOpenChange(false)} />
     </Sheet>
   );
@@ -66,7 +66,7 @@ function WeighInForm({ entry, defaultDate, onDone }: { entry: BodyweightEntry | 
       </Field>
       {count !== null && !entry && (
         <p className="flex items-center gap-2 text-xs text-muted">
-          <Badge tone={count >= 3 ? "good" : "neutral"}>{count} of 3–4</Badge> weigh-in days logged this week (Mon–Sun)
+          <Badge tone={count >= 3 ? "good" : "neutral"}>{count} of 3–4</Badge> this week
         </p>
       )}
       <FormActions onCancel={onDone} saving={saving} onDelete={entry ? async () => { await softDelete("bodyweights", entry.id, "Weigh-in"); onDone(); } : undefined} />

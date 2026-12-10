@@ -13,16 +13,16 @@ export type LoginError = "revoked" | "signups_paused" | "auth_failed";
 
 const MESSAGES: Record<LoginError, { title: string; body: string }> = {
   revoked: {
-    title: "Access to this account has been turned off",
-    body: "You have been signed out. If you think this is a mistake, contact the person who runs this Dusk.",
+    title: "Account access turned off",
+    body: "You have been signed out.",
   },
   signups_paused: {
     title: "New sign-ups are paused",
-    body: "Dusk is not accepting new accounts right now, so no account was created. Existing accounts can still sign in.",
+    body: "Existing accounts can still sign in.",
   },
   auth_failed: {
     title: "Sign-in did not complete",
-    body: "Sign-in was cancelled or the link has expired. Please try again. If you just confirmed your email, sign in with your password.",
+    body: "The link expired or was cancelled. Try again.",
   },
 };
 
@@ -113,20 +113,20 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
         return;
       }
       if ("needsConfirmation" in res) {
-        setDone({ kind: "confirm", text: `We sent a confirmation link to ${email.trim()}. Open it on this device to finish creating your account.` });
+        setDone({ kind: "confirm", text: `Confirmation link sent to ${email.trim()}.` });
         setPassword("");
       } else {
         setDone({ kind: "reset", text: res.message });
       }
       setBusy(null);
     } catch {
-      setFormError("Something went wrong. Check your connection and try again.");
+      setFormError("Something went wrong. Try again.");
       setBusy(null);
     }
   }
 
   const title = !configured
-    ? "This build runs on this device only"
+    ? "Local mode"
     : mode === "signup"
       ? "Create your account"
       : mode === "reset"
@@ -159,8 +159,6 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
 
         {configured ? (
           <>
-            <p className="mt-2 text-sm text-muted">Your training, food and progress, backed up and synced across your devices.</p>
-
             {mode !== "reset" && (
               <Segmented<Mode>
                 className="mt-5 flex w-full"
@@ -177,7 +175,7 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
               <div role="status" className="mt-5 flex gap-3 rounded-xl border border-line/70 bg-bg/40 p-3 text-sm">
                 <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-peach" aria-hidden />
                 <div>
-                  <p className="font-semibold text-ink">{done.kind === "confirm" ? "Check your inbox to confirm your email" : "Check your inbox"}</p>
+                  <p className="font-semibold text-ink">Check your inbox</p>
                   <p className="mt-0.5 text-muted">{done.text}</p>
                   <button type="button" onClick={() => switchMode("signin")} className="mt-1 inline-flex min-h-10 items-center font-semibold text-peach hover:underline">
                     Back to sign in
@@ -186,9 +184,6 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
               </div>
             ) : (
               <form className="mt-5 space-y-4" onSubmit={(e) => void onSubmit(e)} aria-describedby={formError ? errorId : undefined}>
-                {mode === "reset" && (
-                  <p className="text-sm text-muted">Enter the email you signed up with and we will send you a link to choose a new password.</p>
-                )}
                 <div>
                   <Label>
                     <label htmlFor={`${ids}-email`}>Email</label>
@@ -273,16 +268,12 @@ export function LoginCard({ error, next }: { error: LoginError | null; next: str
                 {googleError}
               </p>
             )}
-            <p className="mt-5 text-xs text-muted">Dusk keeps working offline. Your data stays on your device and syncs when you are online.</p>
           </>
         ) : (
           <>
             <div className="mt-4 flex gap-3 rounded-xl border border-line/70 bg-bg/40 p-3 text-sm text-muted">
               <CloudOff className="mt-0.5 h-5 w-5 shrink-0 text-peach" aria-hidden />
-              <p>
-                Accounts and cloud sync are not set up here, so there is nothing to sign in to. Everything you log is stored in this browser.
-                Export a backup now and then from Profile → Data &amp; backup.
-              </p>
+              <p>Data is stored in this browser only.</p>
             </div>
             <Link href="/dashboard" className={buttonClass("primary", "lg", "mt-6 w-full")}>
               Open Dusk

@@ -123,7 +123,7 @@ export function FoodSearch({
     setImporting(p.code);
     try {
       const { food, created } = await importOffProduct(p, basis);
-      if (created) toast.success("Saved to your foods", { body: "From Open Food Facts. Logging it again works offline." });
+      if (created) toast.success("Saved to your foods");
       setScan({ open: false, code: null });
       onPick(food);
     } catch (e) {
@@ -137,7 +137,7 @@ export function FoodSearch({
     const existing = await localFoodForBarcode(p.code);
     setScan({ open: false, code: null });
     if (existing) {
-      toast.info("Already in your foods", { body: "Using the one you saved before." });
+      toast.info("Already in your foods");
       onPick(existing);
       return;
     }
@@ -156,7 +156,7 @@ export function FoodSearch({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex gap-2">
+      <div className="flex">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
@@ -175,24 +175,24 @@ export function FoodSearch({
               }
               if (e.key === "Escape" && q) { e.stopPropagation(); setQ(""); }
             }}
-            placeholder="Search foods or type a barcode"
-            className="h-12 w-full rounded-xl border border-line bg-bg/60 pl-10 pr-3 text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-peach/70 focus:bg-bg"
+            placeholder="Search foods"
+            className="h-12 w-full rounded-xl border border-line bg-bg/60 pl-10 pr-12 text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-peach/70 focus:bg-bg"
           />
+          <button type="button" aria-label="Scan a barcode" title="Scan a barcode" onClick={() => setScan({ open: true, code: null })} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink">
+            <ScanBarcode className="h-5 w-5" />
+          </button>
         </div>
-        <Button variant="secondary" className="h-12 w-12 shrink-0 px-0" aria-label="Scan a barcode" title="Scan a barcode" onClick={() => setScan({ open: true, code: null })}>
-          <ScanBarcode className="h-5 w-5" />
-        </Button>
       </div>
 
       {(onQuickAdd || onCreate) && (
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
-          {onQuickAdd && <Button variant="secondary" size="sm" onClick={onQuickAdd}><Zap className="h-4 w-4" /> Quick add</Button>}
-          {onCreate && <Button variant="secondary" size="sm" onClick={() => onCreate(qt)}><Plus className="h-4 w-4" /> New food</Button>}
+        <div className="mt-2 flex gap-1">
+          {onQuickAdd && <Button variant="ghost" size="sm" className="h-10 text-muted hover:text-ink" onClick={onQuickAdd}><Zap className="h-4 w-4 text-peach" /> Quick add</Button>}
+          {onCreate && <Button variant="ghost" size="sm" className="h-10 text-muted hover:text-ink" onClick={() => onCreate(qt)}><Plus className="h-4 w-4 text-peach" /> New food</Button>}
         </div>
       )}
 
       {!qt && (
-        <Segmented<Tab> size="sm" className="mt-3 w-full" value={tab} onChange={setTab} options={tabs} />
+        <Segmented<Tab> size="sm" className="mt-2 w-full" value={tab} onChange={setTab} options={tabs} />
       )}
 
       <div className={cn("mt-2 min-h-0 flex-1 overflow-y-auto", listClassName)}>
@@ -202,8 +202,6 @@ export function FoodSearch({
           <EmptyState
             className="mt-2 py-8"
             title="No foods yet"
-            body="Search Open Food Facts, scan a barcode, or add the foods you eat with values from the label."
-            action={onCreate && <Button size="sm" onClick={() => onCreate(qt)}><Plus className="h-4 w-4" /> Create a food</Button>}
           />
         ) : (
           <>
@@ -251,7 +249,7 @@ export function FoodSearch({
 
             {qt && noLocal && !barcodeQuery && remoteList.length === 0 && !remoteBusy && (
               <div className="px-2 py-6 text-center text-sm text-muted">
-                No match for “{qt}”{remoteWanted && remote.status === "ok" ? " here or on Open Food Facts" : ""}.
+                No match for “{qt}”
                 {onCreate && <div className="mt-3"><Button size="sm" variant="outline" onClick={() => onCreate(qt)}><Plus className="h-4 w-4" /> Create “{qt}”</Button></div>}
               </div>
             )}
@@ -259,7 +257,7 @@ export function FoodSearch({
             {remoteWanted && (remote.status === "offline" || remote.status === "error") && (
               <p className="flex items-center justify-center gap-1.5 px-2 py-2 text-xs text-muted/80" role="status">
                 <WifiOff className="h-3.5 w-3.5" />
-                {remote.status === "offline" ? "Offline — showing your foods only" : "Online search unavailable — showing your foods only"}
+                {remote.status === "offline" ? "Offline — your foods only" : "Online search unavailable"}
               </p>
             )}
 
@@ -268,7 +266,6 @@ export function FoodSearch({
                 <div className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-info">
                   <Globe className="h-3.5 w-3.5" /> Open Food Facts
                   {remoteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" aria-label="Searching" />}
-                  <span className="ml-auto font-normal normal-case tracking-normal text-muted/70">Check against the pack</span>
                 </div>
                 {remoteBusy ? (
                   <div className="space-y-2 pt-1">{[0, 1].map((i) => <Skeleton key={i} className="h-12" />)}</div>
@@ -284,10 +281,10 @@ export function FoodSearch({
 
             {!qt && results.length === 0 && mealResults.length === 0 && (
               <div className="px-2 py-8 text-center text-sm text-muted">
-                {tab === "recent" ? "Foods you log will appear here."
-                  : tab === "favorites" ? "Tap the star on a food to keep it one tap away."
-                  : tab === "meals" ? "No saved meals yet. Build one from Saved meals."
-                  : "No foods yet."}
+                {tab === "recent" ? "Nothing recent"
+                  : tab === "favorites" ? "No favourites yet"
+                  : tab === "meals" ? "No saved meals yet"
+                  : "No foods yet"}
               </div>
             )}
           </>

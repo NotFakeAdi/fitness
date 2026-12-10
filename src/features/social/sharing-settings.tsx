@@ -84,7 +84,7 @@ function ShareRow({ share, onRemoved }: { share: OutgoingShare; onRemoved: () =>
         open={confirm}
         onOpenChange={setConfirm}
         title={`Stop sharing with @${share.username}?`}
-        body="They won't see anything of yours any more. You can share again later."
+        body="They will lose access."
         confirmLabel="Stop sharing"
         danger
         onConfirm={remove}
@@ -112,7 +112,7 @@ function AddPerson({ myUsername, onAdded }: { myUsername: string; onAdded: () =>
     setBusy("find");
     try {
       const p = await lookupUsername(u);
-      if (!p) setError(`No one has the username @${u}.`);
+      if (!p) setError(`@${u} not found.`);
       else {
         setFound(p);
         setScopes(DEFAULT_SCOPES);
@@ -166,7 +166,7 @@ function AddPerson({ myUsername, onAdded }: { myUsername: string; onAdded: () =>
         <div className="space-y-3 rounded-2xl border border-peach/30 bg-peach/5 p-3">
           <div>
             <p className="font-semibold text-ink">Share with {found.displayName ?? `@${found.username}`}?</p>
-            <p className="text-xs text-muted">@{found.username} will see only what&apos;s switched on. Change it any time.</p>
+            <p className="text-xs text-muted">{PRIVACY}</p>
           </div>
           <ScopeToggles scopes={scopes} onChange={(k, on) => setScopes((s) => toggleScope(s, k, on))} idPrefix="add" />
           <div className="flex justify-end gap-2">
@@ -182,7 +182,7 @@ function AddPerson({ myUsername, onAdded }: { myUsername: string; onAdded: () =>
   );
 }
 
-const PRIVACY = "They never see your email, check-ins, health notes, settings or progress photos. Only what you switch on below.";
+const PRIVACY = "Only what you switch on is shared.";
 
 /** Profile → Sharing: who can see my training, with per-person scopes. */
 export function SharingSettings({ className }: { className?: string }) {
@@ -198,7 +198,7 @@ export function SharingSettings({ className }: { className?: string }) {
   else if (!profile?.username) {
     body = (
       <div className="space-y-4">
-        <p className="text-sm text-muted">Choose a username first. People you share with see it instead of your email.</p>
+        <p className="text-sm text-muted">Choose a username first.</p>
         <UsernameClaimForm myId={profile?.id ?? null} initialDisplayName={profile?.displayName ?? ""} />
       </div>
     );
@@ -215,8 +215,8 @@ export function SharingSettings({ className }: { className?: string }) {
         ) : list.length === 0 ? (
           <EmptyState
             icon={<ShieldCheck className="h-6 w-6" />}
-            title="Private: no one sees your training"
-            body={<>Share with a friend or coach by username. {PRIVACY}</>}
+            title="Private"
+            body="Share with a friend by username."
           />
         ) : (
           <>

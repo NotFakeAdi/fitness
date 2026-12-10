@@ -45,15 +45,12 @@ export function NutritionTargetsFields({ className }: { className?: string }) {
           </Field>
         ))}
       </div>
-      <p className="mt-3 text-xs text-muted">
-        Daily targets. Leave any field empty if you don&apos;t track it.
-        {macroKcal !== null && (
-          <>
-            {" "}Protein, carbs and fat add up to <span className="tnum text-ink">{fmtNum(macroKcal, 0)} kcal</span>
-            {t.calories !== null && Math.abs(macroKcal - t.calories) > 50 && <span className="text-warn"> (calorie target is {fmtNum(t.calories, 0)})</span>}.
-          </>
-        )}
-      </p>
+      {macroKcal !== null && (
+        <p className="tnum mt-3 text-xs text-muted">
+          Macros = <span className="text-ink">{fmtNum(macroKcal, 0)} kcal</span>
+          {t.calories !== null && Math.abs(macroKcal - t.calories) > 50 && <span className="text-warn"> · target {fmtNum(t.calories, 0)}</span>}
+        </p>
+      )}
       {hasAnyTarget(t) && (
         <Button
           variant="ghost"
@@ -74,8 +71,7 @@ export function NutritionTargetsSheet({ open, onOpenChange }: { open: boolean; o
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Nutrition targets"
-      description="Changes save as you type."
+      title="Daily targets"
       footer={<Button onClick={() => onOpenChange(false)}>Done</Button>}
     >
       <NutritionTargetsFields className="pt-2" />
@@ -83,22 +79,20 @@ export function NutritionTargetsSheet({ open, onOpenChange }: { open: boolean; o
   );
 }
 
-/** Compact read-only grid of the targets. */
+/** Compact read-only row of the targets: big numbers, small labels. */
 export function NutritionTargetsSummary({ targets, className }: { targets: NutritionTargets; className?: string }) {
+  if (!hasAnyTarget(targets)) return <p className={cn("text-sm text-muted", className)}>Not set</p>;
   return (
-    <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5", className)}>
-      {NUTRIENT_FIELDS.map((f) => {
+    <dl className={cn("grid grid-cols-5 gap-2 sm:gap-4", className)}>
+      {NUTRIENT_FIELDS.map((f, i) => {
         const v = targets[f.key];
         return (
-          <div key={f.key} className="min-w-0">
-            <dt className="text-xs text-muted">{f.label}</dt>
-            <dd className={cn("mt-0.5 truncate", v === null ? "text-sm text-muted/70" : "tnum text-lg font-bold text-ink")}>
-              {v === null ? "Not set" : (
-                <>
-                  {fmtNum(v, f.decimals ? 1 : 0)}
-                  <span className="ml-1 text-xs font-medium text-muted">{f.unit}</span>
-                </>
-              )}
+          <div key={f.key} className={cn("flex min-w-0 flex-col-reverse", i > 0 && "border-l border-line/40 pl-2 sm:pl-4")}>
+            <dt className="mt-0.5 truncate text-[11px] text-muted sm:text-xs">
+              {f.key === "calories" ? "kcal" : <>{f.label} <span className="max-sm:hidden">({f.unit})</span></>}
+            </dt>
+            <dd className={cn("tnum truncate text-lg font-bold leading-tight sm:text-2xl", v === null ? "text-muted/50" : "text-ink")}>
+              {v === null ? "–" : fmtNum(v, f.decimals ? 1 : 0)}
             </dd>
           </div>
         );

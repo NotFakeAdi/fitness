@@ -173,7 +173,7 @@ export function PlateCalculator({
         open={open}
         onOpenChange={setOpen}
         title="Plate calculator"
-        description={mode === "plates" ? "Smith machine: plates only, the bar is not counted." : "Plates per side for this weight."}
+        description={mode === "plates" ? "Plates only, bar not counted" : undefined}
         footer={
           onUse ? (
             <>

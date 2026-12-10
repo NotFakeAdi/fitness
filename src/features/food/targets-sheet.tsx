@@ -31,7 +31,6 @@ export function TargetsSheet({ open, onOpenChange }: { open: boolean; onOpenChan
       open={open}
       onOpenChange={onOpenChange}
       title="Daily targets"
-      description="Set only the ones you track. Blank means no target; progress shows only for targets you set."
       footer={
         <>
           <Button variant="ghost" className="mr-auto" onClick={() => setT(EMPTY)}>Clear all</Button>
@@ -48,12 +47,9 @@ export function TargetsSheet({ open, onOpenChange }: { open: boolean; onOpenChan
             </Field>
           ))}
         </div>
-        {bad && <p className="text-xs text-bad">Targets must be more than 0, or blank.</p>}
+        {bad && <p className="text-xs text-bad">Must be above 0, or blank</p>}
         {macroKcal !== null && (
-          <p className="text-xs text-muted">
-            Protein, carbs and fat add up to about <span className="tnum text-ink">{Math.round(macroKcal)}</span> kcal
-            {t.calories !== null && <> against a calorie target of <span className="tnum text-ink">{Math.round(t.calories)}</span></>}.
-          </p>
+          <p className="text-xs text-muted">Macros ≈ <span className="tnum text-ink">{Math.round(macroKcal)}</span> kcal</p>
         )}
         <button type="submit" hidden />
       </form>

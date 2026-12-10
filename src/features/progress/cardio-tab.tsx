@@ -75,34 +75,31 @@ export function CardioTab({ editId, onEditHandled }: { editId?: string | null; o
 
   return (
     <div className="space-y-5">
-      <RangeBar earliest={earliest} />
+      <RangeBar earliest={earliest} action={entries.length > 0 ? <Button size="sm" onClick={() => setSheet({ open: true, entry: null })}><Plus className="h-4 w-4" /> Log</Button> : undefined} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="col-span-2 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <Stat label="This week (Mon–Sun)" value={<AnimatedNumber value={weekMin} />} unit="min" sub={`${fmtMinutes(weekMin)} · usually 3–5 h`} />
-            <Button size="sm" onClick={() => setSheet({ open: true, entry: null })}><Plus className="h-4 w-4" /> Log cardio</Button>
-          </div>
+          <Stat label="This week" value={<AnimatedNumber value={weekMin} />} unit="min" sub={fmtMinutes(weekMin)} />
           <ProgressBar className="mt-3" value={weekMin} max={TYPICAL.max} tone={weekMin >= TYPICAL.min ? "good" : "accent"} />
           <div className="mt-1 flex justify-between text-[11px] text-muted"><span>0</span><span>3 h</span><span>5 h</span></div>
         </Card>
         <Card className="p-4">
-          <Stat label="Average / week" value={fmtNum(perWeek, 0)} unit="min" sub={compare ? <Delta value={perWeekPrev !== null ? perWeek - perWeekPrev : null} unit="min" decimals={0} neutral none="No previous data" /> : `${fmtMinutes(perWeek)}`} />
+          <Stat label="Average / week" value={fmtNum(perWeek, 0)} unit="min" sub={compare ? <Delta value={perWeekPrev !== null ? perWeek - perWeekPrev : null} unit="min" decimals={0} neutral /> : `${fmtMinutes(perWeek)}`} />
         </Card>
         <Card className="p-4">
-          <Stat label="Sessions in range" value={inR.length} sub={`${fmtMinutes(inR.reduce((a, e) => a + e.durationMin, 0))} total`} />
+          <Stat label="Sessions" value={inR.length} sub={`${fmtMinutes(inR.reduce((a, e) => a + e.durationMin, 0))} total`} />
         </Card>
       </div>
       <LegDayHint />
 
       {entries.length === 0 ? (
-        <EmptyState icon={<HeartPulse className="h-8 w-8" />} title="No cardio logged yet" body="Your usual is an easy incline walk or elliptical after lifting." action={<Button onClick={() => setSheet({ open: true, entry: null })}><Plus className="h-4 w-4" /> Log cardio</Button>} />
+        <EmptyState icon={<HeartPulse className="h-8 w-8" />} title="No cardio logged yet" action={<Button onClick={() => setSheet({ open: true, entry: null })}><Plus className="h-4 w-4" /> Log cardio</Button>} />
       ) : (
         <div className="grid gap-5 lg:grid-cols-3">
           <Card className="lg:col-span-2">
             <CardTitle>Weekly minutes</CardTitle>
             {inR.length === 0 ? <NoData>No cardio in this range.</NoData> : (
               <>
-                <Legend className="mb-2" items={[...usedTypes.map((t) => ({ label: CARDIO_LABEL[t], color: CARDIO_COLOR[t], dot: true })), { label: "3–5 h band", color: "var(--line)" }]} />
+                <Legend className="mb-2" items={[...usedTypes.map((t) => ({ label: CARDIO_LABEL[t], color: CARDIO_COLOR[t], dot: true })), { label: "Target", color: "var(--line)" }]} />
                 <ChartBox height={240} label="Weekly cardio minutes by type">
                   <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: -12 }}>
                     <CartesianGrid {...gridProps} />
@@ -128,7 +125,7 @@ export function CardioTab({ editId, onEditHandled }: { editId?: string | null; o
           </Card>
           <Card>
             <CardTitle>By type</CardTitle>
-            {types.length === 0 ? <p className="text-sm text-muted">No cardio in this range.</p> : (
+            {types.length === 0 ? <p className="text-sm text-muted">No cardio in this range</p> : (
               <ul className="space-y-3">
                 {types.map((t) => (
                   <li key={t.type}>

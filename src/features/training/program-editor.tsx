@@ -1,9 +1,11 @@
 "use client";
 import * as React from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowDown, ArrowUp, BedDouble, ChevronDown, LayoutGrid, ListChecks, MoreVertical, Plus, Trash2 } from "lucide-react";
 import {
-  Badge, Button, Card, CardTitle, EmptyState, Field, Menu, NativeSelect, PageHeader, Segmented, Skeleton, Switch, inputClass, toast,
+  ArrowDown, ArrowUp, BedDouble, ChevronDown, History, LayoutGrid, MoreVertical, Pencil, Plus, ScrollText, Settings2, Trash2,
+} from "lucide-react";
+import {
+  Badge, Button, Card, CardTitle, Collapse, EmptyState, Field, Menu, NativeSelect, PageHeader, Segmented, Skeleton, Switch, inputClass, toast,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
@@ -102,13 +104,34 @@ export function ProgramEditor() {
     <div className="space-y-5">
       <PageHeader
         title="Programme"
-        subtitle={`${program.source}. Changes save as you type.`}
+        subtitle={program.name}
         actions={<Button variant="secondary" onClick={() => setPicker(true)}><LayoutGrid className="h-4 w-4" /> Change split</Button>}
       />
       <SplitPickerSheet open={picker} onOpenChange={setPicker} />
 
-      <Card>
-        <CardTitle>Block</CardTitle>
+      {recs && recs.length > 0 && (
+        <Card id="recommendations" className="scroll-mt-20">
+          <CardTitle>Pending recommendations</CardTitle>
+          <div className="space-y-2.5">{recs.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
+        </Card>
+      )}
+
+      <div className="space-y-3">
+        {days.length === 0 && <EmptyState title="No days yet" />}
+        {days.map((d, i) => (
+          <DayEditor key={d.id} program={program} day={d} unit={unit} first={i === 0} last={i === days.length - 1} />
+        ))}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="outline" onClick={() => void addDay(program.id, "lift")}><Plus className="h-4 w-4" /> Add training day</Button>
+          <Button variant="ghost" onClick={() => void addDay(program.id, "rest")}><BedDouble className="h-4 w-4" /> Add rest day</Button>
+        </div>
+      </div>
+
+      <Section
+        icon={<Settings2 className="h-4 w-4" />}
+        title="Block settings"
+        meta={`${program.weeks} weeks · deload wk ${program.deloadWeek ?? "–"}`}
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Name">
             <DraftLine value={program.name} saveKey={`prog:${program.id}:name`} onCommit={(v) => mutateProgram(program.id, () => ({ name: v }))} className={inputClass} />
@@ -129,7 +152,7 @@ export function ProgramEditor() {
           </Field>
         </div>
         <div className="mt-3">
-          <span className="mb-1.5 block text-xs font-medium text-muted">Calibration weeks (~3 RIR, one back-off)</span>
+          <span className="mb-1.5 block text-xs font-medium text-muted">Calibration weeks</span>
           <div className="flex flex-wrap gap-1.5">
             {Array.from({ length: program.weeks }, (_, i) => i + 1).map((w) => {
               const on = program.calibrationWeeks.includes(w);
@@ -147,32 +170,9 @@ export function ProgramEditor() {
             })}
           </div>
         </div>
-      </Card>
+      </Section>
 
-      <Card id="recommendations" className="scroll-mt-20">
-        <CardTitle>Pending recommendations</CardTitle>
-        {recs === undefined ? (
-          <Skeleton className="h-20" />
-        ) : recs.length === 0 ? (
-          <p className="text-sm text-muted">None. The engine suggests changes after programme workouts; nothing changes until you accept.</p>
-        ) : (
-          <div className="space-y-2.5">{recs.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
-        )}
-      </Card>
-
-      <div className="space-y-4">
-        {days.length === 0 && <EmptyState title="No days yet" body="Add a training day, then add exercises to it." />}
-        {days.map((d, i) => (
-          <DayEditor key={d.id} program={program} day={d} unit={unit} first={i === 0} last={i === days.length - 1} defaultOpen={d.kind === "lift" && d.exercises.length === 0} />
-        ))}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button variant="outline" onClick={() => void addDay(program.id, "lift")}><Plus className="h-4 w-4" /> Add training day</Button>
-          <Button variant="ghost" onClick={() => void addDay(program.id, "rest")}><BedDouble className="h-4 w-4" /> Add rest day</Button>
-        </div>
-      </div>
-
-      <Card>
-        <CardTitle>Rules</CardTitle>
+      <Section icon={<ScrollText className="h-4 w-4" />} title="Rules" meta={`${program.rules.length}`}>
         <ol className="space-y-2">
           {program.rules.map((r, i) => (
             <li key={i} className="flex gap-3 text-sm">
@@ -181,10 +181,33 @@ export function ProgramEditor() {
             </li>
           ))}
         </ol>
-      </Card>
+      </Section>
 
       <Changelog program={program} />
     </div>
+  );
+}
+
+/** Collapsed-by-default card for rarely changed settings. */
+function Section({ icon, title, meta, children }: { icon: React.ReactNode; title: string; meta?: string; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Card className="p-0 sm:p-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left transition-colors hover:bg-white/[0.03] sm:px-5"
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-elevated text-muted">{icon}</span>
+        <span className="min-w-0 flex-1 font-semibold text-ink">{title}</span>
+        {meta && <span className="tnum shrink-0 text-xs text-muted">{meta}</span>}
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
+      </button>
+      <Collapse open={open}>
+        <div className="border-t border-line/50 p-4 sm:p-5">{children}</div>
+      </Collapse>
+    </Card>
   );
 }
 
@@ -194,10 +217,9 @@ function Changelog({ program }: { program: Program }) {
   const tz = useTz();
   const list = [...(program.changelog ?? [])].reverse();
   return (
-    <Card>
-      <CardTitle>Changes from recommendations</CardTitle>
+    <Section icon={<History className="h-4 w-4" />} title="Change log" meta={`${list.length}`}>
       {list.length === 0 ? (
-        <p className="text-sm text-muted">No accepted changes yet.</p>
+        <p className="text-sm text-muted">No changes yet</p>
       ) : (
         <ul className="divide-y divide-line/50">
           {list.slice(0, 30).map((c, i) => {
@@ -214,14 +236,15 @@ function Changelog({ program }: { program: Program }) {
           })}
         </ul>
       )}
-    </Card>
+    </Section>
   );
 }
 
-function DayEditor({ program, day, unit, first, last, defaultOpen }: {
-  program: Program; day: ProgramDay; unit: WeightUnit; first: boolean; last: boolean; defaultOpen?: boolean;
+function DayEditor({ program, day, unit, first, last }: {
+  program: Program; day: ProgramDay; unit: WeightUnit; first: boolean; last: boolean;
 }) {
-  const [open, setOpen] = React.useState(!!defaultOpen);
+  // Exercises are always listed; `open` only reveals the day's name / focus / notes fields.
+  const [open, setOpen] = React.useState(false);
   const [picker, setPicker] = React.useState(false);
 
   const addExercise = async (exerciseId: string) => {
@@ -238,8 +261,7 @@ function DayEditor({ program, day, unit, first, last, defaultOpen }: {
       d.exercises.push(pe);
       return { days: p.days };
     });
-    setOpen(true);
-    toast.success("Exercise added", { body: "Start weight is empty: the first session calibrates it." });
+    toast.success("Exercise added");
   };
 
   const move = (i: number, dir: -1 | 1) =>
@@ -285,11 +307,11 @@ function DayEditor({ program, day, unit, first, last, defaultOpen }: {
             </div>
             <div className="text-sm text-muted">{[day.focus, day.kind === "lift" ? `${day.exercises.length} exercises` : ""].filter(Boolean).join(" · ")}</div>
           </div>
-          <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")} />
         </button>
         <Menu
           trigger={<button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label={`${day.name} day options`}><MoreVertical className="h-4 w-4" /></button>}
           items={[
+            { label: open ? "Hide details" : "Edit details", icon: <Pencil className="h-4 w-4" />, onSelect: () => setOpen((v) => !v) },
             { label: "Move day up", icon: <ArrowUp className="h-4 w-4" />, disabled: first, onSelect: () => void moveDay(program.id, day.id, -1) },
             { label: "Move day down", icon: <ArrowDown className="h-4 w-4" />, disabled: last, onSelect: () => void moveDay(program.id, day.id, 1) },
             "separator",
@@ -298,8 +320,8 @@ function DayEditor({ program, day, unit, first, last, defaultOpen }: {
         />
       </div>
 
-      {open && (
-        <div className="mt-4 space-y-4">
+      <Collapse open={open}>
+        <div className="mt-4 space-y-3 rounded-xl border border-line/60 bg-bg/30 p-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Day name">
               <DraftLine value={day.name} saveKey={`day:${day.id}:name`} onCommit={(v) => updateDay(program.id, day.id, { name: v })} className={inputClass} />
@@ -311,10 +333,12 @@ function DayEditor({ program, day, unit, first, last, defaultOpen }: {
           <Field label="Day notes">
             <DraftText value={day.notes} saveKey={`day:${day.id}:notes`} onCommit={(v) => updateDay(program.id, day.id, { notes: v })} className="min-h-14 text-sm" />
           </Field>
+        </div>
+      </Collapse>
 
-          {day.kind === "lift" && (
-            <>
-              <ul className="space-y-2.5">
+      {day.kind === "lift" && (
+        <div className="mt-3 space-y-2">
+              <ul className="space-y-2">
                 {day.exercises.map((pe, i) => (
                   <PeEditor
                     key={pe.id}
@@ -328,14 +352,17 @@ function DayEditor({ program, day, unit, first, last, defaultOpen }: {
                   />
                 ))}
               </ul>
-              <Button variant="outline" className="w-full" onClick={() => setPicker(true)}>
-                <Plus className="h-4 w-4" /> Add exercise to {day.name}
-              </Button>
+              <button
+                type="button"
+                onClick={() => setPicker(true)}
+                className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line/70 text-sm font-semibold text-muted transition-colors hover:border-muted hover:text-ink"
+              >
+                <Plus className="h-4 w-4" /> Add exercise
+              </button>
               <ExercisePicker open={picker} onOpenChange={setPicker} title={`Add to ${day.name}`} onPick={(id) => { setPicker(false); void addExercise(id); }} />
-            </>
-          )}
         </div>
       )}
+      {day.kind === "rest" && day.notes && !open && <p className="mt-2 text-sm text-muted">{day.notes}</p>}
     </Card>
   );
 }
@@ -393,7 +420,7 @@ function PeEditor({ programId, pe, unit, first, last, onMove, onRemove }: {
           </div>
         </button>
         <Menu
-          trigger={<button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label={`${exName(exMap, pe.exerciseId)} options`}><ListChecks className="h-4 w-4" /></button>}
+          trigger={<button className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label={`${exName(exMap, pe.exerciseId)} options`}><MoreVertical className="h-4 w-4" /></button>}
           items={[
             { label: "Move up", icon: <ArrowUp className="h-4 w-4" />, disabled: first, onSelect: () => onMove(-1) },
             { label: "Move down", icon: <ArrowDown className="h-4 w-4" />, disabled: last, onSelect: () => onMove(1) },
@@ -442,7 +469,6 @@ function PeEditor({ programId, pe, unit, first, last, onMove, onRemove }: {
           <Field label="Notes">
             <DraftText value={pe.notes} saveKey={`pe:${pe.id}:notes`} onCommit={(v) => set({ notes: v })} className="min-h-14 text-sm" />
           </Field>
-          <p className="text-xs text-muted">Empty start weight = calibrate in the first session. Empty increment = next available load (next dumbbell / next pin).</p>
         </div>
       )}
     </li>

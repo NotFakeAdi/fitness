@@ -41,7 +41,7 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
   if (state === "not_configured") {
     return (
       <Shell title="Nothing to reset here">
-        <p className="mt-2 text-sm text-muted">Accounts are not set up in this build, so there is no password to change. Everything you log is stored in this browser.</p>
+        <p className="mt-2 text-sm text-muted">Data is stored in this browser only.</p>
         <Link href="/dashboard" className={buttonClass("primary", "lg", "mt-6 w-full")}>
           Open Dusk
         </Link>
@@ -51,11 +51,8 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
 
   if (state === "signed_out") {
     return (
-      <Shell title="Open your reset link first">
-        <p className="mt-2 text-sm text-muted">
-          You are not signed in, or the link has expired. Open the latest reset link from your email on this device, or ask for a new one from
-          the sign-in page under Forgot password?
-        </p>
+      <Shell title="Reset link expired">
+        <p className="mt-2 text-sm text-muted">Request a new link from sign in.</p>
         <Link href="/login" className={buttonClass("primary", "lg", "mt-6 w-full")}>
           Go to sign in
         </Link>
@@ -68,7 +65,7 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
     if (busy) return;
     setError(null);
     if (password.length < MIN_PASSWORD) return setError(`Use at least ${MIN_PASSWORD} characters.`);
-    if (password !== confirm) return setError("The two passwords do not match.");
+    if (password !== confirm) return setError("Passwords do not match.");
     const sb = getBrowserSupabase();
     if (!sb) return setError("Accounts are not set up in this build.");
     setBusy(true);
@@ -77,11 +74,11 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
       if (e2) {
         setError(
           e2.code === "same_password"
-            ? "Choose a password that is different from your current one."
+            ? "Use a different password."
             : e2.code === "weak_password"
-              ? e2.message || "That password is too weak. Try a longer one."
+              ? e2.message || "Password too weak."
               : e2.code === "session_not_found" || e2.status === 401 || e2.status === 403
-                ? "Your reset link has expired. Ask for a new one from the sign-in page."
+                ? "Reset link expired. Request a new one."
                 : e2.message,
         );
         setBusy(false);
@@ -89,16 +86,16 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
       }
       router.replace("/dashboard");
     } catch {
-      setError("Something went wrong. Check your connection and try again.");
+      setError("Something went wrong. Try again.");
       setBusy(false);
     }
   }
 
   return (
-    <Shell title="Choose a new password">
+    <Shell title="New password">
       <p className="mt-2 flex items-center gap-2 text-sm text-muted">
         <KeyRound className="h-4 w-4 shrink-0 text-peach" aria-hidden />
-        <span>{email ? <>For <span className="font-medium text-ink">{email}</span></> : "For your Dusk account"}</span>
+        <span>{email ? <>For <span className="font-medium text-ink">{email}</span></> : "Your Dusk account"}</span>
       </p>
       <form className="mt-5 space-y-4" onSubmit={(e) => void onSubmit(e)}>
         {/* Lets password managers save the new password against the right account. */}
@@ -123,7 +120,7 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
         </div>
         <div>
           <Label>
-            <label htmlFor={`${ids}-confirm`}>Confirm new password</label>
+            <label htmlFor={`${ids}-confirm`}>Confirm password</label>
           </Label>
           <PasswordInput
             id={`${ids}-confirm`}
@@ -142,7 +139,7 @@ export function ResetPasswordForm({ state, email }: { state: "ready" | "signed_o
           </p>
         )}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
-          {busy ? "Saving…" : "Save new password"}
+          {busy ? "Saving…" : "Save password"}
         </Button>
       </form>
     </Shell>

@@ -79,7 +79,7 @@ export function UsernameClaimForm({ myId, initialDisplayName = "", onClaimed }: 
         : avail === "taken"
           ? "Taken. Try another."
           : avail === "error"
-            ? "Couldn't check right now. You can still try."
+            ? "Couldn't check. You can still try."
             : "Available";
 
   const tone = !raw || avail === "checking" || avail === "error" ? "text-muted" : !check.ok || avail === "taken" ? "text-bad" : "text-good";
@@ -121,17 +121,17 @@ export function UsernameClaimForm({ myId, initialDisplayName = "", onClaimed }: 
         <Input
           value={display}
           onChange={(e) => setDisplay(e.target.value)}
-          placeholder="What friends see"
+          placeholder="Shown to friends"
           maxLength={DISPLAY_NAME_MAX + 5}
           autoComplete="nickname"
         />
         {!disp.ok && <p className="mt-1.5 text-xs text-bad">{disp.reason}</p>}
       </Field>
 
-      <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2.5 text-sm text-ink">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
-        <p><span className="font-semibold">Permanent.</span> Your username can&apos;t be changed later. Your display name can.</p>
-      </div>
+      <p className="flex items-center gap-2 text-xs text-muted">
+        <Lock className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+        Usernames can&apos;t be changed later.
+      </p>
 
       {error && <p className="text-sm text-bad" role="alert">{error}</p>}
 
@@ -144,7 +144,7 @@ export function UsernameClaimForm({ myId, initialDisplayName = "", onClaimed }: 
         open={confirm}
         onOpenChange={setConfirm}
         title={`Claim @${check.value}?`}
-        body={<>This is permanent. You won&apos;t be able to change your username afterwards.</>}
+        body="This can't be changed later."
         confirmLabel="Claim it"
         onConfirm={doClaim}
       />
@@ -180,7 +180,6 @@ export function UsernameClaim({ onClaimed, className, title = "Your username" }:
   } else {
     body = (
       <>
-        <p className="mb-4 text-sm text-muted">Pick a username so friends can find you. You decide what each person sees.</p>
         <UsernameClaimForm
           myId={profile?.id ?? null}
           initialDisplayName={profile?.displayName ?? ""}
@@ -204,7 +203,7 @@ export function UsernameClaimSheet({ open, onOpenChange, onClaimed }: {
 }) {
   const { gate, profile, initialLoading } = useMyProfile();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Choose your username" description="Friends find you by it. It can't be changed later.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Choose your username" description="Friends find you by it.">
       {gate !== "ready" ? (
         <GateMessage gate={gate} what="Your username" />
       ) : initialLoading ? (

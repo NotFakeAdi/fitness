@@ -18,7 +18,7 @@ export const CARDIO_LABEL: Record<CardioEntry["type"], string> = {
 
 export function CardioSheet({ open, onOpenChange, entry, defaultDate, defaultSessionId }: { open: boolean; onOpenChange: (v: boolean) => void; entry?: CardioEntry | null; defaultDate?: DateKey; defaultSessionId?: string | null }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={entry ? "Edit cardio" : "Log cardio"} description="Only duration is required; add the rest if you tracked it.">
+    <Sheet open={open} onOpenChange={onOpenChange} title={entry ? "Edit cardio" : "Log cardio"}>
       <CardioForm key={entry?.id ?? "new"} entry={entry ?? null} defaultDate={defaultDate} defaultSessionId={defaultSessionId ?? null} onDone={() => onOpenChange(false)} />
     </Sheet>
   );
@@ -126,7 +126,7 @@ function CardioForm({ entry, defaultDate, defaultSessionId, onDone }: { entry: C
         </Field>
       )}
       <div>
-        <p className="mb-2 text-xs font-medium text-muted">Optional details — leave blank if you didn&apos;t track them</p>
+        <p className="mb-2 text-xs font-medium text-muted">Details</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label={`Distance (${du})`}><NumberInput value={distance} onValue={setDistance} placeholder="–" /></Field>
           <Field label={`Speed (${du === "km" ? "km/h" : "mph"})`}><NumberInput value={speed} onValue={setSpeed} placeholder="–" /></Field>

@@ -29,11 +29,10 @@ export function AccountSection() {
           "Checking sign-in…"
         ) : (
           <>
-            Not signed in — your data is only on this device; use{" "}
+            Not signed in.{" "}
             <Link href="/profile/data" className="font-semibold text-peach underline-offset-2 hover:underline">
               Data &amp; backup
-            </Link>{" "}
-            to remove it.
+            </Link>
           </>
         )}
       </p>
@@ -50,11 +49,8 @@ export function AccountSection() {
       <SignOutButton s={s} />
     </div>
     <div className="rounded-xl border border-bad/40 bg-bad/5 p-4">
-      <p className="text-sm font-semibold text-ink">Danger zone</p>
-      <p className="mt-1 text-sm text-muted">
-        Permanently deletes your account{s.email ? <> ({s.email})</> : null}, every workout, food log and body entry in the cloud, and
-        everything Dusk stores in this browser. This cannot be undone. Export a backup first if you want to keep anything.
-      </p>
+      <p className="text-sm font-semibold text-ink">Delete account</p>
+      <p className="mt-1 text-sm text-muted">Removes all cloud and browser data. Cannot be undone.</p>
       <DeleteAccountButton email={s.email} />
     </div>
     </div>
@@ -127,8 +123,7 @@ function DeleteAccountButton({ email }: { email: string | null }) {
       >
         <div className="space-y-3 text-sm">
           <p className="text-muted">
-            Your account, all synced data in the cloud and all data in this browser (including progress photos) are deleted. You will be
-            signed out. This cannot be undone.
+            Your account, all cloud data and all data in this browser, including progress photos, are deleted. This cannot be undone.
           </p>
           <Field label={`Type ${CONFIRM_WORD} to confirm`}>
             <Input

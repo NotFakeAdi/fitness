@@ -6,6 +6,8 @@ import { MACRO_LABEL, MACRO_UNIT } from "@/lib/food/foods";
 import { MACRO_KEYS, type MacroKey } from "@/lib/food/totals";
 import { deleteEntry, quickAdd, restoreEntries, updateEntry, updateQuickAdd } from "@/lib/food/actions";
 import { GroupInput } from "./group-input";
+import { MoreOptions } from "./parts";
+import { formatDateKey } from "@/lib/time";
 import { useOpId } from "./hooks";
 import { loggedToast, useOpenReset } from "./log-food-sheet";
 
@@ -68,8 +70,7 @@ export function QuickAddSheet({ open, onOpenChange, dateKey, entry, defaultGroup
       open={open}
       onOpenChange={onOpenChange}
       title={entry ? "Edit quick add" : "Quick add"}
-      description="Numbers without a saved food. Leave a field blank if you don't know it."
-      footer={
+            footer={
         <>
           {entry && <Button variant="danger" className="mr-auto" onClick={remove}>Delete</Button>}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -78,7 +79,7 @@ export function QuickAddSheet({ open, onOpenChange, dateKey, entry, defaultGroup
       }
     >
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="space-y-4">
-        <Field label="Name" hint="optional">
+        <Field label="Name">
           <Input value={s.name} maxLength={80} placeholder="e.g. Restaurant curry" onChange={(e) => set((p) => ({ ...p, name: e.target.value }))} />
         </Field>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -94,16 +95,18 @@ export function QuickAddSheet({ open, onOpenChange, dateKey, entry, defaultGroup
           ))}
         </div>
         {macroKcal !== null && s.vals.calories !== null && Math.abs(macroKcal - s.vals.calories) > Math.max(30, s.vals.calories * 0.25) && (
-          <p className="text-xs text-warn">Heads up: those macros work out to about {Math.round(macroKcal)} kcal. Logged as you entered it.</p>
+          <p className="text-xs text-warn">Macros add up to ≈{Math.round(macroKcal)} kcal</p>
         )}
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <Field label="Label" hint="optional">
-            <GroupInput value={s.group} onChange={(g) => set((p) => ({ ...p, group: g }))} />
-          </Field>
-          <Field label="Day">
-            <Input type="date" value={s.day} onChange={(e) => e.target.value && set((p) => ({ ...p, day: e.target.value }))} className="h-10 text-sm sm:w-40" />
-          </Field>
-        </div>
+        <MoreOptions key={String(open)} defaultOpen={!!s.group} summary={<>{s.group || "No label"} · {formatDateKey(s.day)}</>}>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <Field label="Label">
+              <GroupInput value={s.group} onChange={(g) => set((p) => ({ ...p, group: g }))} />
+            </Field>
+            <Field label="Day">
+              <Input type="date" value={s.day} onChange={(e) => e.target.value && set((p) => ({ ...p, day: e.target.value }))} className="h-10 text-sm sm:w-40" />
+            </Field>
+          </div>
+        </MoreOptions>
         <button type="submit" hidden />
       </form>
     </Sheet>

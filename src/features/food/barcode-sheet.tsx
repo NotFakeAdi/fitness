@@ -124,9 +124,9 @@ function CameraView({ onDetect, stopRef }: { onDetect: (code: string) => void; s
   };
 
   const message: Record<Exclude<CamState, "live" | "starting">, string> = {
-    unsupported: "Live scanning isn't available in this browser. Type the digits printed under the barcode.",
-    denied: "Camera access was blocked. Allow it in the browser settings, or type the number below.",
-    error: "The camera couldn't start. Type the number below instead.",
+    unsupported: "Scanning not supported here",
+    denied: "Camera access blocked",
+    error: "Camera couldn't start",
     paused: "Camera paused.",
   };
 
@@ -160,8 +160,7 @@ function CameraView({ onDetect, stopRef }: { onDetect: (code: string) => void; s
           )}
         </div>
       )}
-      {cam === "live" && <p className="text-center text-xs text-muted">Hold the barcode inside the frame.</p>}
-      {cam === "unsupported" && (
+            {cam === "unsupported" && (
         <p className="rounded-xl border border-line bg-bg/50 px-3 py-2.5 text-sm text-muted">{message.unsupported}</p>
       )}
       {hasDetector && (
@@ -306,7 +305,7 @@ export function BarcodeSheet({ open, onOpenChange, initialCode, onFood, onImport
           <span className="tnum">{product.code}</span>
           <OffBadge />
         </span>
-      ) : "Barcodes are looked up on Open Food Facts, a free open database."}
+      ) : undefined}
       footer={product ? (
         <>
           <Button variant="ghost" className="mr-auto" onClick={scanAgain}><ScanBarcode className="h-4 w-4" /> Scan another</Button>
@@ -352,17 +351,16 @@ export function BarcodeSheet({ open, onOpenChange, initialCode, onFood, onImport
             <MacroGrid n={fields.nutrients} />
           </div>
           {[fields.nutrients.calories, fields.nutrients.protein, fields.nutrients.carbs, fields.nutrients.fat, fields.nutrients.fiber].some((v) => v === null) && (
-            <p className="text-xs text-muted">– means Open Food Facts doesn&apos;t list it. It stays unknown (not 0) unless you fill it in with Review &amp; edit.</p>
+            <p className="text-xs text-muted">– = not listed</p>
           )}
-          <p className="text-xs text-muted">Saved to your foods when you log it, so next time it works offline.</p>
         </div>
       )}
 
       {phase === "not_found" && current?.kind === "not_found" && (
         <div className="space-y-4 py-2">
-          <p className="text-sm text-ink">No product with barcode <span className="tnum font-semibold">{current.code}</span> on Open Food Facts.</p>
+          <p className="text-sm text-ink">No product for <span className="tnum font-semibold">{current.code}</span></p>
           <div className="flex flex-wrap gap-2">
-            {onCreate && <Button size="sm" onClick={onCreate}><Plus className="h-4 w-4" /> Create it yourself</Button>}
+            {onCreate && <Button size="sm" onClick={onCreate}><Plus className="h-4 w-4" /> Create food</Button>}
             <Button size="sm" variant="outline" onClick={scanAgain}><ScanBarcode className="h-4 w-4" /> Scan again</Button>
           </div>
         </div>
@@ -370,7 +368,7 @@ export function BarcodeSheet({ open, onOpenChange, initialCode, onFood, onImport
 
       {phase === "offline" && (
         <div className="space-y-4 py-2">
-          <p className="flex items-start gap-2 text-sm text-muted"><WifiOff className="mt-0.5 h-4 w-4 shrink-0" /> You&apos;re offline. New barcodes need a connection; foods you&apos;ve saved still work.</p>
+          <p className="flex items-start gap-2 text-sm text-muted"><WifiOff className="mt-0.5 h-4 w-4 shrink-0" /> You&apos;re offline</p>
           <Button size="sm" variant="outline" onClick={() => req && setReq({ code: req.code, n: req.n + 1 })}>Try again</Button>
         </div>
       )}

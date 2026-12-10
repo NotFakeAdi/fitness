@@ -44,7 +44,7 @@ export function Tabs({ value, onValueChange, tabs, children, className }: {
     <RTabs.Root value={value} onValueChange={onValueChange} className={className}>
       <RTabs.List className="mb-5 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
         {tabs.map((t) => (
-          <RTabs.Trigger key={t.value} value={t.value} className="relative shrink-0 px-3 pb-2.5 pt-1 text-sm font-semibold text-muted transition-colors hover:text-ink data-[state=active]:text-ink">
+          <RTabs.Trigger key={t.value} value={t.value} className="relative flex min-h-10 shrink-0 items-center px-3 pb-1.5 pt-1 text-sm font-semibold text-muted transition-colors hover:text-ink data-[state=active]:text-ink">
             {t.label}
             {value === t.value && <motion.span layoutId={`tab-${id}`} className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-peach" />}
           </RTabs.Trigger>

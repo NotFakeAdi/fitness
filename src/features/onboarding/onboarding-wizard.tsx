@@ -97,7 +97,7 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
 
   const finishOnServer = async () => {
     const ok = await markOnboarded(user);
-    if (!ok) toast.warning("Saved on this device", { body: "Your account will ask again once you are back online." });
+    if (!ok) toast.warning("Saved on this device");
     onDone();
   };
 
@@ -121,7 +121,7 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
       });
       const created = await applyProgrammeChoice(a.programme, todayKey(current.timezone));
       await finishOnServer();
-      toast.success("You're set up", created ? { body: `${created} is your programme.` } : undefined);
+      toast.success("You're set up", created ? { body: created } : undefined);
     } catch (e) {
       toast.error("Could not save", { body: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -146,7 +146,7 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
             <header className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-rose to-plum text-sm font-black text-peach">D</span>
-                <span className="font-bold tracking-tight">Welcome to Dusk</span>
+                <span className="font-bold tracking-tight">Dusk</span>
               </div>
               <button
                 type="button"
@@ -154,15 +154,21 @@ function OnboardingWizard({ user, settings, onDone }: { user: SignedIn; settings
                 onClick={() => void skip()}
                 className="min-h-10 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:text-ink disabled:opacity-50"
               >
-                Skip for now
+                Skip
               </button>
             </header>
 
-            <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Steps">
+            <ol className="mt-8 flex items-center gap-2" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
               {STEPS.map((label, i) => (
-                <li key={label} aria-current={i === step ? "step" : undefined}>
-                  <div className={cn("h-1.5 rounded-full transition-colors", i <= step ? "bg-peach" : "bg-line")} />
-                  <span className={cn("mt-1.5 block text-xs font-semibold", i === step ? "text-ink" : "text-muted")}>{label}</span>
+                <li
+                  key={label}
+                  aria-current={i === step ? "step" : undefined}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-300",
+                    i === step ? "w-6 bg-peach" : i < step ? "w-2 bg-peach/60" : "w-2 bg-line",
+                  )}
+                >
+                  <span className="sr-only">{label}</span>
                 </li>
               ))}
             </ol>
@@ -212,7 +218,7 @@ function StepTitle({ title, body }: { title: string; body: string }) {
   return (
     <div className="mb-6">
       <Dialog.Title className="text-2xl font-extrabold tracking-tight text-ink">{title}</Dialog.Title>
-      <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-muted">{body}</Dialog.Description>
+      <Dialog.Description className="mt-1 text-sm text-muted">{body}</Dialog.Description>
     </div>
   );
 }
@@ -220,7 +226,7 @@ function StepTitle({ title, body }: { title: string; body: string }) {
 function UnitsStep({ a, setA }: StepProps) {
   return (
     <>
-      <StepTitle title="How do you weigh things?" body="Loads and bodyweight show in this unit. You can change it any time in Settings." />
+      <StepTitle title="Units" body="Change any time in Settings." />
       <div className="space-y-5">
         <div>
           <p className="mb-1.5 text-xs font-medium text-muted">Weight unit</p>
@@ -228,13 +234,13 @@ function UnitsStep({ a, setA }: StepProps) {
             className="w-full"
             value={a.weightUnit}
             onChange={(v) => setA((p) => ({ ...p, weightUnit: v }))}
-            options={[{ value: "kg", label: "Kilograms (kg)" }, { value: "lb", label: "Pounds (lb)" }]}
+            options={[{ value: "kg", label: "kg" }, { value: "lb", label: "lb" }]}
           />
         </div>
         <div className="flex items-start justify-between gap-4 rounded-2xl border border-line/70 bg-surface/70 p-4">
           <label htmlFor="onb-inhaler" className="min-w-0">
             <span className="block text-sm font-semibold text-ink">I use a reliever inhaler</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-muted">Adds &ldquo;inhaler within reach&rdquo; to the safety check before each workout.</span>
+            <span className="mt-0.5 block text-xs text-muted">Adds a pre-workout reminder.</span>
           </label>
           <Switch id="onb-inhaler" checked={a.usesInhaler} onCheckedChange={(v) => setA((p) => ({ ...p, usesInhaler: v }))} />
         </div>
@@ -253,7 +259,7 @@ const TARGET_FIELDS: { key: keyof Targets; label: string; unit: string }[] = [
 function TargetsStep({ a, setA }: StepProps) {
   return (
     <>
-      <StepTitle title="Daily targets" body="Optional. Leave any box blank and Dusk simply records what you eat without a target." />
+      <StepTitle title="Daily targets" body="Optional." />
       <div className="grid grid-cols-2 gap-3">
         {TARGET_FIELDS.map((f) => (
           <Field key={f.key} label={f.label} hint={f.unit}>
@@ -276,7 +282,7 @@ function ProgrammeStep({ a, setA }: StepProps) {
   const selected = a.programme.kind === "template" ? a.programme.templateId : null;
   return (
     <>
-      <StepTitle title="Pick a training split" body="Choose how many days a week you want to train, then a split. Or start blank and build your own later." />
+      <StepTitle title="Training split" body="Pick days per week, then a split." />
       <SplitChooser
         laterOption
         days={a.days}

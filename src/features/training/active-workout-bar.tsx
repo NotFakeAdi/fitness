@@ -93,7 +93,7 @@ export function ActiveWorkoutBar() {
         onOpenChange={setDiscard}
         danger
         title="Discard this workout?"
-        body="It ends now and is kept in history as abandoned with the sets you completed. It will not drive progression."
+        body="Saved as abandoned. Won't affect progression."
         confirmLabel="Discard"
         onConfirm={async () => {
           if (!session) return;

@@ -70,7 +70,7 @@ export function TimelineView() {
 
   return (
     <div>
-      <PageHeader title="Timeline" subtitle="Everything you logged, newest first. Tap an item to view or edit it." />
+      <PageHeader title="Timeline" />
       <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Filter by type">
         <button type="button" onClick={() => { setLimit(PAGE); setSelected(all ? new Set() : new Set(TIMELINE_KINDS.map((k) => k.value))); }}
           className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:min-h-10", all ? "border-peach bg-peach text-bg" : "border-line text-muted hover:text-ink")}>
@@ -91,7 +91,7 @@ export function TimelineView() {
       {!items ? (
         <div className="space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div>
       ) : items.length === 0 ? (
-        <EmptyState icon={<ListTree className="h-8 w-8" />} title={selected.size === 0 ? "No types selected" : "Nothing logged yet"} body={selected.size === 0 ? "Pick at least one type above." : "Workouts, food, weigh-ins, cardio and check-ins will show up here as you log them."} />
+        <EmptyState icon={<ListTree className="h-8 w-8" />} title={selected.size === 0 ? "No types selected" : "Nothing logged yet"} body={selected.size === 0 ? "Select a type above." : undefined} />
       ) : (
         <div className="space-y-5">
           {groups.map((g) => (
@@ -109,9 +109,7 @@ export function TimelineView() {
           <div ref={sentinel} />
           {hasMore ? (
             <div className="flex justify-center"><Button variant="secondary" onClick={() => setLimit((n) => n + PAGE)}>Load more</Button></div>
-          ) : (
-            <p className="py-4 text-center text-xs text-muted">That&apos;s everything.</p>
-          )}
+          ) : null}
         </div>
       )}
     </div>

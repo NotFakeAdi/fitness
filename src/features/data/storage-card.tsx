@@ -26,7 +26,7 @@ export function StorageCard() {
           ) : null
         }
       >
-        <span className="inline-flex items-center gap-2"><HardDrive className="h-4 w-4" /> Storage on this device</span>
+        <span className="inline-flex items-center gap-2"><HardDrive className="h-4 w-4" /> Storage</span>
       </CardTitle>
       {!info ? (
         <p className="text-sm text-muted">Checking…</p>
@@ -40,19 +40,14 @@ export function StorageCard() {
                 Used <span className="tnum text-ink">{formatBytes(info.usage)}</span>
               </span>
               <span>
-                of <span className="tnum">{formatBytes(info.quota)}</span> available
+                of <span className="tnum">{formatBytes(info.quota)}</span>
               </span>
             </div>
             <ProgressBar value={pct} tone={pct > 0.8 ? "warn" : "accent"} />
           </div>
-          {info.persisted ? (
-            <p className="text-muted">The browser has agreed to keep this site&apos;s data even when the device is low on space.</p>
-          ) : (
+          {info.persisted ? null : (
             <>
-              <p className="text-muted">
-                The browser may delete this site&apos;s data when the device runs low on space (Safari also clears it after weeks without a
-                visit unless the app is installed to the home screen). Ask it to keep the data:
-              </p>
+              <p className="text-muted">The browser may clear this data when space runs low.</p>
               <Button
                 variant="secondary"
                 size="sm"

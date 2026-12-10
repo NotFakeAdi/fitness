@@ -6,7 +6,7 @@ export function Card({ className, interactive, ...props }: React.HTMLAttributes<
   return (
     <div
       className={cn(
-        "rounded-2xl border border-line/30 bg-surface p-4 sm:p-5",
+        "rounded-2xl border border-line/40 bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5",
         interactive && "transition-colors hover:border-muted/50 hover:bg-elevated/80",
         className,
       )}

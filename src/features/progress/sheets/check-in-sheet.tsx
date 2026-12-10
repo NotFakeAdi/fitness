@@ -49,7 +49,7 @@ export function Rating({ value, onChange, low, high, label }: { value: number | 
 
 export function CheckInSheet({ open, onOpenChange, date }: { open: boolean; onOpenChange: (v: boolean) => void; date?: DateKey }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Daily check-in" description="One per day. Fill in only what you want to track.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Daily check-in">
       <CheckInForm key={date ?? "today"} initialDate={date} onDone={() => onOpenChange(false)} />
     </Sheet>
   );
@@ -107,7 +107,7 @@ function CheckInForm({ initialDate, onDone }: { initialDate?: DateKey; onDone: (
           <NumberInput value={f.sleepHours} onValue={(v) => { set("sleepHours", v); setError(null); }} placeholder="e.g. 7.5" />
         </Field>
       </div>
-      {existing && <p className="text-xs text-muted"><Badge tone="info">Editing</Badge> You already checked in for {formatDateKey(date)}; saving updates it.</p>}
+      {existing && <p className="text-xs text-muted"><Badge tone="info">Editing</Badge> {formatDateKey(date)}</p>}
       {SCALES.map((sc) => (
         <Rating key={sc.key} label={sc.label} low={sc.low} high={sc.high} value={f[sc.key]} onChange={(v) => { set(sc.key, v); setError(null); }} />
       ))}

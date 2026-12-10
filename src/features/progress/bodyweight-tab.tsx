@@ -90,13 +90,13 @@ export function BodyweightTab({ editId, onEditHandled }: { editId?: string | nul
 
   return (
     <div className="space-y-5">
-      <RangeBar earliest={earliest} />
+      <RangeBar earliest={earliest} action={entries.length > 0 ? <Button size="sm" onClick={openNew}><Plus className="h-4 w-4" /> Log</Button> : undefined} />
 
       {entries.length === 0 ? (
         <EmptyState
           icon={<Scale className="h-8 w-8" />}
           title="No weigh-ins yet"
-          body="Weigh yourself in the morning, 3–4 times a week. Weekly averages smooth out water and food swings."
+          body="Mornings, 3–4 times a week"
           action={<Button onClick={openNew}><Plus className="h-4 w-4" /> Log weigh-in</Button>}
         />
       ) : (
@@ -115,14 +115,14 @@ export function BodyweightTab({ editId, onEditHandled }: { editId?: string | nul
             </Card>
             <Card className={fast ? "border-warn/50 p-4" : "p-4"}>
               <Stat
-                label={<span className="inline-flex items-center gap-1">Weekly rate <Tip content="Change between the latest weekly (Mon–Sun) average and the week before (or the nearest earlier week with weigh-ins, up to 4 weeks back), divided by the weeks between them. Percent is relative to the earlier week."><span className="cursor-help text-muted/70">ⓘ</span></Tip></span>}
+                label={<span className="inline-flex items-center gap-1">Weekly rate <Tip content="Latest weekly average vs the previous one."><span className="cursor-help text-muted/70">ⓘ</span></Tip></span>}
                 value={derived.rate ? signed(kgTo(derived.rate.kgPerWeek, unit), 2) : "–"}
                 unit={derived.rate ? `${unit}/wk` : undefined}
-                sub={derived.rate ? <span className={fast ? "font-semibold text-warn" : undefined}>{signed(derived.rate.pctPerWeek, 2, "%")} per week</span> : "Needs weigh-ins in two different weeks"}
+                sub={derived.rate ? <span className={fast ? "font-semibold text-warn" : undefined}>{signed(derived.rate.pctPerWeek, 2, "%")} / wk</span> : "Needs two weeks"}
               />
             </Card>
             <Card className="p-4">
-              <Stat label="This week" value={<AnimatedNumber value={daysThisWeek} />} unit="of 3–4" sub={daysThisWeek >= 3 ? "Enough for a solid average" : "morning weigh-ins (Mon–Sun)"} />
+              <Stat label="This week" value={<AnimatedNumber value={daysThisWeek} />} unit="of 3–4" sub="Weigh-in days" />
             </Card>
           </div>
 
@@ -130,10 +130,9 @@ export function BodyweightTab({ editId, onEditHandled }: { editId?: string | nul
             <div className="flex gap-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm" role="alert">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warn" />
               <div>
-                <p className="font-semibold text-ink">Losing {fmtNum(Math.abs(derived.rate.pctPerWeek), 2)}% per week — faster than the ~{LOSS_GUIDE_PCT}% guide</p>
+                <p className="font-semibold text-ink">Losing {fmtNum(Math.abs(derived.rate.pctPerWeek), 2)}% / wk, above {LOSS_GUIDE_PCT}%</p>
                 <p className="mt-0.5 text-muted">
                   Week of {formatDateKey(derived.rate.from.weekStart, { day: "numeric", month: "short" })}: {fmtKg(derived.rate.from.avgKg, unit, 2)} → week of {formatDateKey(derived.rate.to.weekStart, { day: "numeric", month: "short" })}: {fmtKg(derived.rate.to.avgKg, unit, 2)}.
-                  {" "}Losing this fast on a cut is one of your deload triggers; watch strength on the main lifts and consider eating a little more.
                 </p>
               </div>
             </div>
@@ -141,23 +140,16 @@ export function BodyweightTab({ editId, onEditHandled }: { editId?: string | nul
 
           <div className="grid gap-5 lg:grid-cols-3">
             <Card className="lg:col-span-2">
-              <CardTitle action={<Button size="sm" onClick={openNew}><Plus className="h-4 w-4" /> Log</Button>}>Bodyweight ({unit})</CardTitle>
+              <CardTitle action={derived.trend ? <Tip content="Line of best fit through daily weights in this range."><span className="tnum cursor-help text-xs text-muted">Trend {signed(kgTo(derived.trend.kgPerWeek, unit), 2)} {unit}/wk</span></Tip> : undefined}>Bodyweight ({unit})</CardTitle>
               {derived.chart.length === 0 ? (
                 <NoData>No weigh-ins in this range.</NoData>
               ) : (
                 <>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <Legend items={[
-                      { label: "Weigh-ins", color: C.c3, dot: true },
-                      { label: "7-day average", color: C.c1 },
-                      { label: "Trend", color: C.c2, dashed: true },
-                    ]} />
-                    {derived.trend && (
-                      <Tip content={`Trend = straight line of best fit (least squares) through the daily weights in this range. Slope ${signed(kgTo(derived.trend.kgPerWeek, unit), 2)} ${unit}/week (${signed(derived.trend.pctPerWeek, 2, "%")}). It ignores day-to-day water and food swings; with few weigh-ins it can mislead.`}>
-                        <span className="cursor-help text-xs text-muted">Trend {signed(kgTo(derived.trend.kgPerWeek, unit), 2)} {unit}/wk ⓘ</span>
-                      </Tip>
-                    )}
-                  </div>
+                  <Legend className="mb-2" items={[
+                    { label: "Daily", color: C.c3, dot: true },
+                    { label: "7-day avg", color: C.c1 },
+                    { label: "Trend", color: C.c2, dashed: true },
+                  ]} />
                   <ChartBox height={260} label="Bodyweight chart">
                     <ComposedChart data={derived.chart} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
                       <CartesianGrid {...gridProps} />
@@ -187,7 +179,7 @@ export function BodyweightTab({ editId, onEditHandled }: { editId?: string | nul
               <Card>
                 <CardTitle>In this range</CardTitle>
                 <div className="grid grid-cols-2 gap-3">
-                  <Stat label="Average" value={derived.avgIn !== null ? fmtNum(kgTo(derived.avgIn, unit), 2) : "–"} unit={derived.avgIn !== null ? unit : undefined} sub={compare ? <Delta value={derived.avgIn !== null && derived.avgPrev !== null ? kgTo(derived.avgIn - derived.avgPrev, unit) : null} unit={unit} decimals={2} invert={s?.goals.phase === "cut"} neutral={!s?.goals.phase || s.goals.phase === "maintain"} none="No previous data" /> : undefined} />
+                  <Stat label="Average" value={derived.avgIn !== null ? fmtNum(kgTo(derived.avgIn, unit), 2) : "–"} unit={derived.avgIn !== null ? unit : undefined} sub={compare ? <Delta value={derived.avgIn !== null && derived.avgPrev !== null ? kgTo(derived.avgIn - derived.avgPrev, unit) : null} unit={unit} decimals={2} invert={s?.goals.phase === "cut"} neutral={!s?.goals.phase || s.goals.phase === "maintain"}  /> : undefined} />
                   <Stat label="Weigh-in days" value={derived.dailyIn.length} sub={`${listed.length} weigh-in${listed.length === 1 ? "" : "s"}`} />
                 </div>
               </Card>
@@ -244,7 +236,7 @@ function GoalCard({ gp, unit, goal }: { gp: ReturnType<typeof goalProgress> | nu
     return (
       <Card>
         <CardTitle>Goal</CardTitle>
-        <p className="text-sm text-muted">No bodyweight goal set.</p>
+        <p className="text-sm text-muted">No goal set</p>
         <Link href="/profile/settings" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-peach hover:underline pointer-coarse:min-h-10"><Target className="h-4 w-4" /> Set a goal</Link>
       </Card>
     );
@@ -257,13 +249,12 @@ function GoalCard({ gp, unit, goal }: { gp: ReturnType<typeof goalProgress> | nu
       <ProgressBar value={gp.fraction} tone={reached ? "good" : "accent"} />
       <div className="mt-2 flex justify-between text-xs text-muted">
         <span>Start {fmtKg(gp.startKg, unit, 1)}</span>
-        <span>Now {fmtKg(gp.currentKg, unit, 1)} <span className="text-muted/70">(7-day avg)</span></span>
+        <span>Now {fmtKg(gp.currentKg, unit, 1)}</span>
       </div>
       <p className="mt-3 text-sm text-ink">
         {reached ? "Goal reached." : `${fmtKg(Math.abs(gp.remainingKg), unit, 1)} to go`}
-        {!reached && gp.etaWeeks !== null && <span className="text-muted"> · ~{fmtNum(Math.ceil(gp.etaWeeks), 0)} weeks at the current weekly rate</span>}
+        {!reached && gp.etaWeeks !== null && <span className="text-muted"> · ~{fmtNum(Math.ceil(gp.etaWeeks), 0)} wk</span>}
       </p>
-      <p className="mt-1 text-[11px] text-muted">Start = your first logged day.</p>
     </Card>
   );
 }
@@ -273,7 +264,7 @@ function WeeklyTable({ weekly, unit }: { weekly: ReturnType<typeof weeklyAverage
   const rows = [...weekly].reverse();
   return (
     <Card>
-      <CardTitle action={<Tip content="Mean of each day's weigh-ins, Monday to Sunday. Weeks without weigh-ins are skipped, never filled in."><span className="cursor-help text-xs text-muted">How?</span></Tip>}>Weekly averages</CardTitle>
+      <CardTitle action={<Tip content="Mon–Sun mean. Empty weeks skipped."><span className="cursor-help text-xs text-muted">How?</span></Tip>}>Weekly averages</CardTitle>
       <div className="overflow-hidden rounded-xl border border-line/70">
         <table className="w-full text-sm">
           <thead className="bg-bg/40 text-xs text-muted">

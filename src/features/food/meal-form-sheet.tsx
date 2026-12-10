@@ -42,7 +42,7 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
     try {
       if (meal) await updateMeal(meal.id, clean);
       else await createMeal(clean);
-      toast.success(meal ? "Meal updated" : "Meal saved", meal ? { body: "Meals already logged keep their own entries." } : undefined);
+      toast.success(meal ? "Meal updated" : "Meal saved");
       onOpenChange(false);
     } catch (e) {
       toast.error("Couldn't save", { body: String((e as Error)?.message ?? e) });
@@ -58,7 +58,6 @@ export function MealFormSheet({ open, onOpenChange, meal, initialItems, initialN
       onOpenChange={onOpenChange}
       wide
       title={meal ? "Edit meal" : "New saved meal"}
-      description="A combination of your foods with quantities, logged in one tap."
       footer={
         <>
           {touched && error && <span className="mr-auto self-center text-xs text-bad">{error}</span>}

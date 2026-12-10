@@ -43,16 +43,16 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
               </div>
             </div>
           )}
-          <div className="@lg:hidden">
-            {kcalTarget !== null && kcal !== null && (
-              <div className="text-sm">
-                <span className="tnum font-semibold">{fmtNum(Math.abs(kcalTarget - kcal), 0)}</span>{" "}
-                <span className="text-muted">{kcal <= kcalTarget ? "kcal left" : "kcal over"}</span>
+          {kcalTarget !== null && (
+            <div className="min-w-0">
+              <div className={cn("tnum text-2xl font-bold tracking-tight", kcal !== null && kcal > kcalTarget ? "text-warn" : "text-ink")}>
+                {fmtNum(Math.abs(kcalTarget - (kcal ?? 0)), 0)}
               </div>
-            )}
-            <UnknownNote n={sum.unknown.calories} className="block" />
-            <div className="mt-0.5 text-xs text-muted">{sum.count} {sum.count === 1 ? "entry" : "entries"}</div>
-          </div>
+              <div className="text-xs text-muted">{kcal !== null && kcal > kcalTarget ? "kcal over" : "kcal left"}</div>
+              <UnknownNote n={sum.unknown.calories} className="mt-1 block" />
+            </div>
+          )}
+          {kcalTarget === null && <UnknownNote n={sum.unknown.calories} className="block" />}
         </div>
 
         <div className="grid flex-1 grid-cols-2 gap-x-5 gap-y-3.5">
@@ -76,19 +76,15 @@ export function NutritionSummary({ sum, entries, targets, onSetTargets, classNam
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs text-muted">
-        <span className="@max-lg:hidden">
-          {sum.count} {sum.count === 1 ? "entry" : "entries"}
-          {sum.unknown.calories > 0 && <> · <UnknownNote n={sum.unknown.calories} /> for calories</>}
-          {kcalTarget !== null && kcal !== null && <> · <span className="tnum text-ink">{fmtNum(Math.abs(kcalTarget - kcal), 0)}</span> {kcal <= kcalTarget ? "kcal left" : "kcal over"}</>}
-        </span>
-        <div className="flex items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2 text-xs text-muted">
+        <span className="tnum">{sum.count} {sum.count === 1 ? "entry" : "entries"}</span>
+        <div className="flex items-center gap-1">
           {micros.length > 0 && (
-            <button type="button" onClick={() => setMicrosOpen((o) => !o)} className="flex items-center gap-1 font-semibold text-muted hover:text-ink pointer-coarse:min-h-10" aria-expanded={microsOpen}>
+            <button type="button" onClick={() => setMicrosOpen((o) => !o)} className="flex min-h-10 items-center gap-1 rounded-lg px-2 font-semibold text-muted transition-colors hover:text-ink" aria-expanded={microsOpen}>
               Micros ({micros.length}) <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", microsOpen && "rotate-180")} />
             </button>
           )}
-          <button type="button" onClick={onSetTargets} className="flex items-center gap-1 font-semibold text-peach hover:underline pointer-coarse:min-h-10">
+          <button type="button" onClick={onSetTargets} className="flex min-h-10 items-center gap-1 rounded-lg px-2 font-semibold text-peach transition-colors hover:bg-white/5">
             <Target className="h-3.5 w-3.5" /> {hasTargets(t) ? "Edit targets" : "Set targets"}
           </button>
         </div>

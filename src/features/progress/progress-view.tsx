@@ -48,7 +48,7 @@ export function ProgressView() {
   return (
     <RangeProvider>
       {/* Called, not rendered, so PageHeader sees the three links and tiles them on phones. */}
-      <PageHeader title="Progress" subtitle="Strength, body, cardio and recovery — from what you logged." actions={ProgressHeaderLinks()} />
+      <PageHeader title="Progress" actions={ProgressHeaderLinks()} />
       <Tabs value={tab} onValueChange={setTab} tabs={TABS.map((t) => ({ value: t.value, label: t.label }))}>
         <TabPanel value="strength"><StrengthTab /></TabPanel>
         <TabPanel value="bodyweight"><BodyweightTab editId={tab === "bodyweight" ? editId : null} onEditHandled={clearOneShot} /></TabPanel>

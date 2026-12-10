@@ -62,7 +62,7 @@ function CalendarSheet({ open, onOpenChange, value, today, onPick }: { open: boo
   }, [open, gridStart]) ?? new Set<string>();
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Pick a day" description="Dots mark days with food logged.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Pick a day">
       <div className="mx-auto max-w-sm">
         <div className="mb-3 flex items-center justify-between">
           <Button size="icon" variant="ghost" aria-label="Previous month" onClick={() => setMonth(nextMonth(month, -1))}><ChevronLeft className="h-4 w-4" /></Button>

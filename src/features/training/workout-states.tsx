@@ -43,8 +43,7 @@ export function RecoveryScreen({ session, onFinish }: { session: WorkoutSession;
           </div>
           <h1 className="text-xl font-bold">Workout interrupted{at ? ` at ${formatTime(at, tz)}` : ""}</h1>
           <p className="mt-1 text-sm text-muted">
-            {session.name} · {sets?.length ?? 0} sets logged · {formatDuration(session.activeMs)} active.
-            The time away is not counted as training time.
+            {session.name} · {sets?.length ?? 0} sets · {formatDuration(session.activeMs)} active
           </p>
           <div className="mt-5 grid gap-2">
             <Button size="xl" onClick={() => void repo.update("sessions", session.id, resume(session, Date.now()))}>
@@ -64,11 +63,11 @@ export function RecoveryScreen({ session, onFinish }: { session: WorkoutSession;
         onOpenChange={setDiscard}
         danger
         title="Discard this workout?"
-        body="It ends now and is kept in history as abandoned, with the sets you completed. It will not drive progression."
+        body="Saved as abandoned. Won't affect progression."
         confirmLabel="Discard"
         onConfirm={async () => {
           await abandonWorkout(session.id);
-          toast.info("Workout discarded", { body: "Kept in history as abandoned." });
+          toast.info("Workout discarded");
           router.push("/training");
         }}
       />
@@ -76,7 +75,7 @@ export function RecoveryScreen({ session, onFinish }: { session: WorkoutSession;
         open={finish}
         onOpenChange={setFinish}
         title="Finish and save?"
-        body="The workout is saved as completed with the sets you logged, and recommendations are generated."
+        body="Saved with the sets you logged."
         confirmLabel="Finish"
         onConfirm={onFinish}
       />
@@ -91,8 +90,8 @@ export function SafetyStopped() {
         <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-bad/15 text-bad">
           <ShieldAlert className="h-7 w-7" />
         </div>
-        <h1 className="text-xl font-bold">Session stopped for safety</h1>
-        <p className="mt-1 text-sm text-muted">Logged as stopped. It does not count as a failed attempt and will not change your weights.</p>
+        <h1 className="text-xl font-bold">Stopped for safety</h1>
+        <p className="mt-1 text-sm text-muted">Won&apos;t change your weights.</p>
         <SafetyCareNote className="mt-4 text-left" />
         <Link href="/training" className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-xl bg-elevated font-semibold text-ink">Back to training</Link>
       </Card>

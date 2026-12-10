@@ -16,8 +16,8 @@ export function PrTable({ prs, unit, loadType }: { prs: ReturnType<typeof person
       <CardTitle action={<Badge tone="accent"><Trophy className="h-3 w-3" /> All time</Badge>}>Personal records</CardTitle>
       <div className="grid gap-3 sm:grid-cols-3">
         <PrTile label={loadType === "assisted" ? "Least assistance" : "Heaviest set"} value={prs.heaviest ? `${w(prs.heaviest.weight)} × ${prs.heaviest.reps}` : "–"} date={prs.heaviest?.dateKey} />
-        <PrTile label="Best e1RM" value={prs.bestE1rm?.e1rm != null ? fmtKg(prs.bestE1rm.e1rm, unit, 1) : "–"} sub={prs.bestE1rm ? `${w(prs.bestE1rm.weight)} × ${prs.bestE1rm.reps}` : loadType === "assisted" || loadType === "bodyweight" ? "Not calculated for this load type" : undefined} date={prs.bestE1rm?.dateKey} />
-        <PrTile label="Best session volume" value={prs.bestVolumeSession ? fmtKg(prs.bestVolumeSession.volumeKg, unit, 0) : "–"} date={prs.bestVolumeSession?.dateKey} />
+        <PrTile label="Best e1RM" value={prs.bestE1rm?.e1rm != null ? fmtKg(prs.bestE1rm.e1rm, unit, 1) : "–"} sub={prs.bestE1rm ? `${w(prs.bestE1rm.weight)} × ${prs.bestE1rm.reps}` : undefined} date={prs.bestE1rm?.dateKey} />
+        <PrTile label="Best volume" value={prs.bestVolumeSession ? fmtKg(prs.bestVolumeSession.volumeKg, unit, 0) : "–"} date={prs.bestVolumeSession?.dateKey} />
       </div>
       {prs.bestRepsAtWeight.length > 0 && (
         <div className="mt-4">

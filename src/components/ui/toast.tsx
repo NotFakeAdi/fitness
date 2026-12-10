@@ -16,7 +16,9 @@ function push(tone: Tone, title: string, opts?: { body?: string; action?: T["act
   const id = nextId++;
   items = [...items, { id, title, tone, body: opts?.body, action: opts?.action }].slice(-4);
   emit();
-  setTimeout(() => dismiss(id), opts?.duration ?? (opts?.action ? 6000 : 3200));
+  // Toasts with an action (Undo, Reload…) stay at least 8 s so there is time to use it.
+  const duration = opts?.action ? Math.max(opts.duration ?? 8000, 8000) : (opts?.duration ?? 3200);
+  setTimeout(() => dismiss(id), duration);
   return id;
 }
 function dismiss(id: number) {

@@ -31,7 +31,7 @@ function photoUrl(p: ProgressPhoto): string {
 export const StoredLocallyNote = ({ className }: { className?: string }) => (
   <p className={cn("flex items-start gap-1.5 text-xs text-muted", className)}>
     <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-    Stored on this device only — not synced or backed up to the cloud. Clearing site data or losing the device deletes them.
+    On this device only, not backed up
   </p>
 );
 
@@ -62,8 +62,8 @@ export function PhotosSection() {
     <Card id="photos" className="scroll-mt-24">
       <CardTitle action={
         <div className="flex flex-wrap justify-end gap-2">
-          {(photos?.length ?? 0) >= 2 && <Button size="sm" variant="secondary" onClick={() => setCompareOpen(true)}><SplitSquareHorizontal className="h-4 w-4" /> Compare</Button>}
-          <Button size="sm" variant="secondary" onClick={() => cameraRef.current?.click()} className="sm:hidden"><Camera className="h-4 w-4" /> Camera</Button>
+          {(photos?.length ?? 0) >= 2 && <Button size="sm" variant="ghost" onClick={() => setCompareOpen(true)}><SplitSquareHorizontal className="h-4 w-4" /> Compare</Button>}
+          <Button size="sm" variant="ghost" onClick={() => cameraRef.current?.click()} className="sm:hidden"><Camera className="h-4 w-4" /> Camera</Button>
           <Button size="sm" onClick={() => fileRef.current?.click()}><ImagePlus className="h-4 w-4" /> Add photo</Button>
         </div>
       }>Progress photos</CardTitle>
@@ -72,7 +72,7 @@ export function PhotosSection() {
       <StoredLocallyNote className="mb-4" />
 
       {!photos ? null : photos.length === 0 ? (
-        <EmptyState icon={<Camera className="h-8 w-8" />} title="No photos yet" body="Same light, same spot, same poses each time makes comparisons honest." />
+        <EmptyState icon={<Camera className="h-8 w-8" />} title="No photos yet" />
       ) : (
         <div className="space-y-4">
           {byDate.map(([date, ps]) => (
@@ -103,7 +103,7 @@ export function PhotosSection() {
           </div>
         )}
       </Sheet>
-      <Sheet open={compareOpen} onOpenChange={setCompareOpen} title="Compare photos" description="Drag the slider to reveal one over the other." wide>
+      <Sheet open={compareOpen} onOpenChange={setCompareOpen} title="Compare photos" wide>
         {photos && photos.length >= 2 && <CompareView photos={photos} />}
       </Sheet>
     </Card>
@@ -142,7 +142,7 @@ function PhotoSaveForm({ file, onDone }: { file: File; onDone: () => void }) {
       // Shrink to 1080 px WebP/JPEG first; falls back to the original file.
       const blob = await compressPhoto(file);
       await createRec("photos", { dateKey: date, pose: label, blob, mime: blob.type || file.type || "image/jpeg", note: note.trim() });
-      toast.success("Photo saved on this device");
+      toast.success("Photo saved");
       onDone();
     } catch (err) {
       toast.error("Could not save the photo", { body: String(err) });
@@ -200,7 +200,7 @@ function CompareView({ photos }: { photos: ProgressPhoto[] }) {
           <NativeSelect value={b.id} onChange={(e) => setBId(e.target.value)}>{sorted.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}</NativeSelect>
         </Field>
       </div>
-      {a.pose !== b.pose && <p className="text-xs text-warn">These photos have different poses ({a.pose} vs {b.pose}).</p>}
+      {a.pose !== b.pose && <p className="text-xs text-warn">Different poses: {a.pose} vs {b.pose}</p>}
       <div className="relative mx-auto aspect-[3/4] max-h-[60dvh] w-full max-w-md select-none overflow-hidden rounded-2xl border border-line bg-bg">
         <img src={photoUrl(b)} alt={`After: ${label(b)}`} className="absolute inset-0 h-full w-full object-cover" draggable={false} />
         <img src={photoUrl(a)} alt={`Before: ${label(a)}`} className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} draggable={false} />

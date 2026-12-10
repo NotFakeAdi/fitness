@@ -59,7 +59,7 @@ export function RecoveryTab({ openDate, onOpenHandled }: { openDate?: string | n
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today · {formatDateKey(today)}</p>
-          <p className="mt-1 text-sm text-ink">{todays ? <CheckInSummary c={todays} /> : "No check-in yet today."}</p>
+          <p className="mt-1 text-sm text-ink">{todays ? <CheckInSummary c={todays} /> : "Not checked in"}</p>
         </div>
         <Button onClick={() => setSheet({ open: true, date: today })} variant={todays ? "secondary" : "primary"}>
           {todays ? <><Pencil className="h-4 w-4" /> Edit check-in</> : <><Plus className="h-4 w-4" /> Check in</>}
@@ -67,17 +67,17 @@ export function RecoveryTab({ openDate, onOpenHandled }: { openDate?: string | n
       </Card>
 
       {checkins.length === 0 ? (
-        <EmptyState icon={<BedDouble className="h-8 w-8" />} title="No check-ins yet" body="A 20-second daily check-in on sleep, energy, soreness and readiness shows how recovery tracks your training." />
+        <EmptyState icon={<BedDouble className="h-8 w-8" />} title="No check-ins yet" />
       ) : (
         <>
           <Card>
-            <CardTitle action={<span className="text-xs text-muted">{last7.days} of 7 days checked in</span>}>Last 7 days · averages</CardTitle>
+            <CardTitle action={<span className="tnum text-xs text-muted">{last7.days}/7 days</span>}>Last 7 days</CardTitle>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {CHECKIN_METRICS.map((m) => (
                 <div key={m.key} className="rounded-xl border border-line/60 bg-bg/30 p-3">
                   <div className="text-xs text-muted">{m.label}</div>
                   <div className="tnum mt-1 text-xl font-bold text-ink">{fmtMetric(m.key, last7.values[m.key])}</div>
-                  <div className="text-[11px] text-muted">{last7.counts[m.key] ? `${last7.counts[m.key]} entr${last7.counts[m.key] === 1 ? "y" : "ies"}` : "not recorded"}</div>
+                  <div className="text-[11px] text-muted">{last7.counts[m.key] ? `${last7.counts[m.key]} day${last7.counts[m.key] === 1 ? "" : "s"}` : "–"}</div>
                 </div>
               ))}
             </div>
@@ -90,10 +90,10 @@ export function RecoveryTab({ openDate, onOpenHandled }: { openDate?: string | n
                 <Segmented size="sm" value={metric} onChange={setMetric} options={CHECKIN_METRICS.map((m) => ({ value: m.key, label: m.label }))} />
               </div>
               {series.filter((r) => r.value !== null).length === 0 ? (
-                <NoData>No {meta.label.toLowerCase()} recorded in this range.</NoData>
+                <NoData>No {meta.label.toLowerCase()} in this range</NoData>
               ) : (
                 <>
-                  <Legend className="mb-2" items={[{ label: "Daily", color: C.c3, dot: true }, { label: "7-day average", color: C.c1 }]} />
+                  <Legend className="mb-2" items={[{ label: "Daily", color: C.c3, dot: true }, { label: "7-day avg", color: C.c1 }]} />
                   <ChartBox height={230} label={`${meta.label} trend`}>
                     <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
                       <CartesianGrid {...gridProps} />
@@ -113,8 +113,7 @@ export function RecoveryTab({ openDate, onOpenHandled }: { openDate?: string | n
               )}
             </Card>
             <Card>
-              <CardTitle>Range averages</CardTitle>
-              <p className="mb-3 text-xs text-muted">{cur.days} check-in day{cur.days === 1 ? "" : "s"} in range. Each average uses only days that recorded it.</p>
+              <CardTitle action={<span className="tnum text-xs text-muted">{cur.days} day{cur.days === 1 ? "" : "s"}</span>}>Range averages</CardTitle>
               <ul className="space-y-2.5">
                 {CHECKIN_METRICS.map((m) => {
                   const v = cur.values[m.key], p = before.values[m.key];
@@ -123,7 +122,7 @@ export function RecoveryTab({ openDate, onOpenHandled }: { openDate?: string | n
                       <span className="text-muted">{m.label}</span>
                       <span className="text-right">
                         <span className="tnum font-semibold text-ink">{fmtMetric(m.key, v)}</span>
-                        {compare && <span className="block text-[11px]"><Delta value={v !== null && p !== null ? v - p : null} invert={m.key === "soreness"} none="no previous data" /></span>}
+                        {compare && <span className="block text-[11px]"><Delta value={v !== null && p !== null ? v - p : null} invert={m.key === "soreness"} /></span>}
                       </span>
                     </li>
                   );

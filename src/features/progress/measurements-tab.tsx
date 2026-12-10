@@ -55,9 +55,9 @@ export function MeasurementsTab() {
 
   return (
     <div className="space-y-5">
-      <RangeBar earliest={earliest} />
+      <RangeBar earliest={earliest} action={<Button size="sm" onClick={() => setSheet({ open: true, entry: null, site: active ?? undefined })}><Plus className="h-4 w-4" /> Log</Button>} />
       <Card>
-        <CardTitle action={<Button size="sm" onClick={() => setSheet({ open: true, entry: null })}><Plus className="h-4 w-4" /> Log</Button>}>Sites ({lu})</CardTitle>
+        <CardTitle>Sites ({lu})</CardTitle>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {sites.map((x) => {
             const h = bySite.get(x) ?? [];
@@ -77,19 +77,19 @@ export function MeasurementsTab() {
                   <>
                     <div className="tnum mt-1 text-lg font-bold text-ink">{fmtLen(last.valueCm, lu)}</div>
                     <div className="truncate text-[11px] text-muted">
-                      {before ? <>{signed(cmTo(last.valueCm - before.valueCm, lu), 1)} vs prev.</> : "First entry"}
+                      {before ? <>{signed(cmTo(last.valueCm - before.valueCm, lu), 1)} last</> : "First"}
                       {h.length > 2 && <> · {signed(cmTo(last.valueCm - first.valueCm, lu), 1)} total</>}
                     </div>
                   </>
                 ) : (
-                  <div className="mt-1 text-sm text-muted/80">Not measured yet</div>
+                  <div className="tnum mt-1 text-lg font-bold text-muted/50">–</div>
                 )}
               </button>
             );
           })}
         </div>
         <div className="mt-3 flex max-w-sm gap-2">
-          <Input value={newSite} onChange={(e) => setNewSite(e.target.value)} placeholder="Add a site, e.g. hips" className="h-10" aria-label="New measurement site" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addSite(); } }} />
+          <Input value={newSite} onChange={(e) => setNewSite(e.target.value)} placeholder="New site" className="h-10" aria-label="New measurement site" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addSite(); } }} />
           <Button variant="secondary" onClick={addSite} disabled={!newSite.trim()}><Plus className="h-4 w-4" /> Add</Button>
         </div>
       </Card>
@@ -97,19 +97,17 @@ export function MeasurementsTab() {
       {active && (
         <div className="grid gap-5 lg:grid-cols-3">
           <Card className="lg:col-span-2">
-            <CardTitle action={<Button size="sm" variant="secondary" onClick={() => setSheet({ open: true, entry: null, site: active })}><Plus className="h-4 w-4" /> {capitalize(active)}</Button>}>
-              {capitalize(active)} ({lu})
-            </CardTitle>
+            <CardTitle>{capitalize(active)} ({lu})</CardTitle>
             {hist.length === 0 ? (
-              <EmptyState icon={<Ruler className="h-8 w-8" />} title={`No ${active} measurements yet`} body="Measure at the same spot, relaxed, same time of day." />
+              <EmptyState icon={<Ruler className="h-8 w-8" />} title={`No ${active} measurements yet`} />
             ) : data.length === 0 ? (
               <NoData>No {active} measurements in this range.</NoData>
             ) : (
               <>
                 {compare && (
                   <p className="mb-2 text-xs text-muted">
-                    Latest in range {fmtLen(lastIn?.valueCm, lu)} ·{" "}
-                    <Delta value={lastIn && lastPrev ? cmTo(lastIn.valueCm - lastPrev.valueCm, lu) : null} unit={lu} neutral none="no entry in the previous period" />
+                    Latest {fmtLen(lastIn?.valueCm, lu)} ·{" "}
+                    <Delta value={lastIn && lastPrev ? cmTo(lastIn.valueCm - lastPrev.valueCm, lu) : null} unit={lu} neutral />
                   </p>
                 )}
                 <ChartBox height={240} label={`${active} measurements`}>
@@ -129,7 +127,7 @@ export function MeasurementsTab() {
           <Card>
             <CardTitle>History</CardTitle>
             {hist.length === 0 ? (
-              <p className="text-sm text-muted">Nothing logged for {active}.</p>
+              <p className="text-sm text-muted">Nothing logged</p>
             ) : (
               <ul className="max-h-80 divide-y divide-line/50 overflow-y-auto pr-1">
                 {[...hist].reverse().map((e, i, arr) => {
@@ -138,7 +136,7 @@ export function MeasurementsTab() {
                     <li key={e.id} className="flex items-center gap-2 py-2">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-ink">{formatDateKey(e.dateKey, { day: "numeric", month: "short", year: "numeric" })}</p>
-                        <p className="truncate text-[11px] text-muted">{older ? `${signed(cmTo(e.valueCm - older.valueCm, lu), 1)} ${lu} vs previous` : "first entry"}{e.note ? ` · ${e.note}` : ""}</p>
+                        <p className="truncate text-[11px] text-muted">{older ? `${signed(cmTo(e.valueCm - older.valueCm, lu), 1)} ${lu}` : "First"}{e.note ? ` · ${e.note}` : ""}</p>
                       </div>
                       <span className="tnum font-semibold text-ink">{fmtLen(e.valueCm, lu)}</span>
                       <Menu

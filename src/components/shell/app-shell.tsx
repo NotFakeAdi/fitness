@@ -88,9 +88,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RegisterServiceWorker />
       <div className="flex min-h-dvh">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/60 bg-[#191d1b] px-4 py-6 backdrop-blur lg:flex">
-          <Link href="/dashboard" className="mb-8 flex items-center gap-2.5 px-2">
-            <span className="text-4xl font-bold tracking-tight text-peach">dusk.</span>
+        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/50 bg-[color-mix(in_srgb,var(--surface)_45%,var(--bg))] px-4 py-6 lg:flex">
+          <Link href="/dashboard" aria-label="Dusk home" className="mb-8 flex min-h-10 items-center rounded-xl px-3">
+            <span className="text-3xl font-bold tracking-tight text-peach">dusk.</span>
           </Link>
           <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
             {SIDEBAR_NAV.map((n) => {
@@ -135,8 +135,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Mobile top bar */}
           {!focusMode && (
-            <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line/40 bg-bg/80 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
-              <Link href="/dashboard" className="flex items-center gap-2">
+            <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line/30 bg-bg/85 px-2 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
+              <Link href="/dashboard" aria-label="Dusk home" className="flex min-h-10 items-center rounded-xl px-2">
                 <span className="text-2xl font-bold tracking-tight text-peach">dusk.</span>
               </Link>
               <SyncIndicator compact />
@@ -146,7 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main className={cn("mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10", focusMode ? "pb-10" : "pb-28 lg:pb-12")}>
             {error ? (
               <div className="rounded-2xl border border-bad/40 bg-bad/10 p-5 text-sm text-bad">
-                Local storage could not be opened: {error}. Private browsing or blocked site data can cause this.
+                Storage unavailable: {error}. Private browsing or blocked site data can cause this.
               </div>
             ) : !ready ? (
               <div className="space-y-4" data-testid="app-booting">

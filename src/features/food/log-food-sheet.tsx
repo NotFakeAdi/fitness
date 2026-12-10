@@ -8,8 +8,7 @@ import { nutrientsFor } from "@/lib/food/totals";
 import { agoText, findRecentSame } from "@/lib/food/foods";
 import { fmtQty, servingText, unitLabel } from "@/lib/food/units";
 import { deleteEntries, deleteEntry, logFood, restoreEntries, updateEntry } from "@/lib/food/actions";
-import { offCodeOf } from "@/lib/food/open-food-facts";
-import { MacroGrid, SourceTag } from "./parts";
+import { MoreOptions, ResultLine } from "./parts";
 import { QuantityPicker } from "./quantity-picker";
 import { GroupInput } from "./group-input";
 import { useOpId, useRecentEntries } from "./hooks";
@@ -74,7 +73,7 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
           loggedToast(`Logged ${target.food.name}`, r.entries.map((e) => e.id));
           onOpenChange(false);
         } else if (r.status === "duplicate") {
-          toast.info("Already logged", { body: "That tap was a repeat, so it was not logged twice." });
+          toast.info("Already logged");
           onOpenChange(false);
         } else toast.error(r.reason);
       } else {
@@ -104,15 +103,7 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
       open={open}
       onOpenChange={onOpenChange}
       title={info.name}
-      description={
-        <span className="flex flex-wrap items-center gap-1.5">
-          {info.brand && <span>{info.brand} ·</span>}
-          <span>{servingText(info)}</span>
-          <SourceTag source={info.source} />
-          {target.kind === "food" && offCodeOf(target.food) && <span className="text-info/90">Open Food Facts</span>}
-          {target.kind === "entry" && target.entry.foodId && <span className="text-muted/70">· values as logged</span>}
-        </span>
-      }
+      description={<>{info.brand && <>{info.brand} · </>}per {servingText(info)}</>}
       footer={
         <>
           {target.kind === "entry" && <Button variant="danger" className="mr-auto" onClick={remove}>Delete</Button>}
@@ -133,27 +124,23 @@ export function LogFoodSheet({ open, onOpenChange, target, dateKey, defaultGroup
           autoFocus
           onSubmit={submit}
         />
-        <MacroGrid n={state.quantity && state.quantity > 0 ? preview : null} />
-        {preview && Object.keys(preview.micros).length > 0 && (
-          <p className="text-xs text-muted">Includes {Object.keys(preview.micros).length} micronutrient{Object.keys(preview.micros).length === 1 ? "" : "s"}.</p>
-        )}
+        <ResultLine n={state.quantity && state.quantity > 0 ? preview : null} />
         {again && (
           <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn" role="status">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Logged again? You logged {fmtQty(again.quantity)} {unitLabel(again.unit, again.quantity)} of this{" "}
-              {agoText(again.createdAt)}.
-            </span>
+            <span>Already logged {fmtQty(again.quantity)} {unitLabel(again.unit, again.quantity)} {agoText(again.createdAt)}</span>
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <Field label="Label" hint="optional">
-            <GroupInput value={state.group} onChange={(g) => setState((s) => ({ ...s, group: g }))} />
-          </Field>
-          <Field label="Day" hint={state.day === dateKey ? undefined : formatDateKey(state.day)}>
-            <Input type="date" value={state.day} required onChange={(e) => e.target.value && setState((s) => ({ ...s, day: e.target.value }))} className="h-10 text-sm sm:w-40" />
-          </Field>
-        </div>
+        <MoreOptions key={String(open)} defaultOpen={!!state.group} summary={<>{state.group || "No label"} · {formatDateKey(state.day)}</>}>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <Field label="Label">
+              <GroupInput value={state.group} onChange={(g) => setState((s) => ({ ...s, group: g }))} />
+            </Field>
+            <Field label="Day">
+              <Input type="date" value={state.day} required onChange={(e) => e.target.value && setState((s) => ({ ...s, day: e.target.value }))} className="h-10 text-sm sm:w-40" />
+            </Field>
+          </div>
+        </MoreOptions>
       </form>
     </Sheet>
   );

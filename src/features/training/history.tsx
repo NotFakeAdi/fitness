@@ -55,7 +55,7 @@ export function HistoryList() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="History" subtitle="Every session, including ended and stopped ones." />
+      <PageHeader title="History" />
       <div className="flex flex-wrap items-center gap-2">
         <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
           <Segmented
@@ -85,8 +85,7 @@ export function HistoryList() {
       ) : list.length === 0 ? (
         <EmptyState
           icon={<HistoryIcon className="h-8 w-8" />}
-          title={data.sessions.length ? "Nothing matches these filters" : "No workouts yet"}
-          body={data.sessions.length ? "Try another status or day." : "Your sessions appear here after your first workout."}
+          title={data.sessions.length ? "No matches" : "No workouts yet"}
           action={!data.sessions.length ? <Link href="/training/workout" className="font-semibold text-peach hover:underline">Start a workout</Link> : undefined}
         />
       ) : (
@@ -155,7 +154,6 @@ export function SessionDetail({ id }: { id: string }) {
     return (
       <EmptyState
         title="Session not found"
-        body="It may have been deleted."
         action={<Link href="/training/history" className="font-semibold text-peach hover:underline">Back to history</Link>}
       />
     );
@@ -198,16 +196,22 @@ export function SessionDetail({ id }: { id: string }) {
       {rest ? (
         <Card className="flex items-center gap-3">
           <BedDouble className="h-6 w-6 text-info" />
-          <p className="text-sm text-muted">Active rest day logged. No lifting.</p>
+          <p className="text-sm text-muted">Active rest day</p>
         </Card>
       ) : (
         <Card>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-4">
             <Stat label="Active" value={formatDuration(session.activeMs)} />
-            <Stat label="Paused" value={formatDuration(session.pausedMs)} />
-            <Stat label="Interrupted" value={formatDuration(session.interruptedMs)} />
-            <Stat label={`Volume (${unit})`} value={fmtVolume(vol, unit)} sub={`${done.length} sets · ${prs.length} PR`} />
+            <Stat label={`Volume (${unit})`} value={fmtVolume(vol, unit)} />
+            <Stat label="Sets" value={String(done.length)} sub={prs.length ? `${prs.length} PR` : undefined} />
           </div>
+          {(session.pausedMs > 0 || session.interruptedMs > 0) && (
+            <p className="tnum mt-3 border-t border-line/50 pt-3 text-xs text-muted">
+              {session.pausedMs > 0 && `Paused ${formatDuration(session.pausedMs)}`}
+              {session.pausedMs > 0 && session.interruptedMs > 0 && " · "}
+              {session.interruptedMs > 0 && `Interrupted ${formatDuration(session.interruptedMs)}`}
+            </p>
+          )}
         </Card>
       )}
 
@@ -260,7 +264,6 @@ export function SessionDetail({ id }: { id: string }) {
                     </li>
                   ))}
                 </ul>
-                {exSets.some((s) => !s.completedAt) && <p className="mt-1.5 px-1 text-xs text-muted">Faded rows were not completed.</p>}
               </div>
             )}
             {we.notes && <p className="mt-2 rounded-lg bg-bg/50 p-2 text-sm text-muted">{we.notes}</p>}
@@ -289,7 +292,7 @@ export function SessionDetail({ id }: { id: string }) {
           value={session.notes}
           saveKey={`session-notes:${session.id}`}
           onCommit={(v) => repo.update("sessions", session.id, { notes: v })}
-          placeholder="Add notes about this session…"
+          placeholder="Add notes"
           className="min-h-20 text-sm"
           aria-label="Session notes"
         />
@@ -300,7 +303,7 @@ export function SessionDetail({ id }: { id: string }) {
         onOpenChange={setConfirmDelete}
         danger
         title="Delete this session?"
-        body="It disappears from history and the rotation. You can undo for a few seconds."
+        body="Removes it from history and the rotation."
         confirmLabel="Delete"
         onConfirm={async () => {
           const ids = await deleteWorkout(session.id);

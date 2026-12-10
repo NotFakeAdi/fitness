@@ -79,23 +79,18 @@ export function BackupCard() {
 
   return (
     <Card>
-      <CardTitle action={lastBackupAt ? <Badge tone="neutral">Last {relativeTime(lastBackupAt, now)}</Badge> : <Badge tone="warn">Never backed up to a file</Badge>}>
+      <CardTitle action={lastBackupAt ? <span title={formatDateTime(lastBackupAt, tz)}><Badge tone="neutral">Last {relativeTime(lastBackupAt, now)}</Badge></span> : <Badge tone="warn">Never exported</Badge>}>
         Backup file
       </CardTitle>
-      <p className="mb-3 text-sm text-muted">
-        A full JSON copy of everything (workouts, food, body, settings, including deleted items so restores stay accurate). Works with or
-        without cloud sync.
-        {lastBackupAt && <> Last export: <span className="text-ink">{formatDateTime(lastBackupAt, tz)}</span>.</>}
-      </p>
+      <p className="mb-3 text-sm text-muted">Full copy of all your data.</p>
 
       <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line/60 bg-bg/40 p-3">
         <div className="min-w-0 text-sm">
           <p className="font-medium text-ink">Include progress photos</p>
           <p className="text-xs text-muted">
-            {photos?.count ? `${photos.count} photo${photos.count === 1 ? "" : "s"}, ${formatBytes(photos.bytes)} (about a third larger in the file).` : "No photos stored."}{" "}
-            Photos never sync to the cloud; this file is their only backup.
+            {photos?.count ? `${photos.count} photo${photos.count === 1 ? "" : "s"} · ${formatBytes(photos.bytes)} · never synced` : "No photos stored"}
           </p>
-          {includePhotos && photoBig && <p className="mt-1 text-xs text-warn">Large file: the download may be slow and some phones may struggle to save it.</p>}
+          {includePhotos && photoBig && <p className="mt-1 text-xs text-warn">Large file, may be slow to save</p>}
         </div>
         <Switch checked={includePhotos} onCheckedChange={setIncludePhotos} label="Include progress photos" />
       </div>
@@ -126,10 +121,7 @@ export function BackupCard() {
       >
         {pending && (
           <div className="space-y-3 text-sm">
-            <p className="text-muted">
-              Merge by record: anything missing here is added; a record is replaced only when the backup&apos;s copy is newer. Nothing is
-              deleted. Restored records sync to the cloud when sync is on.
-            </p>
+            <p className="text-muted">Adds missing records and replaces older ones. Nothing is deleted.</p>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="text-xs text-muted">
@@ -191,7 +183,7 @@ export function CsvCard() {
   return (
     <Card>
       <CardTitle>Spreadsheet export</CardTitle>
-      <p className="mb-3 text-sm text-muted">CSV files for Excel, Numbers or Sheets. Values are in kg, cm, km and kcal; unknown values are left blank. Not a backup: use the JSON file to restore.</p>
+      <p className="mb-3 text-sm text-muted">CSV in kg, cm, km and kcal. Not restorable.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {CSV_KINDS.map((k) => (
           <Button key={k.kind} variant="secondary" className="justify-start" disabled={busy !== null} onClick={() => void run(k.kind, k.file)}>

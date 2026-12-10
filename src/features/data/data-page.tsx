@@ -9,9 +9,9 @@ import { SyncCard } from "./sync-card";
 export function DataPage() {
   return (
     <div>
-      <PageHeader title="Data & backup" subtitle="Where your data lives, how it is backed up, and how to get it out." />
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-5">
+      <PageHeader title="Data & backup" />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4">
           <FirstSyncCard />
           <FadeIn>
             <SyncCard />
@@ -21,7 +21,7 @@ export function DataPage() {
             <StorageCard />
           </FadeIn>
         </div>
-        <div className="space-y-5">
+        <div className="space-y-4">
           <FadeIn delay={0.05}>
             <BackupCard />
           </FadeIn>

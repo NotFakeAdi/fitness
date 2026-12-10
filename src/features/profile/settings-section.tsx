@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Card, Collapse } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-export interface SectionDef { id: string; title: string; icon: React.ComponentType<{ className?: string }>; blurb: string }
+export interface SectionDef { id: string; title: string; icon: React.ComponentType<{ className?: string }> }
 
 /** One settings card: a static header on desktop, a collapsible one on mobile. */
 export function Section({ def, summary, desktop, open, onToggle, children }: {
@@ -17,7 +17,7 @@ export function Section({ def, summary, desktop, open, onToggle, children }: {
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-peach"><Icon className="h-4 w-4" aria-hidden /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-ink">{def.title}</span>
-        <span className="block truncate text-xs text-muted">{desktop ? def.blurb : summary}</span>
+        <span className="tnum block truncate text-xs text-muted">{summary}</span>
       </span>
     </>
   );

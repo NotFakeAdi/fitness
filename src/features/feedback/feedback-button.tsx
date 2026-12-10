@@ -66,7 +66,7 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
     if (!canSend) return;
     const wait = feedbackCooldownLeft();
     if (wait > 0) {
-      toast.info("Just a moment", { body: `You can send again in ${Math.ceil(wait / 1000)} s. Your draft is kept.` });
+      toast.info(`Try again in ${Math.ceil(wait / 1000)} s`, { body: "Your draft is saved." });
       return;
     }
     setSending(true);
@@ -84,7 +84,7 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
       writeLocal(KEYS.feedbackSentAt, String(Date.now()));
       edit("");
       setOpen(false);
-      toast.success("Thanks, it's sent");
+      toast.success("Feedback sent");
     } catch (e) {
       toast.error("Could not send", { body: `Your draft is kept. ${e instanceof Error ? e.message : ""}`.trim() });
     } finally {
@@ -97,9 +97,11 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
       <button
         type="button"
         onClick={openSheet}
-        aria-label="Report a bug or send feedback"
+        aria-label="Send feedback"
+        title="Send feedback"
         className={cn(
-          "pointer-events-auto fixed right-3 z-30 inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-elevated/90 px-3 text-xs font-semibold text-muted shadow-lg backdrop-blur-xl transition-colors hover:text-ink",
+          // Mobile: a quiet 40px icon button. Desktop: a small labelled pill.
+          "pointer-events-auto fixed right-3 z-30 inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full border border-line/70 bg-surface/80 text-xs font-semibold text-muted shadow-[var(--shadow-card)] backdrop-blur-xl transition-colors hover:border-line hover:text-ink lg:h-9 lg:w-auto lg:px-3",
           // Mobile: above the bottom nav, and above the ActiveWorkoutBar when a workout is live.
           lifted ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5rem+env(safe-area-inset-bottom))]",
           // Desktop: bottom-left of the content area, clear of the sidebar and the workout bar (bottom-right).
@@ -108,14 +110,14 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
         )}
       >
         <MessageSquareWarning className="h-4 w-4" aria-hidden />
-        Feedback
+        <span className="hidden lg:inline">Feedback</span>
       </button>
 
       <Sheet
         open={open}
         onOpenChange={setOpen}
-        title="Report a bug or send feedback"
-        description="Goes straight to the developer, with this page's address and basic device details."
+        title="Feedback"
+        description="Includes this page and basic device details."
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>Close</Button>
@@ -149,7 +151,7 @@ export function FeedbackButton({ user, lifted }: { user: SignedIn; lifted?: bool
           {!online && (
             <p className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-ink">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
-              You&apos;re offline. Your draft is kept on this device. Send it once you have a connection.
+              Offline. Your draft is saved.
             </p>
           )}
         </div>

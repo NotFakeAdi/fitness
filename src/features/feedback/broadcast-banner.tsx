@@ -69,7 +69,7 @@ export function BroadcastBanner({ user }: { user: SignedIn }) {
           writeLocal(KEYS.broadcastDismissed, version);
           setDismissed(version);
         }}
-        className="-m-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
+        className="-m-1.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-ink"
         aria-label="Dismiss announcement"
       >
         <X className="h-4 w-4" />
