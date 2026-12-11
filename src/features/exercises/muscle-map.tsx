@@ -57,10 +57,12 @@ const BACK: Region[] = [
 
 const MIRROR = "translate(120,0) scale(-1,1)";
 
-function Figure({ regions, primary, secondary, label, back }: {
-  regions: Region[]; primary: Set<Muscle>; secondary: Set<Muscle>; label: string; back?: boolean;
-}) {
-  const fillFor = (m: Muscle) => (primary.has(m) ? "var(--peach)" : secondary.has(m) ? "var(--rose)" : "rgb(255 255 255 / 0.055)");
+export function MuscleFigure({ primary, secondary, back, ...props }: {
+  primary: Set<Muscle>; secondary: Set<Muscle>; back?: boolean;
+} & React.SVGProps<SVGSVGElement>) {
+  const regions = back ? BACK : FRONT;
+  const gradientId = "mm-" + React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const fillFor = (m: Muscle) => (primary.has(m) ? "var(--peach)" : secondary.has(m) ? "var(--rose)" : "rgba(255,255,255,0.055)");
   const opacityFor = (m: Muscle) => (primary.has(m) ? 0.95 : secondary.has(m) ? 0.9 : 1);
   const half = (key: string) => (
     <g key={key}>
@@ -86,15 +88,14 @@ function Figure({ regions, primary, secondary, label, back }: {
     </g>
   );
   return (
-    <figure className="flex min-w-0 flex-1 flex-col items-center">
-      <svg viewBox="0 0 120 258" className="h-auto w-full max-w-[150px]" role="img" aria-label={`${label} view`}>
+    <svg viewBox="0 0 120 258" role="img" aria-label={back ? "Back view" : "Front view"} {...props}>
         <defs>
-          <radialGradient id={`mm-glow-${back ? "b" : "f"}`} cx="50%" cy="40%" r="60%">
+          <radialGradient id={gradientId} cx="50%" cy="40%" r="60%">
             <stop offset="0%" stopColor="var(--plum)" stopOpacity="0.55" />
             <stop offset="100%" stopColor="var(--plum)" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <ellipse cx="60" cy="120" rx="58" ry="118" fill={`url(#mm-glow-${back ? "b" : "f"})`} />
+        <ellipse cx="60" cy="120" rx="58" ry="118" fill={`url(#${gradientId})`} />
         {/* head + neck */}
         <rect x="54" y="26" width="12" height="14" rx="4" fill="var(--elevated)" />
         <ellipse cx="60" cy="16" rx="10.5" ry="12.5" fill="var(--elevated)" />
@@ -102,6 +103,13 @@ function Figure({ regions, primary, secondary, label, back }: {
         <g transform={MIRROR}>{half("r")}</g>
         {back && <path d="M60,76 L60,124" stroke="var(--bg)" strokeOpacity="0.4" strokeWidth="0.8" />}
       </svg>
+  );
+}
+
+function Figure({ primary, secondary, label, back }: {primary: Set<Muscle>; secondary: Set<Muscle>; label: string; back?: boolean}) {
+  return (
+    <figure className="flex min-w-0 flex-1 flex-col items-center">
+      <MuscleFigure primary={primary} secondary={secondary} back={back} className="h-auto w-full max-w-[150px]" />
       <figcaption className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</figcaption>
     </figure>
   );
@@ -115,8 +123,8 @@ export function MuscleMap({ primary, secondary, className, legend = true }: {
   return (
     <div className={cn("w-full", className)}>
       <div className="mx-auto flex max-w-sm items-start justify-center gap-4">
-        <Figure regions={FRONT} primary={p} secondary={s} label="Front" />
-        <Figure regions={BACK} primary={p} secondary={s} label="Back" back />
+        <Figure primary={p} secondary={s} label="Front" />
+        <Figure primary={p} secondary={s} label="Back" back />
       </div>
       {legend && (
         <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs text-muted">

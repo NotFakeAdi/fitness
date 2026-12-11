@@ -14,6 +14,7 @@ import { exerciseLoadType, type FinishResult } from "@/lib/training/ops";
 import { isLegDay } from "@/lib/training/rotation";
 import { volumeOf } from "@/lib/training/stats";
 import { exName, fmtLoad, fmtVolume, useExerciseMap, useRotation, useUnit } from "./hooks";
+import { WorkoutShare } from "./workout-share";
 import { RecommendationCard } from "./recommendation-card";
 
 type CardioType = CardioEntry["type"];
@@ -57,7 +58,15 @@ export function FinishSummary({ sessionId, result }: { sessionId: string; result
         <p className="mt-1 text-sm text-muted">{session.name}{session.programWeek ? ` · week ${session.programWeek}` : ""}</p>
       </motion.div>
 
-      <Card>
+      {session.status === "completed" && !session.stoppedForSafety && (
+        <div className="mx-auto max-w-sm space-y-3">
+          <WorkoutShare session={session} exercises={exMap} unit={unit} />
+          <Link href="/training" className="flex h-12 items-center justify-center rounded-xl bg-peach font-semibold text-bg">Done</Link>
+          <a href="#workout-review" className="block py-2 text-center text-sm font-semibold text-muted hover:text-ink">Review workout and log cardio</a>
+        </div>
+      )}
+
+      <Card id="workout-review" className="scroll-mt-6">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Stat label="Active time" value={formatDuration(session.activeMs)} />
           <Stat label={`Volume (${unit})`} value={fmtVolume(volume, unit)} />

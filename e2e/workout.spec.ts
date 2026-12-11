@@ -62,6 +62,18 @@ test("a fresh device has no programme; choose a split, then run a workout", asyn
   await confirm.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Workout complete" })).toBeVisible();
 
+  await expect(page.getByRole("tab", { name: "Session", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Week", exact: true }).click();
+  await expect(page.getByRole("img", { name: /training days in the last 7 days/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Records", exact: true }).click();
+  await expect(page.getByText("No new records", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Session", exact: true }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save image" }).click();
+  const card = await downloadPromise;
+  expect(card.suggestedFilename()).toMatch(/^dusk-session-.*\.png$/);
+  expect(await card.failure()).toBeNull();
+
   await page.goto("/training/history");
   const entry = page.getByRole("link", { name: /Pull A/ });
   await expect(entry).toBeVisible();
