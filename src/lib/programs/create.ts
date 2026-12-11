@@ -34,3 +34,29 @@ export async function createProgramFromTemplate(templateId: string, opts: Create
 export async function createCustomProgram(opts: CreateOpts): Promise<Program> {
   return saveAsActive(buildCustomProgram(opts));
 }
+
+/**
+ * Loads the owner's own coach programme (lib/seed/program.ts, PPL Powerbuilding Block 1) as the
+ * active one. Offered only to the owner's account. Re-activates the existing copy if one exists
+ * (even soft-deleted) instead of creating a second.
+ */
+export async function loadOwnerProgram(): Promise<Program> {
+  const { buildSeedProgram, PROGRAM_ID } = await import("../seed/program");
+  let out!: Program;
+  await repo.batch(["programs"], async () => {
+    const all = await getDb().programs.toArray();
+    for (const p of all) if (p.id !== PROGRAM_ID && p.active && !p.deletedAt) await repo.update("programs", p.id, { active: false });
+    const existing = all.find((p) => p.id === PROGRAM_ID);
+    if (existing) {
+      out = (await repo.update("programs", PROGRAM_ID, { active: true, deletedAt: null })) as Program;
+    } else {
+      const { createdAt: _c, updatedAt: _u, deletedAt: _d, rev: _r, ...rec } = buildSeedProgram(new Date().toISOString());
+      void _c; void _u; void _d; void _r;
+      out = await repo.create("programs", { ...rec, active: true });
+    }
+  });
+  return out;
+}
+
+/** Usernames that may load the owner programme. */
+export const OWNER_USERNAMES = ["breezesk"];

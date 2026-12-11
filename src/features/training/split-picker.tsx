@@ -6,7 +6,8 @@ import { Check, ClipboardList, Hammer, LayoutGrid } from "lucide-react";
 import { Badge, Button, EmptyState, Sheet, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
-import { createCustomProgram, createProgramFromTemplate } from "@/lib/programs/create";
+import { createCustomProgram, createProgramFromTemplate, loadOwnerProgram, OWNER_USERNAMES } from "@/lib/programs/create";
+import { getMyProfile } from "@/lib/social/api";
 import { DAYS_PER_WEEK_OPTIONS, liftDayNames, templatesForDays, type ProgramTemplate } from "@/lib/programs/templates";
 import { mutateProgram } from "@/lib/training/ops";
 import { useTodayKey } from "./hooks";
@@ -171,6 +172,7 @@ export function SplitPickerSheet({ open, onOpenChange, onCreated }: { open: bool
         </>
       }
     >
+      <OwnerProgramCard onDone={() => { change(false); onCreated?.(); }} />
       <SplitChooser
         days={days}
         onDays={(d) => {
@@ -244,5 +246,42 @@ export function NoProgrammeState({ compact, className }: { compact?: boolean; cl
       />
       <SplitPickerSheet open={open} onOpenChange={setOpen} />
     </>
+  );
+}
+
+/** Owner-only shortcut: load the coach programme (PPL Powerbuilding) in one tap. */
+function OwnerProgramCard({ onDone }: { onDone: () => void }) {
+  const [owner, setOwner] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    getMyProfile()
+      .then((me) => { if (live) setOwner(!!me?.username && OWNER_USERNAMES.includes(me.username)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+  if (!owner) return null;
+  const load = async () => {
+    setBusy(true);
+    try {
+      const p = await loadOwnerProgram();
+      toast.success(`${p.name} is your programme`);
+      onDone();
+    } catch (e) {
+      toast.error("Could not load the programme", { body: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-peach/40 bg-peach/10 p-3">
+      <div className="min-w-0">
+        <div className="text-sm font-semibold text-ink">PPL Powerbuilding · Block 1</div>
+        <div className="text-xs text-muted">Your coach programme · 6 days</div>
+      </div>
+      <Button size="sm" disabled={busy} onClick={() => void load()}>
+        <Check className="h-4 w-4" /> Load
+      </Button>
+    </div>
   );
 }
