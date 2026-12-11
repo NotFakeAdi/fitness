@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BookOpen, ChevronRight, ClipboardList, History, Sparkles } from "lucide-react";
 import { Card, CardTitle, EmptyState, PageHeader, Skeleton, buttonClass } from "@/components/ui";
+import { RecentCardioCard } from "@/features/progress/home-cards";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
 import { formatDateKey, formatDuration } from "@/lib/time";
@@ -55,6 +56,7 @@ export function TrainingOverview() {
             )}
           </Card>
           <RecentSessions sessions={recent} />
+          <RecentCardioCard showGoal={false} />
         </div>
         <div className="min-w-0 space-y-5">
           <TrainingWarningsCard />

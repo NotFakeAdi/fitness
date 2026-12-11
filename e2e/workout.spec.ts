@@ -95,3 +95,19 @@ test("a fresh device has no programme; choose a split, then run a workout", asyn
   await page.reload();
   await expect(page.getByRole("heading", { name: "Back and biceps", level: 1 })).toBeVisible();
 });
+
+test("Training shows weekly cardio totals and updates after logging", async ({ page }) => {
+  await openApp(page, "/training");
+  const summary = page.getByRole("region", { name: "Cardio summary" });
+  await expect(summary.getByText("0 sessions", { exact: true })).toBeVisible();
+  await summary.getByRole("button", { name: "Log cardio" }).click();
+  const log = dialog(page, "Log cardio");
+  await log.getByRole("button", { name: "Walk", exact: true }).click();
+  await log.getByLabel("Duration (min)").fill("30");
+  await log.getByLabel("Distance (km)").fill("2.5");
+  await log.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(log).toBeHidden();
+  await expect(summary.getByText("1 session · 2.5 km recorded")).toBeVisible();
+  await expect(summary.getByText("30", { exact: true })).toBeVisible();
+  await expect(summary.getByText("30 min", { exact: true })).toBeVisible();
+});

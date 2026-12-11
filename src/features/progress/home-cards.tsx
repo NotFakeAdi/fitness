@@ -17,7 +17,7 @@ import { checkInFor } from "@/lib/progress/recovery";
 import { useBodyweights, useCardio, useChartAnimation, useCheckins } from "./data";
 import { C, ChartBox } from "./chart-kit";
 import { CARDIO_LABEL, CardioSheet, CheckInSheet, MeasurementSheet, WeighInSheet, useLogSheets } from "./sheets";
-import { distanceUnitOf, fmtKg, fmtMinutes, kgTo, signed } from "./format";
+import { distanceUnitOf, fmtKg, fmtMinutes, fmtNum, kgTo, kmTo, signed } from "./format";
 import { cardioDetail } from "./cardio-tab";
 import { useTimeline } from "./timeline-view";
 import { TimelineRow } from "./timeline-item";
@@ -82,18 +82,22 @@ export function BodyweightCard({ className }: { className?: string }) {
   );
 }
 
-export function RecentCardioCard({ className }: { className?: string }) {
+export function RecentCardioCard({ className, showGoal = true }: { className?: string; showGoal?: boolean }) {
   const s = useSettings();
   const du = distanceUnitOf(s);
   const today = useToday();
   const entries = useCardio();
   const [open, setOpen] = React.useState(false);
-  const week = entries ? weeklyCardio(entries).find((w) => w.weekStart === weekStart(today)) : undefined;
+  const start = weekStart(today);
+  const thisWeek = entries?.filter((entry) => entry.dateKey >= start && entry.dateKey <= today) ?? [];
+  const week = weeklyCardio(thisWeek)[0];
+  const distance = thisWeek.reduce<number | null>((sum, entry) =>
+    entry.distanceKm === null ? sum : (sum ?? 0) + entry.distanceKm, null);
   const recent = entries ? [...entries].reverse().slice(0, 3) : [];
   const minutes = week?.minutes ?? 0;
 
   return (
-    <Card className={className}>
+    <Card className={className} role="region" aria-label="Cardio summary">
       <CardTitle action={<Link href="/progress?tab=cardio" className="text-xs text-muted hover:text-ink">Details</Link>}>Cardio</CardTitle>
       {!entries ? <Skeleton className="h-24" /> : (
         <>
@@ -103,11 +107,16 @@ export function RecentCardioCard({ className }: { className?: string }) {
                 <span className="text-3xl font-bold tracking-tight text-ink"><AnimatedNumber value={minutes} /></span>
                 <span className="text-sm text-muted">min this week</span>
               </div>
-              <p className="text-xs text-muted">{fmtMinutes(minutes)} of the usual 3–5 h</p>
+              {showGoal
+                ? <p className="text-xs text-muted">{fmtMinutes(minutes)} of the usual 3–5 h</p>
+                : <p className="tnum text-xs text-muted">
+                    {week?.sessions ?? 0} {week?.sessions === 1 ? "session" : "sessions"}
+                    {distance !== null && <> · {fmtNum(kmTo(distance, du), 2)} {du} recorded</>}
+                  </p>}
             </div>
             <Button size="sm" variant="secondary" onClick={() => setOpen(true)} aria-label="Log cardio"><Plus className="h-4 w-4" /></Button>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-bg/70"><div className="h-full rounded-full bg-[var(--chart-2)] transition-[width] duration-500" style={{ width: `${Math.min(100, (minutes / 300) * 100)}%` }} /></div>
+          {showGoal && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-bg/70"><div className="h-full rounded-full bg-[var(--chart-2)] transition-[width] duration-500" style={{ width: `${Math.min(100, (minutes / 300) * 100)}%` }} /></div>}
           {recent.length === 0 ? (
             <p className="mt-3 text-sm text-muted">No cardio logged yet.</p>
           ) : (
