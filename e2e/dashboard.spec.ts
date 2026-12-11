@@ -35,3 +35,25 @@ test("Home uses the sidebar-aligned grid on wide screens and prioritizes quick l
   await quickLog.getByRole("button", { name: "Log cardio" }).click();
   await expect(page.getByRole("dialog", { name: "Log cardio" })).toBeVisible();
 });
+
+test("Data & backup and other app pages use Training’s centered workspace", async ({ page }) => {
+  await blockExternal(page);
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await openApp(page, "/training");
+  await expect(page.getByRole("heading", { name: "Training", level: 1 })).toBeVisible();
+  const trainingMain = (await page.getByRole("main").boundingBox())!;
+
+  for (const [route, heading] of [
+    ["/profile/data", "Data & backup"],
+    ["/food", "Food"],
+  ]) {
+    await openApp(page, route);
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect(main.x).toBeCloseTo(trainingMain.x, 0);
+    expect(main.width).toBeCloseTo(trainingMain.width, 0);
+    const sidebar = (await page.getByRole("complementary").filter({ has: page.getByRole("navigation", { name: "Main", exact: true }) }).boundingBox())!;
+    expect(main.x - (sidebar.x + sidebar.width)).toBeCloseTo(2560 - (main.x + main.width), 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(2560);
+  }
+});

@@ -147,8 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <main className={cn(
             "mx-auto w-full min-w-0 max-w-[75.25rem] flex-1 px-4 pt-5 sm:px-6 lg:px-7 lg:pt-5",
-            focusMode ? "pb-10" : "pb-28 lg:pb-12",
-            overviewLabel ? "lg:max-w-[120rem]" : !focusMode && "lg:mx-0",
+            focusMode ? "pb-10" : "pb-28 lg:max-w-[120rem] lg:pb-12",
           )}>
             {overviewLabel && <div className="mb-6 hidden border-b border-line/70 pb-4 text-sm font-medium text-muted lg:block" aria-hidden="true">{overviewLabel}</div>}
             {error ? (
