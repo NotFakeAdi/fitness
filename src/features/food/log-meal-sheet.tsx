@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle, Pencil } from "lucide-react";
-import { Button, Field, Input, Segmented, Sheet, toast } from "@/components/ui";
+import { AlertTriangle, Minus, Pencil, Plus } from "lucide-react";
+import { Button, Field, Input, Sheet, toast } from "@/components/ui";
 import type { DateKey, SavedMeal } from "@/lib/types";
 import { agoText, findRecentSame } from "@/lib/food/foods";
 import { fmtQty, unitLabel } from "@/lib/food/units";
 import { nutrientsFor } from "@/lib/food/totals";
 import { logMeal, scaleMealItems } from "@/lib/food/actions";
-import { MacroGrid, MacroLine } from "./parts";
+import { fmtNum } from "@/lib/units";
 import { GroupInput } from "./group-input";
 import { useFoodMap, useOpId, useRecentEntries } from "./hooks";
 import { loggedToast, useOpenReset } from "./log-food-sheet";
@@ -47,54 +47,86 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey, onEdit }: {
     }
   };
 
+  const portionIndex = PORTIONS.indexOf(s.portion);
+  const setPortion = (offset: number) => {
+    const portion = PORTIONS[portionIndex + offset];
+    if (portion) set((current) => ({ ...current, portion }));
+  };
+  const totals = preview?.totals;
+  const macros = [
+    ["protein", totals?.protein],
+    ["carbs", totals?.carbs],
+    ["fat", totals?.fat],
+  ] as const;
+
   return (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
       title={meal.name}
-      description={`${meal.items.length} item${meal.items.length === 1 ? "" : "s"}`}
+      description="Saved preset"
+      titleAction={<Button type="button" variant="ghost" size="sm" className="text-lavender" disabled={busy} onClick={() => onEdit(meal)}><Pencil className="size-3.5" /> Edit preset</Button>}
+      footerClassName="block bg-surface"
       footer={
-        <>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={busy || missing || !foods} autoFocus>
-            {again ? "Log again" : "Log"}
-            {preview?.totals.calories != null && <span className="tnum opacity-75">· {Math.round(preview.totals.calories)} kcal</span>}
-          </Button>
-        </>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">Portion</span>
+            <div role="group" aria-label="Adjust portion" className="flex items-center rounded-xl bg-elevated">
+              <Button type="button" size="icon" variant="ghost" className="text-lavender" aria-label="Decrease portion" disabled={portionIndex === 0 || busy} onClick={() => setPortion(-1)}><Minus className="size-4" /></Button>
+              <output aria-live="polite" className="tnum min-w-14 text-center text-sm font-bold">{s.portion}×</output>
+              <Button type="button" size="icon" variant="ghost" className="text-lavender" aria-label="Increase portion" disabled={portionIndex === PORTIONS.length - 1 || busy} onClick={() => setPortion(1)}><Plus className="size-4" /></Button>
+            </div>
+          </div>
+          <div className="space-y-1 border-t border-line pt-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <div className="flex items-baseline gap-1.5">
+                <span className="tnum text-3xl font-bold tracking-tight" data-testid="preset-calories">{fmtNum(totals?.calories ?? null, 0)}</span>
+                <span className="text-xs text-muted">kcal</span>
+              </div>
+              <span className="text-xs text-muted">For this portion</span>
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {macros.map(([label, value]) => <span key={label} className="tnum">{fmtNum(value ?? null)}{value != null && " g"} {label}</span>)}
+            </div>
+            {totals?.fiber != null && <p className="tnum text-xs text-muted">{fmtNum(totals.fiber)} g fibre</p>}
+          </div>
+          <Button className="w-full" size="lg" onClick={submit} disabled={busy || missing || !foods}>{again ? "Log again" : "Log meal"}</Button>
+        </div>
       }
     >
-      <div className="space-y-4">
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => onEdit(meal)}><Pencil className="h-4 w-4" /> Edit preset</Button>
-        <ul className="divide-y divide-line/60 rounded-xl border border-line/70">
-          {items.map((it, i) => {
-            const f = foods?.get(it.foodId);
-            return (
-              <li key={i} className="flex items-center gap-3 px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{f ? f.name : "Missing food"}{f?.deletedAt && <span className="ml-1 text-xs font-normal text-warn">(deleted)</span>}</div>
-                  <div className="text-xs text-muted tnum">{fmtQty(it.quantity)} {unitLabel(it.unit, it.quantity)}</div>
-                </div>
-                {f && <MacroLine n={nutrientsFor(f, it.quantity, it.unit)} className="justify-end text-right max-sm:hidden" />}
-              </li>
-            );
-          })}
-        </ul>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Portion</span>
-          <Segmented<Portion> size="sm" value={s.portion} onChange={(v) => set((p) => ({ ...p, portion: v }))} options={PORTIONS.map((v) => ({ value: v, label: `×${v}` }))} />
+      <div className="space-y-4 border-t border-line pt-4">
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-sm font-semibold">Ingredients</h3>
+            <span className="text-xs text-muted">kcal</span>
+          </div>
+          <ul className="mt-1 divide-y divide-line">
+            {items.map((it, i) => {
+              const food = foods?.get(it.foodId);
+              const kcal = food ? nutrientsFor(food, it.quantity, it.unit)?.calories : null;
+              return (
+                <li key={i} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <div className="break-words text-sm font-semibold">{food?.name ?? "Missing food"}{food?.deletedAt && <span className="ml-1 text-xs font-normal text-warn">(deleted)</span>}</div>
+                    <div className="tnum text-xs text-muted">{fmtQty(it.quantity)} {unitLabel(it.unit, it.quantity)}</div>
+                  </div>
+                  <span className="tnum shrink-0 text-sm">{fmtNum(kcal, 0)}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-        <MacroGrid n={preview?.totals ?? null} />
         {again && (
           <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn" role="status">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Already logged {agoText(again.createdAt)}
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" /> Already logged {agoText(again.createdAt)}
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+          <Field label="Day">
+            <Input type="date" value={s.day} onChange={(e) => e.target.value && set((p) => ({ ...p, day: e.target.value }))} className="h-10 text-sm" />
+          </Field>
           <Field label="Label">
             <GroupInput value={s.group} onChange={(g) => set((p) => ({ ...p, group: g }))} />
-          </Field>
-          <Field label="Day">
-            <Input type="date" value={s.day} onChange={(e) => e.target.value && set((p) => ({ ...p, day: e.target.value }))} className="h-10 text-sm sm:w-40" />
           </Field>
         </div>
       </div>

@@ -11,7 +11,7 @@ import { fmtQty, unitLabel } from "@/lib/food/units";
 import { entryNutrients } from "@/lib/food/totals";
 import { groupEntries } from "@/lib/food/diary";
 import { deleteEntries, deleteEntry, restoreEntries } from "@/lib/food/actions";
-import { MacroLine, UnknownNote } from "./parts";
+import { UnknownNote } from "./parts";
 
 export interface EntryActions {
   onEdit: (e: FoodEntry) => void;
@@ -33,26 +33,26 @@ function EntryRow({ e, tz, showGroup, actions }: { e: FoodEntry; tz: string; sho
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -12, transition: { duration: 0.15 } }}
-      className="group flex items-center gap-1 rounded-xl transition-colors hover:bg-white/[0.03]"
+      className="group flex items-center border-b border-line/60 transition-colors last:border-b-0 hover:bg-white/[0.03]"
     >
-      <button type="button" onClick={() => actions.onEdit(e)} className="flex min-w-0 flex-1 items-start gap-3 rounded-xl px-2 py-2.5 text-left sm:px-3">
+      <button type="button" onClick={() => actions.onEdit(e)} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-3 text-left sm:gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             {quick && <Zap className="h-3.5 w-3.5 shrink-0 text-peach" aria-label="Quick add" />}
-            <span className="truncate text-sm font-semibold text-ink">{e.snapshot.name}</span>
+            <span className="break-words text-sm font-semibold text-ink">{e.snapshot.name}</span>
             {e.mealId && <Layers className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="From a preset" />}
           </div>
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted">
             {!quick && <span className="tnum">{fmtQty(e.quantity)} {unitLabel(e.unit, e.quantity)}</span>}
             {e.snapshot.brand && <span className="truncate">· {e.snapshot.brand}</span>}
-            <span className="tnum">{quick && !e.snapshot.brand ? "" : "· "}{formatTime(e.loggedAt, tz)}</span>
+            {showGroup && <span className="tnum">{quick && !e.snapshot.brand ? "" : "· "}{formatTime(e.loggedAt, tz)}</span>}
             {showGroup && e.group && <Badge className="ml-0.5 max-w-32 truncate">{e.group}</Badge>}
           </div>
-          <MacroLine n={n} showKcal={false} className="mt-1" />
+
         </div>
         <div className="shrink-0 pt-0.5 text-right">
           <div className={cn("tnum text-sm font-bold", n.calories === null ? "text-muted/60" : "text-ink")}>{fmtNum(n.calories, 0)}</div>
-          <div className="text-[10px] uppercase tracking-wide text-muted">kcal</div>
+          <div className="text-[11px] text-muted">kcal</div>
         </div>
       </button>
       <Button size="icon" variant="ghost" aria-label={`Edit entry ${e.snapshot.name}`} title="Edit entry" onClick={() => actions.onEdit(e)}><Pencil className="h-4 w-4" /></Button>
@@ -73,7 +73,7 @@ function EntryRow({ e, tz, showGroup, actions }: { e: FoodEntry; tz: string; sho
 export function EntryList({ entries, tz, grouped, actions }: { entries: FoodEntry[]; tz: string; grouped: boolean; actions: EntryActions }) {
   if (!grouped) {
     return (
-      <ul className="-mx-2 sm:-mx-3">
+      <ul className="min-w-0">
         <AnimatePresence initial={false}>
           {entries.map((e) => <EntryRow key={e.id} e={e} tz={tz} showGroup actions={actions} />)}
         </AnimatePresence>
@@ -91,7 +91,8 @@ export function EntryList({ entries, tz, grouped, actions }: { entries: FoodEntr
         };
         return (
           <section key={g.label ?? "__none"}>
-            <div className="mb-1 flex items-center gap-2 border-b border-line/50 pb-1.5">
+            <div className="flex min-h-10 items-center gap-2 border-b border-line/60 pb-1.5">
+              <span className="tnum shrink-0 text-xs text-muted">{formatTime(g.entries[0].loggedAt, tz)}</span>
               <h3 className={cn("min-w-0 flex-1 truncate text-sm font-semibold", g.label ? "text-ink" : "text-muted")}>{g.label ?? "No label"}</h3>
               <span className="tnum text-xs text-muted">
                 {fmtNum(g.sum.totals.calories, 0)} kcal
@@ -105,7 +106,7 @@ export function EntryList({ entries, tz, grouped, actions }: { entries: FoodEntr
                 ]}
               />
             </div>
-            <ul className="-mx-2 sm:-mx-3">
+            <ul className="min-w-0">
               <AnimatePresence initial={false}>
                 {g.entries.map((e) => <EntryRow key={e.id} e={e} tz={tz} showGroup={false} actions={actions} />)}
               </AnimatePresence>

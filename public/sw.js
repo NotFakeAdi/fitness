@@ -17,7 +17,7 @@
  * so HMR keeps working.
  */
 // v4: stop caching per-user pages (/admin, auth pages); drops v3 caches that may hold them.
-const VERSION = "v4";
+const VERSION = "v5";
 const APP_HOME = "/dashboard";
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const SHELL = `dusk-shell-${VERSION}`;
@@ -74,7 +74,7 @@ async function trim(cacheName, max) {
 }
 
 const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dusk · offline</title>
-<meta name="theme-color" content="#141716"><style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#141716;color:#f3f5ec;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px}main{max-width:26rem;border:1px solid #404842;background:#222724;border-radius:24px;padding:28px 24px}h1{margin:0 0 8px;font-size:1.25rem}p{margin:0;color:#b6c0b8}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:20px;padding:0 20px;border-radius:12px;background:#c7f36b;color:#141716;font-weight:600;text-decoration:none}a:focus-visible{outline:2px solid #c7f36b;outline-offset:2px}</style></head>
+<meta name="theme-color" content="#161419"><style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#161419;color:#f8f4e9;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px}main{max-width:26rem;border:1px solid #37313d;background:#201d25;border-radius:24px;padding:28px 24px}h1{margin:0 0 8px;font-size:1.25rem}p{margin:0;color:#a9a2b1}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:20px;padding:0 20px;border-radius:12px;background:#f6dbc0;color:#161419;font-weight:600;text-decoration:none}a:focus-visible{outline:2px solid #f6dbc0;outline-offset:2px}</style></head>
 <body><main><h1>You are offline</h1><p>This page has not been opened on this device yet. Open Dusk once while online and it will work offline after that.</p><a href="/dashboard">Try the home screen</a></main></body></html>`;
 
 const offlineResponse = () =>

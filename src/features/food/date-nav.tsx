@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { cn } from "@/lib/cn";
 import { Button, Sheet } from "@/components/ui";
@@ -8,33 +8,23 @@ import { getDb } from "@/lib/db";
 import { addDays, formatDateKey, monthStart, weekStart } from "@/lib/time";
 import type { DateKey } from "@/lib/types";
 
-function relLabel(key: DateKey, today: DateKey) {
-  if (key === today) return "Today";
-  if (key === addDays(today, -1)) return "Yesterday";
-  if (key === addDays(today, 1)) return "Tomorrow";
-  return formatDateKey(key, { weekday: "long" });
-}
 
 /** prev / next / today + calendar picker. Any past day is editable. */
 export function DateNav({ value, today, onChange }: { value: DateKey; today: DateKey; onChange: (k: DateKey) => void }) {
   const [open, setOpen] = React.useState(false);
   return (
-    <div className="flex items-center gap-1.5">
-      <Button size="icon" variant="outline" aria-label="Previous day" onClick={() => onChange(addDays(value, -1))}><ChevronLeft className="h-4 w-4" /></Button>
+    <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center">
+      <Button size="icon" variant="ghost" aria-label="Previous day" onClick={() => onChange(addDays(value, -1))}><ChevronLeft className="h-4 w-4" /></Button>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 min-w-0 items-center gap-2 rounded-xl border border-line px-3 text-left transition-colors hover:border-muted hover:bg-white/5"
+        className="min-h-11 min-w-0 rounded-xl px-2 text-center text-sm font-semibold hover:bg-white/5"
         aria-label="Pick a date"
       >
-        <CalendarDays className="h-4 w-4 shrink-0 text-muted" />
-        <span className="min-w-0 leading-tight">
-          <span className="block truncate text-sm font-semibold">{relLabel(value, today)}</span>
-          <span className="block truncate text-[11px] text-muted">{formatDateKey(value, { day: "numeric", month: "short", year: "numeric" })}</span>
-        </span>
+        {formatDateKey(value, { weekday: "long", day: "numeric", month: "short" })}
       </button>
-      <Button size="icon" variant="outline" aria-label="Next day" onClick={() => onChange(addDays(value, 1))}><ChevronRight className="h-4 w-4" /></Button>
-      {value !== today && <Button size="sm" variant="ghost" onClick={() => onChange(today)}>Today</Button>}
+      <Button size="icon" variant="ghost" aria-label="Next day" onClick={() => onChange(addDays(value, 1))}><ChevronRight className="h-4 w-4" /></Button>
+
       <CalendarSheet open={open} onOpenChange={setOpen} value={value} today={today} onPick={(k) => { onChange(k); setOpen(false); }} />
     </div>
   );

@@ -102,11 +102,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={n.href}
                     className={cn(
                       "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
-                      active ? "text-bg" : "text-muted hover:bg-white/5 hover:text-ink",
+                      active ? "text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
                     )}
                   >
-                    {active && <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-peach" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-                    <Icon className={cn("relative h-[18px] w-[18px]", active && "text-bg")} />
+                    {active && <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-plum" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                    <Icon className="relative size-[18px]" />
                     <span className="relative">{n.label}</span>
                   </Link>
                   {active && SUB[n.href] && (
@@ -174,9 +174,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   const active = tabActive(n.href, pathname);
                   const Icon = n.icon;
                   return (
-                    <Link key={n.href} href={n.href} className="relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold active:scale-95">
-                      {active && <motion.span layoutId="tab-active" className="absolute top-0 h-0.5 w-8 rounded-full bg-peach" />}
-                      <Icon className={cn("h-[22px] w-[22px] transition-colors", active ? "text-peach" : "text-muted")} />
+                    <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className="relative flex flex-col items-center gap-1 py-2 text-[11px] font-semibold active:scale-95">
+                      <span className="relative grid h-7 w-10 place-items-center">
+                        {active && <motion.span layoutId="tab-active" className="absolute inset-0 rounded-lg bg-plum" />}
+                        <Icon className={cn("relative size-5 transition-colors", active ? "text-ink" : "text-muted")} />
+                      </span>
                       <span className={active ? "text-ink" : "text-muted"}>{n.label}</span>
                     </Link>
                   );

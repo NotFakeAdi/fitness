@@ -13,7 +13,7 @@ const LINKS = [
 export function FoodNav({ className }: { className?: string }) {
   const path = usePathname();
   return (
-    <nav aria-label="Food sections" className={cn("mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-bg/60 p-1 [scrollbar-width:none] sm:inline-flex", className)}>
+    <nav aria-label="Food sections" className={cn("mb-4 flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none]", className)}>
       {LINKS.map((l) => {
         const active = l.href === "/food" ? path === "/food" : path.startsWith(l.href);
         return (
@@ -21,7 +21,7 @@ export function FoodNav({ className }: { className?: string }) {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={cn("flex-1 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-center pointer-coarse:py-2.5 text-sm font-semibold transition-colors", active ? "bg-elevated text-ink" : "text-muted hover:text-ink")}
+            className={cn("whitespace-nowrap border-b-2 px-0.5 py-2.5 text-sm font-semibold transition-colors", active ? "border-lavender text-ink" : "border-transparent text-muted hover:text-ink")}
           >
             {l.label}
           </Link>

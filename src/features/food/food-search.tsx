@@ -67,11 +67,12 @@ export function FoodRow({ food, onPick, right, tag }: { food: Food; onPick: (f: 
  * (online only); a barcode can be scanned or typed. Picked products become normal saved foods.
  */
 export function FoodSearch({
-  onPick, onPickMeal, onNewMeal, onQuickAdd, onCreate, autoFocus, className, listClassName, deferCommon,
+  onPick, onPickMeal, onNewMeal, onQuickAdd, onCreate, autoFocus, className, listClassName, deferCommon, initialScan = false,
 }: {
   onPick: (f: Food) => void;
   /** Pass common (reference) foods to onPick unsaved (id "ref-…"); the caller saves them on log. Otherwise they are saved first. */
   deferCommon?: boolean;
+  initialScan?: boolean;
   onPickMeal?: (m: SavedMeal) => void;
   /** Shows "New preset" in the Presets tab. */
   onNewMeal?: () => void;
@@ -135,7 +136,7 @@ export function FoodSearch({
     return remote.products.filter((p) => !mine.has(barcodeKey(p.code)));
   }, [remote, foods]);
 
-  const [scan, setScan] = React.useState<{ open: boolean; code: string | null }>({ open: false, code: null });
+  const [scan, setScan] = React.useState<{ open: boolean; code: string | null }>({ open: initialScan, code: null });
   const [review, setReview] = React.useState<{ open: boolean; draft: FoodDraft | null }>({ open: false, draft: null });
   const [importing, setImporting] = React.useState<string | null>(null);
 

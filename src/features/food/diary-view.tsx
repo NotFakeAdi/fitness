@@ -1,8 +1,9 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Layers, Plus, UtensilsCrossed } from "lucide-react";
-import { Button, Card, CardTitle, EmptyState, PageHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { ChevronRight, Layers, ScanBarcode, Search, UtensilsCrossed } from "lucide-react";
+import { Button, Card, CardTitle, EmptyState, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT_TZ, todayKey } from "@/lib/time";
 import type { DateKey, Food, FoodEntry, ID, SavedMeal } from "@/lib/types";
@@ -40,7 +41,7 @@ export function DiaryView() {
   const day = useDayNutrition(date);
   const foods = useFoodMap();
   const labels = groupLabels(day.entries);
-  const [mode, setMode] = React.useState<"time" | "label">("time");
+  const [mode, setMode] = React.useState<"time" | "label">("label");
   const grouped = mode === "label" && labels.length > 0;
 
   // sheets
@@ -52,7 +53,12 @@ export function DiaryView() {
   const [mealForm, setMealForm] = React.useState<{ open: boolean; meal?: SavedMeal; items: { foodId: ID; quantity: number; unit: Food["servingUnit"] }[]; name: string }>({ open: false, items: [], name: "" });
   const [history, setHistory] = React.useState<{ open: boolean; foodId: ID | null; name: string }>({ open: false, foodId: null, name: "" });
   const [targetsOpen, setTargetsOpen] = React.useState(false);
-  const [pickerOpen, setPickerOpen] = React.useState(false); // mobile search sheet
+  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [initialScan, setInitialScan] = React.useState(false);
+  const openPicker = (scan = false) => {
+    setInitialScan(scan);
+    setPickerOpen(true);
+  };
 
   const openFood = (food: Food) => { setPickerOpen(false); setLogTarget({ kind: "food", food }); setLogOpen(true); };
   const openMeal = (meal: SavedMeal) => { setPickerOpen(false); setMealLog({ open: true, meal }); };
@@ -85,17 +91,24 @@ export function DiaryView() {
     },
   };
 
-  const searchPanel = (autoFocus: boolean) => (
-    <FoodSearch autoFocus={autoFocus} deferCommon onPick={openFood} onPickMeal={openMeal} onNewMeal={openNewMeal} onQuickAdd={openQuick} onCreate={openCreate} className="h-full" />
+  const searchPanel = (autoFocus: boolean, scan = false) => (
+    <FoodSearch autoFocus={autoFocus} initialScan={scan} deferCommon onPick={openFood} onPickMeal={openMeal} onNewMeal={openNewMeal} onQuickAdd={openQuick} onCreate={openCreate} className="h-full" />
   );
 
   return (
     <div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight text-ink">Food</h1>
+        <div className="flex gap-2">
+          <Button type="button" size="icon" variant="secondary" aria-label="Search foods" onClick={() => openPicker()}><Search className="h-5 w-5" /></Button>
+          <Button type="button" size="icon" variant="secondary" aria-label="Open barcode scanner" onClick={() => openPicker(true)}><ScanBarcode className="h-5 w-5" /></Button>
+        </div>
+      </div>
       <FoodNav />
-      <PageHeader title="Food" actions={<DateNav value={date} today={today} onChange={setDate} />} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] xl:items-start">
         <div className="min-w-0 space-y-5">
+          <DateNav value={date} today={today} onChange={setDate} />
           {date === today && <TargetsPrompts onOpenCalculator={() => setTargetsOpen(true)} />}
           {day.loading ? (
             <Skeleton className="h-44" />
@@ -103,10 +116,7 @@ export function DiaryView() {
             <NutritionSummary sum={day} entries={day.entries} targets={settings?.nutritionTargets} onSetTargets={() => setTargetsOpen(true)} />
           )}
 
-          {/* Mobile: the one logging entry point (desktop has the side panel) */}
-          <Button size="lg" className="w-full xl:hidden" onClick={() => setPickerOpen(true)}><Plus className="h-4 w-4" /> Add food</Button>
-
-          <Card>
+          <section aria-label="Logged meals">
             <CardTitle
               action={day.entries.length > 0 && (
                 <div className="flex items-center gap-1">
@@ -125,7 +135,7 @@ export function DiaryView() {
                 </div>
               )}
             >
-              Entries
+              Meals
             </CardTitle>
             {day.loading ? (
               <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
@@ -134,8 +144,18 @@ export function DiaryView() {
             ) : (
               <EntryList entries={day.entries} tz={tz} grouped={grouped} actions={actions} />
             )}
-          </Card>
+          </section>
 
+          <Link href="/food/meals" className="flex items-center gap-3 border-t border-line py-3 transition-colors hover:text-lavender">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-elevated text-lavender"><Layers className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Meal presets</span>
+              <span className="block text-xs text-muted">Reuse meals you log often</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted" />
+          </Link>
+
+          <Button size="lg" className="w-full xl:hidden" onClick={() => openPicker()}>Add food</Button>
           <Staples date={date} />
 
           <WeekCard endKey={date} today={today} targets={settings?.nutritionTargets} onPickDay={setDate} />
@@ -150,7 +170,7 @@ export function DiaryView() {
       </div>
 
       <Sheet open={pickerOpen} onOpenChange={setPickerOpen} title="Add food">
-        <div className="h-[60dvh]">{searchPanel(true)}</div>
+        <div className="h-[60dvh]">{searchPanel(!initialScan, initialScan)}</div>
       </Sheet>
 
       <LogFoodSheet open={logOpen} onOpenChange={setLogOpen} target={logTarget} dateKey={date} />

@@ -157,7 +157,7 @@ export function TrainingSection({ s }: { s: Settings }) {
 }
 
 const SWATCHES = [
-  ["Background", "bg-bg"], ["Surface", "bg-surface"], ["Moss", "bg-plum"], ["Sage", "bg-rose"], ["Volt", "bg-peach"], ["Ivory", "bg-ivory"],
+  ["Background", "bg-bg"], ["Surface", "bg-surface"], ["Plum", "bg-plum"], ["Rose", "bg-rose"], ["Peach", "bg-peach"], ["Ivory", "bg-ivory"],
 ] as const;
 
 export function AppearanceSection({ s }: { s: Settings }) {
@@ -184,7 +184,7 @@ export function AppearanceSection({ s }: { s: Settings }) {
       <p className="mt-2 text-xs text-muted">{effect}</p>
 
       <div className="mt-5 rounded-xl border border-line/60 bg-bg/40 p-3">
-        <p className="text-sm font-semibold text-ink">Theme <span className="font-normal text-muted">· Graphite</span></p>
+        <p className="text-sm font-semibold text-ink">Theme <span className="font-normal text-muted">· Violet Dusk</span></p>
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Theme colours">
           {SWATCHES.map(([name, cls]) => (
             <li key={name} className="flex items-center gap-1.5 text-[11px] text-muted">

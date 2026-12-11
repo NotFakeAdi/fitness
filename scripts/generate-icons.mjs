@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates the PWA / favicon PNGs: a "D" monogram on a graphite gradient.
+ * Generates the PWA / favicon PNGs: a "D" monogram on a Violet Dusk gradient.
  * Pure Node (zlib only, no image libraries): shapes are rasterised with 4x4
  * supersampling and written as RGBA PNGs.
  *
@@ -16,10 +16,10 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const HIGHLIGHT = [0x40, 0x48, 0x42];
-const SURFACE = [0x22, 0x27, 0x24];
-const BG = [0x14, 0x17, 0x16];
-const VOLT = [0xc7, 0xf3, 0x6b];
+const HIGHLIGHT = [0x50, 0x2d, 0x55];
+const SURFACE = [0x25, 0x20, 0x2b];
+const BG = [0x16, 0x14, 0x19];
+const PEACH = [0xf6, 0xdb, 0xc0];
 
 // ---------------------------------------------------------------- PNG encoder
 
@@ -106,7 +106,7 @@ function render(size, { rounded, glyph }) {
           const y = (py + (sy + 0.5) / SS) / size;
           if (rounded && !insideRoundedRect(x, y, 0.22)) continue;
           let c;
-          if (insideD(x, y, glyph)) c = VOLT;
+          if (insideD(x, y, glyph)) c = PEACH;
           else {
             // diagonal rose -> plum, darkening toward the app background at the far corner
             const t = Math.min(1, Math.max(0, (x + y) / 2));

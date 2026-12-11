@@ -1,5 +1,5 @@
 /**
- * Shared UI primitives (Graphite theme). Import from "@/components/ui".
+ * Shared UI primitives (Violet Dusk theme). Import from "@/components/ui".
  * Keep feature code on these so the whole app looks and moves the same.
  * Each primitive lives in its own file; this barrel re-exports them all.
  */
