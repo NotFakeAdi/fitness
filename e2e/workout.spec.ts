@@ -19,12 +19,13 @@ test("a fresh device has no programme; choose a split, then run a workout", asyn
   await expect(picker).toBeHidden();
 
   // Pull A opens with Barbell Row (a barbell main lift: top set + back-offs).
+  await page.getByRole("button", { name: "Change day", exact: true }).click();
   await page.getByRole("radio", { name: "Pull A", exact: true }).click();
   await page.getByRole("link", { name: "Start Pull A" }).click();
 
-  const safety = dialog(page, "Before you start");
+  const safety = dialog(page, "Safety check");
   await expect(safety).toBeVisible();
-  await safety.getByRole("button", { name: "All set, start" }).click();
+  await safety.getByRole("button", { name: "Start", exact: true }).click();
   await expect(safety).toBeHidden();
 
   await expect(page.getByText("Pull A", { exact: true }).first()).toBeVisible();
