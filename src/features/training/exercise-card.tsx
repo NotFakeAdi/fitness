@@ -4,14 +4,15 @@ import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowDown, ArrowUp, Check, ChevronDown, Flame, Info, MoreVertical, NotebookPen, Plus, Trash2, Trophy, X,
+  ArrowDown, ArrowUp, Check, ChevronDown, Flame, Info, MoreVertical, NotebookPen, Plus, Timer, Trash2, Trophy, X,
 } from "lucide-react";
-import { Badge, Collapse, Menu, toast } from "@/components/ui";
+import { Badge, Button, Collapse, Menu, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
 import { repo } from "@/lib/repo";
 import { fmtNum, kgTo, round, toKg } from "@/lib/units";
 import type { Equipment, Exercise, LoadType, Settings, WeightUnit, WorkoutExercise, WorkoutSession, WorkoutSet } from "@/lib/types";
+import { activeElapsed } from "@/lib/training/clock";
 import { loadKindFor, plateModeFor } from "@/lib/training/loads";
 import {
   addSet, completeSet, exerciseHistory, exerciseLoadType, moveSessionExercise, removeSessionExercise, removeSet,
@@ -80,6 +81,7 @@ export function ExerciseCard({
   const showPrev = settings?.training.showPrevious ?? true;
   const [notesOpen, setNotesOpen] = React.useState(!!we.notes);
   const [coachOpen, setCoachOpen] = React.useState(false);
+  const [timing, setTiming] = React.useState<{ setId: string; activeMs: number } | null>(null);
   const router = useRouter();
 
   const history = useLiveQuery(() => exerciseHistory(we.exerciseId, { excludeSessionId: session.id }), [we.exerciseId, session.id]);
@@ -102,8 +104,11 @@ export function ExerciseCard({
     if (!isCurrent) void repo.update("sessions", session.id, { currentExerciseId: we.id });
   };
 
-  const onComplete = async (s: WorkoutSet, i: number) => {
+  const onComplete = async (s: WorkoutSet, i: number, completedAt: number) => {
     primeAudio(); // still inside the tap: unlocks audio for the rest-over chime
+    const durationSec = timing?.setId === s.id
+      ? (activeElapsed(session, completedAt) - timing.activeMs) / 1000
+      : undefined;
     await Promise.all(["w", "r", "i"].map((f) => flush(`${s.id}:${f}`)));
     if (s.completedAt) {
       await uncompleteSet(s.id);
@@ -123,7 +128,8 @@ export function ExerciseCard({
       toast.error(calibrating ? "Enter the weight you used" : "Enter the weight first");
       return;
     }
-    const res = await completeSet(s.id, { weight, reps, rir });
+    const res = await completeSet(s.id, { weight, reps, rir, durationSec });
+    if (res && timing?.setId === s.id) setTiming(null);
     haptic(settings);
     if (res?.prs.length) {
       haptic(settings, [20, 60, 30]);
@@ -181,8 +187,8 @@ export function ExerciseCard({
           items={[
             { label: "Move up", icon: <ArrowUp className="h-4 w-4" />, disabled: index === 0, onSelect: () => void moveSessionExercise(session.id, we.id, -1) },
             { label: "Move down", icon: <ArrowDown className="h-4 w-4" />, disabled: index === count - 1, onSelect: () => void moveSessionExercise(session.id, we.id, 1) },
-            { label: "Add set", icon: <Plus className="h-4 w-4" />, onSelect: () => void addSet(we.id) },
-            { label: "Add warm-up set", icon: <Flame className="h-4 w-4" />, onSelect: () => void addSet(we.id, "warmup") },
+            { label: "Add main set", icon: <Plus className="h-4 w-4" />, onSelect: () => void addSet(we.id, "working") },
+            { label: "Add prep set", icon: <Flame className="h-4 w-4" />, onSelect: () => void addSet(we.id, "warmup") },
             { label: notesOpen ? "Hide notes" : "Notes", icon: <NotebookPen className="h-4 w-4" />, onSelect: () => setNotesOpen((v) => !v) },
             { label: "How to do it", icon: <Info className="h-4 w-4" />, onSelect: () => router.push(`/training/exercises/${we.exerciseId}`) },
             "separator",
@@ -241,7 +247,7 @@ export function ExerciseCard({
               showRir={showRir}
               isNext={isCurrent && i === nextIndex}
               gridCols={gridCols}
-              onComplete={() => void onComplete(s, i)}
+              onComplete={() => void onComplete(s, i, Date.now())}
               onRemove={() => void onRemoveSet(s)}
               onFocus={setCurrent}
             />
@@ -249,20 +255,38 @@ export function ExerciseCard({
         </AnimatePresence>
       </ol>
 
+      {isCurrent && nextIndex >= 0 && session.status === "in_progress" && (
+        timing?.setId === sets[nextIndex].id ? (
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+            <span role="status" className="flex items-center gap-1.5"><Timer className="size-4 text-lavender" /> Timing this set</span>
+            <button type="button" className="min-h-10 rounded-lg px-2 hover:bg-white/5" onClick={() => setTiming(null)}>Cancel timing</button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="mt-2 flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-lavender hover:bg-white/5"
+            onClick={() => setTiming({ setId: sets[nextIndex].id, activeMs: activeElapsed(session, Date.now()) })}
+          >
+            <Timer className="size-4" /> Time next set
+          </button>
+        )
+      )}
       {isCurrent && nextIndex >= 0 && (
         <button
           className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-peach text-lg font-bold text-bg active:scale-[0.99]"
-          onClick={() => void onComplete(sets[nextIndex], nextIndex)}
+          onClick={() => void onComplete(sets[nextIndex], nextIndex, Date.now())}
         >
           <Check className="h-5 w-5" strokeWidth={3} /> Complete set
         </button>
       )}
-      <button
-        onClick={() => void addSet(we.id)}
-        className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line/70 text-sm font-semibold text-muted transition-colors hover:border-muted hover:text-ink"
-      >
-        <Plus className="h-4 w-4" /> Add set
-      </button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => void addSet(we.id, "warmup")}>
+          <Plus className="size-4" /> Add prep set
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => void addSet(we.id, "working")}>
+          <Plus className="size-4" /> Add main set
+        </Button>
+      </div>
     </motion.section>
   );
 }

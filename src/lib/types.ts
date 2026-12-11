@@ -267,6 +267,8 @@ export interface SessionMetrics {
 export interface SetMetrics {
   rpe?: number;
   durationSec?: number;
+  /** This set was entered after the workout, so its completion marker is not a set timestamp. */
+  addedFromHistory?: boolean;
   distanceKm?: number;
   /** Source set type verbatim, e.g. Hevy "dropset" / "failure". */
   sourceType?: string;

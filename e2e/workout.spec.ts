@@ -47,6 +47,8 @@ test("a fresh device has no programme; choose a split, then run a workout", asyn
   await row.getByLabel("Weight in kg, set B1").fill("62.5");
   await row.getByLabel("Reps, set B1").fill("8");
   await row.getByLabel("Reps, set B1").blur();
+  await row.getByRole("button", { name: "Time next set" }).click();
+  await expect(row.getByRole("status").getByText("Timing this set")).toBeVisible();
   for (const label of ["Top", "B1"]) {
     await row.getByRole("button", { name: `Complete set ${label}` }).click();
     await expect(row.getByRole("button", { name: `Mark set ${label} not done` })).toBeVisible();
@@ -66,4 +68,30 @@ test("a fresh device has no programme; choose a split, then run a workout", asyn
   await entry.click();
   await expect(page.getByRole("heading", { name: "Pull A", level: 1 })).toBeVisible();
   await expect(page.getByText("Barbell Row").first()).toBeVisible();
+  await expect(page.getByText(/since last set log/).first()).toBeVisible();
+  await expect(page.getByText(/s\/rep avg/).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Add prep set" }).first().click();
+  const prep = dialog(page, "Add prep set");
+  await prep.getByLabel("Weight (kg)").fill("40");
+  await prep.getByLabel("Reps", { exact: true }).fill("5");
+  await prep.getByRole("button", { name: "Save set" }).click();
+  await expect(prep).toBeHidden();
+  await expect(page.getByText("Prep", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add main set" }).first().click();
+  const main = dialog(page, "Add main set");
+  await main.getByLabel("Weight (kg)").fill("60");
+  await main.getByLabel("Reps", { exact: true }).fill("10");
+  await main.getByLabel("Set time in seconds (optional)").fill("20");
+  await main.getByRole("button", { name: "Save set" }).click();
+  await expect(main).toBeHidden();
+  await expect(page.getByText("2 s/rep avg", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Rename workout" }).click();
+  const rename = dialog(page, "Rename workout");
+  await rename.getByRole("textbox", { name: "Workout name" }).fill("Back and biceps");
+  await rename.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByRole("heading", { name: "Back and biceps", level: 1 })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Back and biceps", level: 1 })).toBeVisible();
 });

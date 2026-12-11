@@ -13,6 +13,9 @@ import { fmtNum, kgTo, round, toKg } from "@/lib/units";
 import type { WorkoutSession, WorkoutSet } from "@/lib/types";
 import { deleteWorkout, exerciseLoadType, restoreWorkout } from "@/lib/training/ops";
 import { volumeOf } from "@/lib/training/stats";
+import { loggedSetGaps, secondsPerRep } from "@/lib/training/set-timing";
+import { RenameWorkout } from "./rename-workout";
+import { HistorySetActions } from "./history-set-actions";
 import { DraftNumber, DraftText } from "./draft-input";
 import { exName, fmtVolume, loadSuffix, useActiveProgram, useExerciseMap, useTz, useUnit } from "./hooks";
 import {
@@ -179,6 +182,8 @@ export function SessionDetail({ id }: { id: string }) {
   // Pure Apple Health strength workouts arrive with heart rate but no exercises.
   const noLifts = wes.length === 0 && sets.length === 0;
   const m = session.metrics ?? null;
+  // Some imports distribute completion times across the session instead of recording them.
+  const gaps = m?.source ? new Map<string, number>() : loggedSetGaps(sets.filter((set) => !set.metrics?.addedFromHistory));
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -188,7 +193,7 @@ export function SessionDetail({ id }: { id: string }) {
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-bold tracking-tight">{session.name}</h1>
+            <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight">{session.name}</h1>
             <StatusBadge session={session} rest={rest} />
           </div>
           <p className="text-sm text-muted">
@@ -203,9 +208,12 @@ export function SessionDetail({ id }: { id: string }) {
         {live ? (
           <Link href="/training/workout" className="inline-flex h-10 items-center rounded-xl bg-peach px-4 text-sm font-semibold text-bg">Open</Link>
         ) : (
-          <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setConfirmDelete(true)} aria-label="Delete session">
-            <Trash2 className="h-5 w-5" />
-          </Button>
+          <div className="flex shrink-0 items-center">
+            <RenameWorkout key={session.id} session={session} />
+            <Button variant="ghost" size="icon" className="size-11" onClick={() => setConfirmDelete(true)} aria-label="Delete session">
+              <Trash2 className="size-5" />
+            </Button>
+          </div>
         )}
       </div>
 
@@ -279,11 +287,14 @@ export function SessionDetail({ id }: { id: string }) {
                 <ul className="space-y-1.5">
                   {exSets.map((s, i) => {
                     const timedSet = s.reps === null && (s.metrics?.durationSec ?? 0) > 0;
+                    const gap = gaps.get(s.id);
+                    const durationSec = s.metrics?.durationSec;
+                    const pace = secondsPerRep(durationSec, s.reps);
                     return (
                     <li key={s.id} className={cn("space-y-0.5 rounded-lg px-1 py-1", !s.completedAt && "opacity-55")}>
                       <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2">
                       <span className="flex items-center gap-1 text-xs font-semibold text-muted">
-                        {s.kind === "warmup" ? "W" : s.kind === "top" ? "Top" : `${s.kind === "backoff" ? "B" : ""}${exSets.slice(0, i + 1).filter((x) => x.kind === s.kind).length}`}
+                        {s.kind === "warmup" ? "Prep" : s.kind === "top" ? "Top" : `${s.kind === "backoff" ? "B" : ""}${exSets.slice(0, i + 1).filter((x) => x.kind === s.kind).length}`}
                         {s.isPr && <Trophy className="h-3 w-3 text-peach" aria-label="PR" />}
                       </span>
                       <DraftNumber
@@ -312,13 +323,21 @@ export function SessionDetail({ id }: { id: string }) {
                         <X className="h-4 w-4" />
                       </button>
                       </div>
-                      <SetExtras metrics={s.metrics} showDuration={!timedSet} />
+                      <SetExtras metrics={s.metrics} showDuration={false} />
+                      {(gap != null || (durationSec != null && durationSec > 0 && !timedSet)) && (
+                        <div className="tnum flex flex-wrap gap-x-3 gap-y-1 pl-14 text-xs text-muted">
+                          {gap != null && <span title="Time since the previous set was logged in this workout">{formatDuration(gap)} since last set log</span>}
+                          {!timedSet && durationSec != null && durationSec > 0 && <span>Set time {fmtSetDuration(durationSec)}</span>}
+                          {pace != null && <span>{fmtNum(pace)} s/rep avg</span>}
+                        </div>
+                      )}
                     </li>
                     );
                   })}
                 </ul>
               </div>
             )}
+            {session.status === "completed" && <HistorySetActions exerciseId={we.id} unit={unit} />}
             {we.notes && <p className="mt-2 rounded-lg bg-bg/50 p-2 text-sm text-muted">{we.notes}</p>}
           </Card>
         );

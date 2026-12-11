@@ -265,6 +265,38 @@ export async function addSet(weId: ID, kind?: SetKind): Promise<WorkoutSet | und
   });
 }
 
+/** Add an actual set to a past workout without starting a timer or guessing its time. */
+export async function addHistoricalSet(weId: ID, kind: "warmup" | "working", values: {
+  weight: number | null; reps: number; rir: number | null; durationSec?: number;
+}): Promise<void> {
+  const { weight, reps, rir, durationSec } = values;
+  if (!Number.isInteger(reps) || reps < 1
+    || (weight !== null && (!Number.isFinite(weight) || weight < 0))
+    || (rir !== null && (!Number.isFinite(rir) || rir < 0))
+    || (durationSec != null && (!Number.isFinite(durationSec) || durationSec <= 0))) {
+    throw new Error("Invalid set values");
+  }
+  await repo.batch(["sessions", "sessionExercises", "sets"], async () => {
+    const we = await db().sessionExercises.get(weId);
+    const session = we ? await db().sessions.get(we.sessionId) : undefined;
+    if (!we || we.deletedAt || !session || session.deletedAt || session.status !== "completed") {
+      throw new Error("Completed workout unavailable");
+    }
+    const sets = (await db().sets.where("workoutExerciseId").equals(weId).toArray())
+      .filter((set) => !set.deletedAt);
+    const order = kind === "warmup"
+      ? Math.min(0, ...sets.map((set) => set.order)) - 1
+      : Math.max(-1, ...sets.map((set) => set.order)) + 1;
+    await repo.create("sets", {
+      sessionId: session.id, workoutExerciseId: weId, exerciseId: we.exerciseId, order, kind,
+      targetWeight: null, targetRepMin: null, targetRepMax: null, targetRir: null,
+      weight, reps, rir, isPr: false,
+      completedAt: session.endedAt ?? session.startedAt ?? session.createdAt,
+      metrics: { addedFromHistory: true, durationSec },
+    });
+  });
+}
+
 export async function removeSet(setId: ID) {
   await repo.remove("sets", setId);
 }
@@ -287,7 +319,7 @@ export interface CompleteResult {
  * Complete a set. Values: whatever is already typed; empty fields are filled from `fill`
  * (the target or previous values chosen by the UI). Starts the rest timer when enabled.
  */
-export async function completeSet(setId: ID, fill: { weight: number | null; reps: number | null; rir: number | null }): Promise<CompleteResult | null> {
+export async function completeSet(setId: ID, fill: { weight: number | null; reps: number | null; rir: number | null; durationSec?: number }): Promise<CompleteResult | null> {
   const set = await db().sets.get(setId);
   if (!set) return null;
   const we = await db().sessionExercises.get(set.workoutExerciseId);
@@ -301,7 +333,13 @@ export async function completeSet(setId: ID, fill: { weight: number | null; reps
 
   const prs = detectPrs({ kind: set.kind, weight, reps }, await priorSets(set.exerciseId, setId), exerciseLoadType(ex, set.exerciseId));
   const isPr = prs.length > 0;
-  await repo.update("sets", setId, { weight, reps, rir, completedAt: new Date().toISOString(), isPr });
+  const duration = fill.durationSec;
+  await repo.update("sets", setId, {
+    weight, reps, rir, completedAt: new Date().toISOString(), isPr,
+    ...(duration != null && Number.isFinite(duration) && duration > 0
+      ? { metrics: { ...set.metrics, durationSec: duration } }
+      : {}),
+  });
 
   const restSec = we?.restSec ?? defaultRestSec(null, ex, settings);
   if (session && (session.status === "in_progress" || session.status === "paused")) {
