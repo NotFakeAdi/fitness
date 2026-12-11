@@ -18,6 +18,15 @@ test("Home uses the sidebar-aligned grid on wide screens and prioritizes quick l
   expect(title.x - (nav.x + nav.width)).toBeLessThanOrEqual(40);
   expect((await nutrition.boundingBox())!.y).toBeLessThan((await quickLog.boundingBox())!.y);
 
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await expect(sidebar).toBeVisible();
+  const wideNav = (await sidebar.boundingBox())!;
+  const wideMain = (await page.getByRole("main").boundingBox())!;
+  expect(wideNav.x).toBe(0);
+  expect(wideMain.width).toBeGreaterThan(1800);
+  expect(wideMain.x - wideNav.width).toBeCloseTo(2560 - (wideMain.x + wideMain.width), 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(2560);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sidebar).toBeHidden();
   expect((await quickLog.boundingBox())!.y).toBeLessThan((await nutrition.boundingBox())!.y);

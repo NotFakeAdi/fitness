@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RegisterServiceWorker />
       <div className="flex min-h-dvh">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/60 bg-[#101014] px-3.5 py-6 lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-52 flex-col overflow-y-auto overscroll-contain border-r border-line/60 bg-[#101014] px-3.5 py-6 lg:flex">
           <Link href="/dashboard" aria-label="Dusk home" className="mb-8 flex min-h-10 items-center rounded-xl px-3">
             <span className="text-3xl font-bold tracking-tight text-peach">dusk.</span>
           </Link>
@@ -134,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SyncIndicator />
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col lg:pl-52">
           {/* Mobile top bar */}
           {!focusMode && (
             <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line/30 bg-bg/85 px-2 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] backdrop-blur-lg lg:hidden">
@@ -147,7 +147,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <main className={cn(
             "mx-auto w-full min-w-0 max-w-[75.25rem] flex-1 px-4 pt-5 sm:px-6 lg:px-7 lg:pt-5",
-            focusMode ? "pb-10" : "pb-28 lg:mx-0 lg:pb-12",
+            focusMode ? "pb-10" : "pb-28 lg:pb-12",
+            overviewLabel ? "lg:max-w-[120rem]" : !focusMode && "lg:mx-0",
           )}>
             {overviewLabel && <div className="mb-6 hidden border-b border-line/70 pb-4 text-sm font-medium text-muted lg:block" aria-hidden="true">{overviewLabel}</div>}
             {error ? (
