@@ -1,8 +1,7 @@
 "use client";
-import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { BookOpen, ChevronRight, ClipboardList, History, Sparkles } from "lucide-react";
+import { BookOpen, ChevronRight, ClipboardList, Dumbbell, History, Sparkles } from "lucide-react";
 import { Card, CardTitle, EmptyState, PageHeader, Skeleton, buttonClass } from "@/components/ui";
 import { RecentCardioCard } from "@/features/progress/home-cards";
 import { cn } from "@/lib/cn";
@@ -40,11 +39,15 @@ export function TrainingOverview() {
         }
       />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-5">
-          <TodayCard />
-          <Card>
-            <CardTitle action={recs && recs.length > 0 ? <Link href="/training/program#recommendations" className="text-xs font-semibold text-peach hover:underline">Programme</Link> : undefined}>
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
+          <TodayCard className="border-line/70 lg:col-start-1 lg:row-start-1" />
+          <TrainingWarningsCard className="lg:col-start-2 lg:row-start-1" details={<FatigueDetails report={fatigue} />} />
+          <RecentSessions sessions={recent} />
+          <RecentCardioCard showGoal={false} />
+          <StrengthHighlightsCard />
+          <WeeklyConsistencyCard />
+          <Card className="lg:col-span-2">
+            <CardTitle variant="section" action={recs && recs.length > 0 ? <Link href="/training/program#recommendations" className="text-xs font-semibold text-peach hover:underline">Programme</Link> : undefined}>
               Recommendations
             </CardTitle>
             {recs === undefined ? (
@@ -55,15 +58,6 @@ export function TrainingOverview() {
               <div className="space-y-2.5">{recs.map((r) => <RecommendationCard key={r.id} rec={r} />)}</div>
             )}
           </Card>
-          <RecentSessions sessions={recent} />
-          <RecentCardioCard showGoal={false} />
-        </div>
-        <div className="min-w-0 space-y-5">
-          <TrainingWarningsCard />
-          <FatigueCard report={fatigue} />
-          <WeeklyConsistencyCard />
-          <StrengthHighlightsCard />
-        </div>
       </div>
     </div>
   );
@@ -72,16 +66,17 @@ export function TrainingOverview() {
 function RecentSessions({ sessions }: { sessions: WorkoutSession[] | undefined }) {
   return (
     <Card>
-      <CardTitle action={<Link href="/training/history" className="text-xs font-semibold text-peach hover:underline">All</Link>}>Recent sessions</CardTitle>
+      <CardTitle variant="section" action={<Link href="/training/history" className="text-xs font-semibold text-lavender hover:underline">History</Link>}>Recent sessions</CardTitle>
       {sessions === undefined ? (
         <Skeleton className="h-32" />
       ) : sessions.length === 0 ? (
         <EmptyState title="No sessions yet" />
       ) : (
-        <ul className="-mx-2">
+        <ul className="divide-y divide-line/70 border-t border-line/70">
           {sessions.map((s) => (
             <li key={s.id}>
               <Link href={`/training/history/${s.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-white/5">
+                                <Dumbbell className="size-5 shrink-0 text-lavender" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate font-semibold text-ink">{s.name}</span>
@@ -99,10 +94,14 @@ function RecentSessions({ sessions }: { sessions: WorkoutSession[] | undefined }
   );
 }
 
-function FatigueCard({ report }: { report: FatigueReport | undefined }) {
+function FatigueDetails({ report }: { report: FatigueReport | undefined }) {
   return (
-    <Card>
-      <CardTitle>Early-deload check</CardTitle>
+    <details className="mt-3 border-t border-line/70 pt-3">
+      <summary className="cursor-pointer rounded text-sm font-semibold text-ink">
+        Deload check
+        {report && <span className="ml-2 text-xs font-normal text-muted">{report.status === "insufficient" ? "More logs needed" : report.status === "clear" ? "No warning signs" : "Review signals"}</span>}
+      </summary>
+      <div className="mt-3">
       {!report ? (
         <Skeleton className="h-28" />
       ) : (
@@ -134,6 +133,7 @@ function FatigueCard({ report }: { report: FatigueReport | undefined }) {
           <p className="mt-2 text-xs text-muted">Deload at 2 signs for 2 weeks</p>
         </>
       )}
-    </Card>
+      </div>
+    </details>
   );
 }

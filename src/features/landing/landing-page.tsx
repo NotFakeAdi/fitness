@@ -1,4 +1,4 @@
-import { ClosingCta, Features, Hero, LandingFooter, LandingNav, Privacy } from "./sections";
+import { Features, Hero, LandingFooter, LandingNav, Privacy } from "./sections";
 
 /**
  * Public landing page. A server component with no data fetching, so the route
@@ -15,7 +15,7 @@ export function LandingPage() {
         <Hero />
         <Features />
         <Privacy />
-        <ClosingCta />
+
       </main>
       <LandingFooter />
     </div>

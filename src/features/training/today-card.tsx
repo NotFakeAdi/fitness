@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { BedDouble, Check, CheckCircle2, ChevronDown, Play, Plus, Sparkles } from "lucide-react";
+import { BedDouble, Check, CheckCircle2, ChevronDown, ChevronRight, Play, Plus, Sparkles } from "lucide-react";
 import { MuscleMap } from "@/features/exercises/muscle-map";
 import { ExerciseThumb } from "@/features/exercises/exercise-media";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { formatDateKey, formatDuration } from "@/lib/time";
 import type { Program, ProgramDay } from "@/lib/types";
 import { activeElapsed } from "@/lib/training/clock";
+import { fmtMinutes } from "@/features/progress/format";
 import { prescriptionSummary } from "@/lib/training/progression";
 import { sortedDays, type RotationState } from "@/lib/training/rotation";
 import { exName, useExerciseMap, useLiveSession, useNow, useRotation } from "./hooks";
@@ -116,11 +117,12 @@ export function DayChooser({ program, rotation, selectedId, onSelect, className 
 }
 
 /** "Change day" disclosure around the chooser, so the suggested day stays the focus. */
-export function DayChooserToggle({ children, suggestedName, offSequence, onReset }: {
+export function DayChooserToggle({ children, suggestedName, offSequence, onReset, needsChoice = false }: {
   children: React.ReactNode;
   suggestedName?: string;
   offSequence: boolean;
   onReset: () => void;
+  needsChoice?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   return (
@@ -130,9 +132,9 @@ export function DayChooserToggle({ children, suggestedName, offSequence, onReset
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-ink"
+          className={needsChoice ? buttonClass("primary", "md") : "-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-ink"}
         >
-          Change day
+          {needsChoice ? "Choose day" : "Change day"}
           <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
         </button>
         {offSequence && suggestedName && (
@@ -178,6 +180,46 @@ export function TodayCard({ className, compact }: { className?: string; compact?
     return { exerciseId: exercise.exerciseId, label: next < 0 ? "Sets complete" : "Set " + (next + 1) + " of " + sets.length };
   }, [live?.id, live?.currentExerciseId]);
 
+  if (live) {
+    return (
+      <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
+        <div className="bg-sheet p-5 sm:p-6">
+          <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Current workout</div>
+          <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{current ? exName(exMap, current.exerciseId) : live.name}</h2>
+          {current && <p className="mt-2 text-good">{live.name} · {current.label}</p>}
+          <p className="mt-0.5 text-sm text-muted">{live.status === "interrupted" ? "Interrupted" : live.status === "paused" ? "Paused" : "In progress"}</p>
+        </div>
+        <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
+          <span className="tnum text-3xl font-bold">{formatDuration(activeElapsed(live, now))}</span>
+          <Link href="/training/workout" className={buttonClass("primary", "lg")}>
+            <Play className="h-5 w-5" /> Resume
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  if (finished && !live) {
+    return (
+      <Card className={className}>
+        <div className="flex items-center gap-2 text-xs font-semibold text-lavender">
+          <span className="grid size-7 place-items-center rounded-lg bg-plum text-peach"><Check className="size-4" /></span>
+          Workout completed
+        </div>
+        <h2 className="mt-3 break-words text-[1.65rem] font-bold leading-tight tracking-tight sm:text-3xl">{finished.session.name}</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-4 border-t border-line/70 pt-3">
+          <div><dt className="text-xs text-muted">Active time</dt><dd className="tnum mt-1 text-xl font-bold">{finished.session.activeMs > 0 && finished.session.activeMs < 60_000 ? formatDuration(finished.session.activeMs) : fmtMinutes(finished.session.activeMs / 60_000)}</dd></div>
+          <div><dt className="text-xs text-muted">Sets logged</dt><dd className="tnum mt-1 text-xl font-bold">{finished.count}</dd></div>
+        </dl>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Link href={`/training/history/${finished.session.id}`} className={buttonClass("primary", "md", "w-full sm:w-auto")}>View workout</Link>
+          <Link href="/training" className="hidden min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-lavender hover:bg-white/5 sm:inline-flex">
+            Training <ChevronRight className="size-4" />
+          </Link>
+        </div>
+      </Card>
+    );
+  }
   if (program === undefined || (program && !rotation)) return <Skeleton className={cn("h-48", className)} />;
   if (!program || !rotation) {
     return (
@@ -196,34 +238,6 @@ export function TodayCard({ className, compact }: { className?: string; compact?
   const offSequence = !!day && !!suggested && day.id !== suggested.id;
   const { doneToday, todaySession } = rotation;
 
-  if (live) {
-    return (
-      <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
-        <div className="workout-heading bg-elevated p-5 sm:p-6">
-          <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Current workout</div>
-          <h2 className="relative mt-2 text-balance text-3xl font-bold tracking-tight sm:text-5xl">{current ? exName(exMap, current.exerciseId) : live.name}</h2>
-          {current && <p className="mt-2 text-good">{live.name} · {current.label}</p>}
-          <p className="mt-0.5 text-sm text-muted">{live.status === "interrupted" ? "Interrupted" : live.status === "paused" ? "Paused" : "In progress"}</p>
-        </div>
-        <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
-          <span className="tnum text-3xl font-bold">{formatDuration(activeElapsed(live, now))}</span>
-          <Link href="/training/workout" className={buttonClass("primary", "lg")}>
-            <Play className="h-5 w-5" /> Resume
-          </Link>
-        </div>
-      </Card>
-    );
-  }
-
-  if (finished && !live) {
-    return <Card className={className}>
-      <CardTitle>Completed today</CardTitle>
-      <h2 className="text-3xl font-bold">{finished.session.name}</h2>
-      <p className="my-4 text-good">{formatDuration(finished.session.activeMs)} active · {finished.count} sets</p>
-      <Link href={`/training/history/${finished.session.id}`} className={buttonClass("primary", "lg")}>View summary</Link>
-      <Link href="/training" className={buttonClass("ghost", "lg", "ml-2")}>Training</Link>
-    </Card>;
-  }
   const chooser = (
     <DayChooser program={program} rotation={rotation} selectedId={day?.id ?? null} onSelect={(id) => setPicked(id === suggested?.id ? null : id)} />
   );
@@ -234,13 +248,13 @@ export function TodayCard({ className, compact }: { className?: string; compact?
 
   return (
     <Card className={cn("overflow-hidden p-0 sm:p-0", className)}>
-      <div className="workout-heading bg-elevated p-5 sm:p-6">
+      <div className="bg-sheet p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Today</div>
-            <h2 className="relative mt-2 text-balance break-words text-3xl font-bold tracking-tight sm:text-5xl">{day?.name ?? "–"}</h2>
+            <h2 className="relative mt-2 text-balance break-words text-[1.75rem] font-bold tracking-tight">{day?.name ?? "Choose a workout"}</h2>
             <p className="tnum mt-1 text-sm text-muted">
-              {day?.kind === "rest" ? "Active rest" : [day?.focus, day ? `${day.exercises.length} exercise${day.exercises.length === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}
+              {day?.kind === "rest" ? "Active rest" : day ? [day.focus, `${day.exercises.length} exercise${day.exercises.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ") : "Pick a programme day or start an empty session."}
             </p>
           </div>
           <WeekBadges rotation={rotation} program={program} />
@@ -272,7 +286,7 @@ export function TodayCard({ className, compact }: { className?: string; compact?
             <Plus className="h-5 w-5" /> Empty workout
           </Link>
         </div>
-        <DayChooserToggle suggestedName={suggested?.name} offSequence={offSequence} onReset={() => setPicked(null)}>
+        <DayChooserToggle needsChoice={!day} suggestedName={suggested?.name} offSequence={offSequence} onReset={() => setPicked(null)}>
           {chooser}
         </DayChooserToggle>
         {day && !compact && <>

@@ -7,7 +7,7 @@ import clsx, { type ClassValue } from "clsx";
  * silently ignored. mergeClasses keeps the last class of each conflict group per variant,
  * like tailwind-merge, for the groups this app overrides. Other classes pass through.
  */
-const TOKENS = "ink|muted|peach|bg|good|bad|warn|info|rose|ivory|plum|surface|elevated|line|white|black|transparent|current";
+const TOKENS = "ink|muted|peach|bg|good|bad|warn|info|rose|ivory|plum|surface|sheet|elevated|lavender|line|white|black|transparent|current";
 const GROUPS: [RegExp, string][] = [
   [/^p-/, "p"], [/^px-/, "px"], [/^py-/, "py"], [/^pt-/, "pt"], [/^pb-/, "pb"], [/^pl-/, "pl"], [/^pr-/, "pr"],
   [/^-?m-/, "m"], [/^-?mx-/, "mx"], [/^-?my-/, "my"], [/^-?mt-/, "mt"], [/^-?mb-/, "mb"], [/^-?ml-/, "ml"], [/^-?mr-/, "mr"],

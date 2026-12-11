@@ -10,15 +10,15 @@ import {
  */
 
 const primaryCta =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-peach px-6 text-base font-semibold text-bg shadow-[0_10px_30px_-12px_rgba(199,243,107,0.6)] transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97]";
+  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-peach px-6 text-base font-semibold text-bg transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97]";
 
-const eyebrow = "text-xs font-bold uppercase tracking-[0.14em] text-peach";
+
 
 export function BrandMark() {
   return (
     <span
       aria-hidden
-      className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-rose to-plum text-sm font-black text-peach shadow-lg"
+      className="grid h-8 w-8 place-items-center rounded-lg bg-plum text-sm font-bold text-peach"
     >
       D
     </span>
@@ -34,9 +34,9 @@ export function LandingNav() {
           <span className="text-lg font-bold tracking-tight text-ink">Dusk</span>
         </Link>
         <nav aria-label="Page" className="flex items-center gap-1 sm:gap-2">
-          <a href="#features" className="hidden h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">Features</a>
-          <a href="#privacy" className="hidden h-10 items-center rounded-lg px-3 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">Privacy</a>
-          <Link href="/login" className="inline-flex h-10 items-center rounded-lg bg-elevated px-3.5 text-sm font-semibold text-ink ring-1 ring-line transition-colors hover:bg-white/5">
+          <a href="#features" className="inline-flex min-h-10 items-center rounded-lg px-1.5 text-xs font-semibold text-muted hover:text-ink sm:px-3 sm:text-sm">Features</a>
+          <a href="#privacy" className="inline-flex min-h-10 items-center rounded-lg px-1.5 text-xs font-semibold text-muted hover:text-ink sm:px-3 sm:text-sm">Privacy</a>
+          <Link href="/login" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg bg-elevated px-2.5 text-xs font-semibold sm:px-3.5 sm:text-sm text-ink ring-1 ring-line transition-colors hover:bg-white/5">
             Sign in
           </Link>
         </nav>
@@ -127,20 +127,20 @@ const FEATURES = [
 
 export function Features() {
   return (
-    <section id="features" className="scroll-mt-20 border-t border-line/40 bg-surface/30">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-        <p className={eyebrow}>Features</p>
-        <h2 className="mt-3 max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Built for the gym floor.</h2>
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section id="features" aria-labelledby="features-heading" className="scroll-mt-20 border-t border-line/40">
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-16">
+
+        <h2 id="features-heading" className="max-w-2xl text-3xl font-bold tracking-tight text-ink">What you can track</h2>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f) => (
             <li
               key={f.title}
-              className="rounded-3xl border border-line bg-surface p-6 shadow-[0_1px_0_rgb(255_255_255/0.04)_inset,0_12px_32px_-18px_rgb(0_0_0/0.6)] transition-colors hover:border-muted/60"
+              className="rounded-2xl border border-line/60 bg-surface p-4 sm:p-5"
             >
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-rose/60 to-plum text-peach">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-elevated text-lavender">
                 <f.icon className="h-5 w-5" aria-hidden />
               </span>
-              <h3 className="mt-4 text-lg font-bold text-ink">{f.title}</h3>
+              <h3 className="mt-3 text-base font-semibold text-ink">{f.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{f.body}</p>
             </li>
           ))}
@@ -151,42 +151,35 @@ export function Features() {
 }
 
 const PRIVACY = [
-  { icon: Lock, label: "Private by default" },
-  { icon: WifiOff, label: "Offline first" },
-  { icon: Download, label: "Export or delete any time" },
+  { icon: Lock, label: "Private by default", detail: "Personal logs stay private unless you choose to share with friends." },
+  { icon: WifiOff, label: "Works offline", detail: "Keep logging when you lose signal. Changes sync when you reconnect." },
+  { icon: Download, label: "Export and delete", detail: "Download your data from Profile, or delete your account in Settings." },
 ];
 
 export function Privacy() {
   return (
-    <section id="privacy" className="scroll-mt-20 border-t border-line/40">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-14 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className={eyebrow}>Privacy</p>
-          <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Your data stays yours.</h2>
+    <section id="privacy" aria-labelledby="privacy-heading" className="scroll-mt-20 border-t border-line/40">
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+        <div className="grid gap-5 rounded-2xl border border-line/70 bg-surface p-5 sm:p-7 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-8">
+          <div>
+            <h2 id="privacy-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Your data stays yours</h2>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">Choose what you share and keep a copy of what you log.</p>
+          </div>
+          <ul className="divide-y divide-line/70 border-t border-line/70 lg:border-t-0">
+            {PRIVACY.map(({ icon: Icon, label, detail }) => (
+              <li key={label} className="flex gap-3 py-3 lg:first:pt-0">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-elevated text-lavender"><Icon className="size-4" aria-hidden /></span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold">{label}</h3>
+                  <p className="mt-0.5 text-sm leading-relaxed text-muted">{detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="flex flex-wrap gap-3">
-          {PRIVACY.map((p) => (
-            <li key={p.label} className="inline-flex items-center gap-2 rounded-full border border-line/70 bg-surface/60 px-4 py-2 text-sm font-semibold text-ink">
-              <p.icon className="h-4 w-4 text-peach" aria-hidden />
-              {p.label}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-export function ClosingCta() {
-  return (
-    <section className="border-t border-line/40">
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
-        <div className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-plum via-surface to-bg p-8 sm:p-12">
-          <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-rose/30 blur-3xl" />
-          <h2 className="relative max-w-xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Start your log tonight.</h2>
-          <Link href="/login" className={`${primaryCta} relative mt-7`}>
-            Get started <ArrowRight className="h-5 w-5" aria-hidden />
-          </Link>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line/60 px-5 py-4 sm:px-7">
+          <h2 className="text-lg font-semibold tracking-tight">Start your training log</h2>
+          <Link href="/login" className={primaryCta}>Get started <ArrowRight className="size-4" aria-hidden /></Link>
         </div>
       </div>
     </section>
@@ -196,14 +189,14 @@ export function ClosingCta() {
 export function LandingFooter() {
   return (
     <footer className="border-t border-line/40 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 pt-6 sm:px-8">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 pt-4 sm:px-8">
         <div className="flex items-center gap-2.5">
           <BrandMark />
           <span className="font-bold tracking-tight text-ink">Dusk</span>
         </div>
         <nav aria-label="Footer" className="-mx-2 flex gap-x-1 text-sm font-semibold text-muted">
-          <a href="#features" className="hidden h-10 items-center rounded-lg px-2 transition-colors hover:text-ink sm:inline-flex">Features</a>
-          <a href="#privacy" className="hidden h-10 items-center rounded-lg px-2 transition-colors hover:text-ink sm:inline-flex">Privacy</a>
+          <a href="#features" className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs hover:text-ink sm:text-sm">Features</a>
+          <a href="#privacy" className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs hover:text-ink sm:text-sm">Privacy</a>
           <Link href="/login" className="inline-flex h-10 items-center rounded-lg px-2 transition-colors hover:text-ink">Sign in</Link>
         </nav>
       </div>

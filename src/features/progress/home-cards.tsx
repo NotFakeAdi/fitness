@@ -6,7 +6,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Line, LineChart, YAxis } from "recharts";
-import { BedDouble, HeartPulse, ListTree, Plus, Ruler, Scale } from "lucide-react";
+import { BedDouble, ChevronRight, HeartPulse, ListTree, Plus, Ruler, Scale } from "lucide-react";
 import { AnimatedNumber, Badge, Button, Card, CardTitle, EmptyState, Skeleton } from "@/components/ui";
 import { useSettings, useToday } from "@/lib/settings";
 import { DEFAULT_TZ, formatDateKey, formatTime, weekStart } from "@/lib/time";
@@ -44,7 +44,7 @@ export function BodyweightCard({ className }: { className?: string }) {
 
   return (
     <Card className={className}>
-      <CardTitle action={<Link href="/progress?tab=bodyweight" className="text-xs text-muted hover:text-ink">Details</Link>}>Bodyweight</CardTitle>
+      <CardTitle variant="section" action={<Link href="/progress?tab=bodyweight" className="text-xs font-semibold text-lavender hover:text-ink">Progress</Link>}>Bodyweight</CardTitle>
       {!entries ? <Skeleton className="h-24" /> : !d ? (
         <EmptyState className="py-6" icon={<Scale className="h-6 w-6" />} title="No weigh-ins yet" body="Morning weigh-ins, 3–4 a week." action={<Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Log weigh-in</Button>} />
       ) : (
@@ -53,11 +53,9 @@ export function BodyweightCard({ className }: { className?: string }) {
             <div>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-bold tracking-tight text-ink"><AnimatedNumber value={kgTo(d.avg.avgKg, unit)} decimals={1} /></span>
-                <span className="text-sm text-muted">{unit} · 7-day avg</span>
+                <span className="text-sm text-muted">{unit}</span>
               </div>
-              <p className="mt-0.5 text-xs text-muted">
-                Latest {fmtKg(d.latest.weightKg, unit, 2)} · {formatDateKey(d.latest.dateKey, { day: "numeric", month: "short" })} {formatTime(d.latest.measuredAt, tz)}
-              </p>
+              <p className="mt-0.5 text-xs text-muted">7-day average</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => setOpen(true)} aria-label="Log weigh-in"><Plus className="h-4 w-4" /></Button>
           </div>
@@ -69,6 +67,9 @@ export function BodyweightCard({ className }: { className?: string }) {
               </LineChart>
             </ChartBox>
           )}
+          <p className="mt-3 border-t border-line/70 pt-2 text-xs text-muted">
+            Last weigh-in · {fmtKg(d.latest.weightKg, unit, 2)} · {formatDateKey(d.latest.dateKey, { day: "numeric", month: "short" })} {formatTime(d.latest.measuredAt, tz)}
+          </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             {d.rate ? (
               <Badge tone={isFastLoss(d.rate) ? "warn" : "neutral"}>{signed(kgTo(d.rate.kgPerWeek, unit), 2)} {unit}/wk · {signed(d.rate.pctPerWeek, 2, "%")}</Badge>
@@ -98,7 +99,7 @@ export function RecentCardioCard({ className, showGoal = true }: { className?: s
 
   return (
     <Card className={className} role="region" aria-label="Cardio summary">
-      <CardTitle action={<Link href="/progress?tab=cardio" className="text-xs text-muted hover:text-ink">Details</Link>}>Cardio</CardTitle>
+      <CardTitle variant="section" action={<Link href="/progress?tab=cardio" className="text-xs font-semibold text-lavender hover:text-ink">View log</Link>}>{showGoal ? "Cardio" : "Cardio this week"}</CardTitle>
       {!entries ? <Skeleton className="h-24" /> : (
         <>
           <div className="flex items-end justify-between gap-3">
@@ -160,11 +161,32 @@ export function RecentActivityCard({ className, limit = 6 }: { className?: strin
 }
 
 /** Buttons that open the weigh-in, cardio, check-in and measurement sheets. */
-export function QuickLogActions({ className, showMeasurements = false }: { className?: string; showMeasurements?: boolean }) {
+export function QuickLogActions({ className, showMeasurements = false, layout = "tiles" }: { className?: string; showMeasurements?: boolean; layout?: "tiles" | "dashboard" }) {
   const today = useToday();
   const checkins = useCheckins();
   const { open, sheets } = useLogSheets();
   const checked = checkins ? !!checkInFor(checkins, today) : false;
+  const dashboard = layout === "dashboard";
+  if (dashboard) {
+    const actions = [
+      { label: "Weigh-in", Icon: Scale, run: () => open("weighin") },
+      { label: "Log cardio", Icon: HeartPulse, run: () => open("cardio") },
+      { label: checked ? "Edit check-in" : "Check-in", Icon: BedDouble, run: () => open("checkin", today) },
+    ];
+    return (
+      <section aria-label="Quick log" className={cn("grid grid-cols-3 gap-2 lg:block lg:rounded-2xl lg:border lg:border-line/40 lg:bg-surface lg:p-4", className)}>
+        <h3 className="mb-2 hidden text-sm font-semibold lg:block">Quick log</h3>
+        {actions.map(({ label, Icon, run }) => (
+          <button key={label} type="button" onClick={run} className="flex min-h-12 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-line/70 bg-surface px-1 py-2 text-center text-[11px] font-semibold hover:bg-elevated lg:flex-row lg:gap-3 lg:rounded-none lg:border-0 lg:border-t lg:bg-transparent lg:px-1 lg:text-left lg:text-sm lg:font-medium">
+            <Icon className="size-4 shrink-0 text-lavender lg:size-[18px]" />
+            <span className="lg:flex-1">{label}</span>
+            <ChevronRight className="hidden size-4 text-muted lg:block" />
+          </button>
+        ))}
+        {sheets}
+      </section>
+    );
+  }
   const btn = "flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-line/70 bg-surface/80 px-2 py-3 text-xs font-semibold text-ink transition-colors hover:border-muted/60 hover:bg-elevated active:scale-[0.98]";
   return (
     <div className={cn("grid gap-2", showMeasurements ? "grid-cols-4" : "grid-cols-3", className)}>

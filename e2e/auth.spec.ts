@@ -36,3 +36,16 @@ test.describe("signed out redirects", () => {
     });
   }
 });
+
+test("landing Features and Privacy links work at phone width", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Page" });
+  await nav.getByRole("link", { name: "Features" }).click();
+  await expect(page).toHaveURL(/#features$/);
+  await expect(page.getByRole("heading", { name: "What you can track" })).toBeInViewport();
+  await nav.getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/#privacy$/);
+  await expect(page.getByRole("heading", { name: "Your data stays yours" })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});

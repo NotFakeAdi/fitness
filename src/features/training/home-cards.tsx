@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AlertTriangle, CalendarCheck, CheckCircle2, Info, TrendingDown, TrendingUp, Trophy } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Info, TrendingDown, TrendingUp, Trophy } from "lucide-react";
 import { Card, CardTitle, EmptyState, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db";
@@ -20,66 +20,47 @@ export function TodayWorkoutCard({ className }: { className?: string }) {
 
 // ------------------------------------------------------------------ weekly consistency
 
-/** Lifting sessions completed this week vs scheduled lifting days, plus up to 8 weeks of bars. */
+/** Current-week training rhythm, using completed lifting sessions and the user's local dates. */
 export function WeeklyConsistencyCard({ className }: { className?: string }) {
   const program = useActiveProgram();
   const sessions = useSessions();
   const today = useTodayKey();
-  const setCounts = useLiveQuery(async () => {
-    const sets = (await getDb().sets.toArray()).filter((s) => !s.deletedAt && s.completedAt);
-    const m = new Map<string, number>();
-    for (const s of sets) m.set(s.sessionId, (m.get(s.sessionId) ?? 0) + 1);
-    return m;
+  const firstDay = weekStart(today);
+  const completedSetSessions = useLiveQuery(async () => {
+    const sets = await getDb().sets.toArray();
+    return new Set(sets.filter((set) => !set.deletedAt && set.completedAt && set.kind !== "warmup").map((set) => set.sessionId));
   }, []);
-  if (!sessions || program === undefined || !setCounts) return <Skeleton className={cn("h-44", className)} />;
+  if (!sessions || program === undefined || !completedSetSessions) return <Skeleton className={cn("h-40", className)} />;
 
-  const restDayIds = new Set((program?.days ?? []).filter((d) => d.kind === "rest").map((d) => d.id));
-  const scheduled = (program?.days ?? []).filter((d) => d.kind === "lift").length;
-  // A lifting session = completed, not the rest day, with at least one completed set.
-  const lifts = sessions.filter((s) => s.status === "completed" && !(s.programDayId && restDayIds.has(s.programDayId)) && (setCounts.get(s.id) ?? 0) > 0);
-  const thisWeek = weekStart(today);
-  const count = (ws: string) => lifts.filter((s) => s.dateKey >= ws && s.dateKey <= addDays(ws, 6)).length;
-
-  if (lifts.length === 0) {
-    return (
-      <Card className={className}>
-        <CardTitle>Consistency</CardTitle>
-        <EmptyState icon={<CalendarCheck className="h-7 w-7" />} title="No workouts yet" />
-      </Card>
-    );
-  }
-  const first = lifts.reduce((m, s) => (s.dateKey < m ? s.dateKey : m), lifts[0].dateKey);
-  const startWeek = weekStart(program && program.startDate < first ? program.startDate : first);
-  const weeks: string[] = [];
-  for (let w = thisWeek; w >= startWeek && weeks.length < 8; w = addDays(w, -7)) weeks.unshift(w);
-  const max = Math.max(scheduled || 1, ...weeks.map(count));
-  const now = count(thisWeek);
+  const restDayIds = new Set((program?.days ?? []).filter((day) => day.kind === "rest").map((day) => day.id));
+  const lifts = sessions.filter((session) => session.status === "completed"
+    && session.dateKey >= firstDay && session.dateKey <= today
+    && !(session.programDayId && restDayIds.has(session.programDayId))
+    && completedSetSessions.has(session.id));
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(firstDay, index);
+    return { date, count: lifts.filter((session) => session.dateKey === date).length };
+  });
 
   return (
     <Card className={className}>
-      <CardTitle action={<Link href="/training/history" className="text-xs font-semibold text-peach hover:underline">History</Link>}>Consistency</CardTitle>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <div className="tnum text-3xl font-bold">
-            {now}
-            {scheduled > 0 && <span className="text-lg text-muted"> / {scheduled}</span>}
-          </div>
-          <div className="text-xs text-muted">lifting sessions this week</div>
-        </div>
-        <div className="flex h-16 items-end gap-1.5" role="img" aria-label={`Sessions per week: ${weeks.map((w) => `${formatDateKey(w, { day: "numeric", month: "short" })} ${count(w)}`).join(", ")}`}>
-          {weeks.map((w) => {
-            const c = count(w);
-            return (
-              <div key={w} className="flex flex-col items-center gap-1">
-                <div className="flex h-12 w-4 items-end overflow-hidden rounded-md bg-bg/60">
-                  <div className={cn("w-full rounded-md", w === thisWeek ? "bg-peach" : "bg-rose")} style={{ height: `${(c / max) * 100}%` }} />
-                </div>
-                <span className="tnum text-[9px] text-muted">{c}</span>
-              </div>
-            );
-          })}
-        </div>
+      <CardTitle variant="section" action={<Link href="/training/history" className="text-xs font-semibold text-lavender hover:text-ink">History</Link>}>Lifting</CardTitle>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="tnum text-3xl font-bold tracking-tight">{lifts.length}</span>
+        <span className="text-xs text-muted">{lifts.length === 1 ? "session" : "sessions"} this week</span>
       </div>
+      <ul className="mt-3 grid grid-cols-7 gap-1 border-t border-line/70 pt-3">
+        {days.map(({ date, count }) => (
+          <li key={date} className="flex flex-col items-center gap-1" aria-label={`${formatDateKey(date, { weekday: "long" })}, ${date > today ? "upcoming" : `${count} lifting sessions`}`} aria-current={date === today ? "date" : undefined}>
+            <span aria-hidden="true" className={cn("grid size-5 place-items-center rounded-md", count ? "bg-plum text-peach" : date > today ? "border border-line/70" : "bg-elevated")}>
+              {count > 0 && <Check className="size-3.5" />}
+            </span>
+            <span aria-hidden="true" className={cn("text-[10px]", date === today ? "font-semibold text-ink" : "text-muted")}>
+              {formatDateKey(date, { weekday: "short" })}
+            </span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -128,7 +109,7 @@ export function StrengthHighlightsCard({ className }: { className?: string }) {
 
   return (
     <Card className={className}>
-      <CardTitle action={<Link href="/training/history" className="text-xs font-semibold text-peach hover:underline">All sessions</Link>}>Strength</CardTitle>
+      <CardTitle variant="section" action={<Link href="/training/history" className="text-xs font-semibold text-lavender hover:underline">All sessions</Link>}>{trends.length || prs.length === 0 ? "Strength" : "Recent PRs"}</CardTitle>
       {trends.length === 0 && prs.length === 0 ? (
         <EmptyState icon={<Trophy className="h-7 w-7" />} title="No lifts yet" />
       ) : (
@@ -164,10 +145,10 @@ export function StrengthHighlightsCard({ className }: { className?: string }) {
           )}
           {prs.length > 0 && (
             <div>
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">Recent PRs</div>
-              <ul className="space-y-1.5">
+              {trends.length > 0 && <h4 className="mb-1.5 text-xs font-semibold text-muted">Recent PRs</h4>}
+              <ul className="divide-y divide-line/70 border-t border-line/70">
                 {prs.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2 text-sm">
+                  <li key={s.id} className="flex items-center gap-2 py-2 text-sm">
                     <Trophy className="h-3.5 w-3.5 shrink-0 text-peach" aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-ink">{exName(exMap, s.exerciseId)}</span>
                     <span className="tnum text-muted">{fmtLoad(s.weight, unit, exerciseLoadType(exMap.get(s.exerciseId), s.exerciseId))} × {s.reps}</span>
@@ -186,7 +167,7 @@ export function StrengthHighlightsCard({ className }: { className?: string }) {
 // ------------------------------------------------------------------ warnings
 
 /** Upcoming deload, calibration note and the early-deload check. */
-export function TrainingWarningsCard({ className }: { className?: string }) {
+export function TrainingWarningsCard({ className, details }: { className?: string; details?: React.ReactNode }) {
   const { program, rotation } = useRotation();
   const report = useFatigueReport();
   if (program === undefined || (program && !rotation)) return <Skeleton className={cn("h-32", className)} />;
@@ -202,7 +183,7 @@ export function TrainingWarningsCard({ className }: { className?: string }) {
 
   return (
     <Card className={className}>
-      <CardTitle>Training notes</CardTitle>
+      <CardTitle variant="section">Training notes</CardTitle>
       {items.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted"><CheckCircle2 className="h-4 w-4 text-good" /> Nothing to flag.</p>
       ) : (
@@ -218,9 +199,10 @@ export function TrainingWarningsCard({ className }: { className?: string }) {
           ))}
         </ul>
       )}
-      {report && (report.status === "insufficient" || report.status === "clear") && (
+      {!details && report && (report.status === "insufficient" || report.status === "clear") && (
         <p className="mt-3 text-xs text-muted">Early-deload check: {report.status === "insufficient" ? "not enough data yet." : "no warning signs."}</p>
       )}
+      {details}
     </Card>
   );
 }

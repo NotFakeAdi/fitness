@@ -25,7 +25,7 @@ export function NutritionTodayCard({ className }: { className?: string }) {
 
   return (
     <Card className={className}>
-      <CardTitle action={<Link href="/food" className="-my-2 -mr-2 flex min-h-10 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-muted transition-colors hover:text-ink">Diary <ChevronRight className="h-3.5 w-3.5" /></Link>}>
+      <CardTitle variant="section" action={<Link href="/food" className="-my-2 -mr-2 flex min-h-10 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-lavender transition-colors hover:text-ink">Food diary <ChevronRight className="h-3.5 w-3.5" /></Link>}>
         Nutrition
       </CardTitle>
       {day.loading || !settings ? (
@@ -40,7 +40,7 @@ export function NutritionTodayCard({ className }: { className?: string }) {
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <p className="tnum min-w-0">
-              <strong className="text-3xl font-bold tracking-tight">{fmtNum(kcal, 0)}</strong>
+              <strong className="text-[2.25rem] font-bold leading-tight tracking-tight">{fmtNum(kcal, 0)}</strong>
               <span className="ml-1.5 text-sm text-muted">{kcalTarget !== null && "/ " + fmtNum(kcalTarget, 0)} kcal</span>
             </p>
             {kcalTarget !== null && kcal !== null && (
@@ -50,20 +50,24 @@ export function NutritionTodayCard({ className }: { className?: string }) {
             )}
           </div>
           {kcalTarget !== null && <ProgressBar className="mt-2.5" value={kcal ?? 0} max={kcalTarget} />}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
             {MACROS.map((k) => {
               const v = day.totals[k];
               const target = t?.[k] ?? null;
               return (
-                <span key={k} className="tnum whitespace-nowrap">
-                  <span className="text-muted">{MACRO_LABEL[k]}</span>{" "}
-                  <span className="font-semibold text-ink">{fmtMacro(k, v)}</span>
-                  <span className="text-muted">{target !== null ? `/${fmtNum(target, 0)}` : ""}{v !== null || target !== null ? " g" : ""}</span>
-                </span>
+                <div key={k} className="tnum min-w-0">
+                  <p className="text-muted">{MACRO_LABEL[k]}</p>
+                  <p className={k === "protein" ? "mt-1 font-semibold text-lavender sm:text-base" : "mt-1 font-semibold text-ink sm:text-base"}>
+                    {fmtMacro(k, v)}{v !== null ? " g" : ""}
+                  </p>
+                  {target !== null && <p className="mt-0.5 text-[11px] text-muted">of {fmtNum(target, 0)} g</p>}
+                  {target !== null && <ProgressBar className="mt-2 h-1" value={v ?? 0} max={target} />}
+                </div>
               );
             })}
-            <UnknownNote n={day.unknown.calories} />
+
           </div>
+          <UnknownNote n={day.unknown.calories} className="mt-2 block" />
         </div>
       )}
       {showSetTargets && (

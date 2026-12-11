@@ -81,6 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const s = useSettings();
   const reduced = s?.appearance.reducedMotion;
   const focusMode = pathname.startsWith("/training/workout");
+  const overviewLabel = pathname === "/dashboard" ? "Home" : pathname === "/training" ? "Training" : null;
 
   return (
     <MotionConfig reducedMotion={reduced === "reduce" ? "always" : reduced === "full" ? "never" : "user"}>
@@ -88,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RegisterServiceWorker />
       <div className="flex min-h-dvh">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/50 bg-[color-mix(in_srgb,var(--surface)_45%,var(--bg))] px-4 py-6 lg:flex">
+        <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line/60 bg-[#101014] px-3.5 py-6 lg:flex">
           <Link href="/dashboard" aria-label="Dusk home" className="mb-8 flex min-h-10 items-center rounded-xl px-3">
             <span className="text-3xl font-bold tracking-tight text-peach">dusk.</span>
           </Link>
@@ -100,6 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div key={n.href}>
                   <Link
                     href={n.href}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
                       active ? "text-ink" : "text-muted hover:bg-white/5 hover:text-ink",
@@ -143,7 +145,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </header>
           )}
 
-          <main className={cn("mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10", focusMode ? "pb-10" : "pb-28 lg:pb-12")}>
+          <main className={cn(
+            "mx-auto w-full min-w-0 max-w-[75.25rem] flex-1 px-4 pt-5 sm:px-6 lg:px-7 lg:pt-5",
+            focusMode ? "pb-10" : "pb-28 lg:mx-0 lg:pb-12",
+          )}>
+            {overviewLabel && <div className="mb-6 hidden border-b border-line/70 pb-4 text-sm font-medium text-muted lg:block" aria-hidden="true">{overviewLabel}</div>}
             {error ? (
               <div className="rounded-2xl border border-bad/40 bg-bad/10 p-5 text-sm text-bad">
                 Storage unavailable: {error}. Private browsing or blocked site data can cause this.
