@@ -55,10 +55,10 @@ function EntryRow({ e, tz, showGroup, actions }: { e: FoodEntry; tz: string; sho
           <div className="text-[10px] uppercase tracking-wide text-muted">kcal</div>
         </div>
       </button>
+      <Button size="icon" variant="ghost" aria-label={`Edit entry ${e.snapshot.name}`} title="Edit entry" onClick={() => actions.onEdit(e)}><Pencil className="h-4 w-4" /></Button>
       <Menu
         trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${e.snapshot.name}`} className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"><MoreHorizontal className="h-4 w-4" /></Button>}
         items={[
-          { label: "Edit", icon: <Pencil className="h-4 w-4" />, onSelect: () => actions.onEdit(e) },
           ...(actions.onLogAgain && e.foodId ? [{ label: "Log again", icon: <Repeat className="h-4 w-4" />, onSelect: () => actions.onLogAgain!(e) }] : []),
           ...(actions.onHistory && e.foodId ? [{ label: "Food history", icon: <History className="h-4 w-4" />, onSelect: () => actions.onHistory!(e) }] : []),
           "separator" as const,

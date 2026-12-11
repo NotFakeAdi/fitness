@@ -49,7 +49,7 @@ export function DiaryView() {
   const [quick, setQuick] = React.useState<{ open: boolean; entry: FoodEntry | null }>({ open: false, entry: null });
   const [foodForm, setFoodForm] = React.useState<{ open: boolean; name: string }>({ open: false, name: "" });
   const [mealLog, setMealLog] = React.useState<{ open: boolean; meal: SavedMeal | null }>({ open: false, meal: null });
-  const [mealForm, setMealForm] = React.useState<{ open: boolean; items: { foodId: ID; quantity: number; unit: Food["servingUnit"] }[]; name: string }>({ open: false, items: [], name: "" });
+  const [mealForm, setMealForm] = React.useState<{ open: boolean; meal?: SavedMeal; items: { foodId: ID; quantity: number; unit: Food["servingUnit"] }[]; name: string }>({ open: false, items: [], name: "" });
   const [history, setHistory] = React.useState<{ open: boolean; foodId: ID | null; name: string }>({ open: false, foodId: null, name: "" });
   const [targetsOpen, setTargetsOpen] = React.useState(false);
   const [pickerOpen, setPickerOpen] = React.useState(false); // mobile search sheet
@@ -156,8 +156,8 @@ export function DiaryView() {
       <LogFoodSheet open={logOpen} onOpenChange={setLogOpen} target={logTarget} dateKey={date} />
       <QuickAddSheet open={quick.open} onOpenChange={(o) => setQuick((q) => ({ ...q, open: o }))} dateKey={date} entry={quick.entry} />
       <FoodFormSheet open={foodForm.open} onOpenChange={(o) => setFoodForm((f) => ({ ...f, open: o }))} initialName={foodForm.name} onSaved={(f) => setTimeout(() => openFood(f), 150)} />
-      <LogMealSheet open={mealLog.open} onOpenChange={(o) => setMealLog((m) => ({ ...m, open: o }))} meal={mealLog.meal} dateKey={date} />
-      <MealFormSheet open={mealForm.open} onOpenChange={(o) => setMealForm((m) => ({ ...m, open: o }))} initialItems={mealForm.items} initialName={mealForm.name} />
+      <LogMealSheet open={mealLog.open} onOpenChange={(o) => setMealLog((m) => ({ ...m, open: o }))} meal={mealLog.meal} dateKey={date} onEdit={(meal) => { setMealLog({ open: false, meal: null }); setMealForm({ open: true, meal, items: [], name: "" }); }} />
+      <MealFormSheet open={mealForm.open} onOpenChange={(o) => setMealForm((m) => ({ ...m, open: o }))} meal={mealForm.meal} initialItems={mealForm.items} initialName={mealForm.name} />
       <FoodHistorySheet open={history.open} onOpenChange={(o) => setHistory((h) => ({ ...h, open: o }))} foodId={history.foodId} name={history.name} tz={tz} onPickDay={(k) => { setHistory((h) => ({ ...h, open: false })); setDate(k); }} />
       <TargetsSheet open={targetsOpen} onOpenChange={setTargetsOpen} />
     </div>

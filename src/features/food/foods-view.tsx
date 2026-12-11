@@ -107,11 +107,12 @@ export function FoodsView() {
                   <MacroLine n={f.nutrients} />
                 </button>
                 <FavButton on={f.favorite} onToggle={() => void setFavorite(f.id, !f.favorite)} />
+                <Button size="icon" variant="ghost" aria-label={`Edit food ${f.name}`} title="Edit food" onClick={() => setForm({ open: true, food: f, name: "" })}><Pencil className="h-4 w-4" /></Button>
                 <Menu
                   trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${f.name}`} className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"><MoreHorizontal className="h-4 w-4" /></Button>}
                   items={[
                     { label: "Log today", icon: <Plus className="h-4 w-4" />, onSelect: () => { setLogTarget({ kind: "food", food: f }); setLogOpen(true); } },
-                    { label: "Edit", icon: <Pencil className="h-4 w-4" />, onSelect: () => setForm({ open: true, food: f, name: "" }) },
+
                     { label: "Duplicate", icon: <Copy className="h-4 w-4" />, onSelect: () => void duplicate(f) },
                     { label: "History", icon: <History className="h-4 w-4" />, onSelect: () => setHistory({ open: true, foodId: f.id, name: f.name }) },
                     "separator",

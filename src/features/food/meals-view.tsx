@@ -63,10 +63,11 @@ export function MealsView() {
                     <p className="text-xs text-muted">{m.items.length} item{m.items.length === 1 ? "" : "s"}</p>
                   </div>
                   <FavButton on={m.favorite} onToggle={() => void updateMeal(m.id, { favorite: !m.favorite })} />
+                  <Button size="sm" variant="ghost" aria-label={`Edit preset ${m.name}`} onClick={() => setForm({ open: true, meal: m })}><Pencil className="h-4 w-4" /> Edit</Button>
                   <Menu
                     trigger={<Button size="icon" variant="ghost" aria-label={`Actions for ${m.name}`} className="h-9 w-9 pointer-coarse:h-10 pointer-coarse:w-10"><MoreHorizontal className="h-4 w-4" /></Button>}
                     items={[
-                      { label: "Edit", icon: <Pencil className="h-4 w-4" />, onSelect: () => setForm({ open: true, meal: m }) },
+
                       { label: "Duplicate", icon: <Layers className="h-4 w-4" />, onSelect: () => void duplicate(m) },
                       "separator",
                       { label: "Delete", icon: <Trash2 className="h-4 w-4" />, danger: true, onSelect: () => void remove(m) },
@@ -99,7 +100,7 @@ export function MealsView() {
       )}
 
       <MealFormSheet open={form.open} onOpenChange={(o) => setForm((s) => ({ ...s, open: o }))} meal={form.meal} />
-      <LogMealSheet open={log.open} onOpenChange={(o) => setLog((s) => ({ ...s, open: o }))} meal={log.meal} dateKey={today} />
+      <LogMealSheet open={log.open} onOpenChange={(o) => setLog((s) => ({ ...s, open: o }))} meal={log.meal} dateKey={today} onEdit={(meal) => { setLog({ open: false, meal: null }); setForm({ open: true, meal }); }} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Pencil } from "lucide-react";
 import { Button, Field, Input, Segmented, Sheet, toast } from "@/components/ui";
 import type { DateKey, SavedMeal } from "@/lib/types";
 import { agoText, findRecentSame } from "@/lib/food/foods";
@@ -17,8 +17,8 @@ const PORTIONS = ["0.5", "1", "1.5", "2"] as const;
 type Portion = (typeof PORTIONS)[number];
 
 /** Log a whole preset in one action, optionally scaled; every item becomes its own entry. */
-export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
-  open: boolean; onOpenChange: (v: boolean) => void; meal: SavedMeal | null; dateKey: DateKey;
+export function LogMealSheet({ open, onOpenChange, meal, dateKey, onEdit }: {
+  open: boolean; onOpenChange: (v: boolean) => void; meal: SavedMeal | null; dateKey: DateKey; onEdit: (meal: SavedMeal) => void;
 }) {
   const foods = useFoodMap();
   const [s, set] = useOpenReset(open, () => ({ group: meal?.name ?? "", day: dateKey, portion: "1" as Portion }));
@@ -64,6 +64,7 @@ export function LogMealSheet({ open, onOpenChange, meal, dateKey }: {
       }
     >
       <div className="space-y-4">
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => onEdit(meal)}><Pencil className="h-4 w-4" /> Edit preset</Button>
         <ul className="divide-y divide-line/60 rounded-xl border border-line/70">
           {items.map((it, i) => {
             const f = foods?.get(it.foodId);
